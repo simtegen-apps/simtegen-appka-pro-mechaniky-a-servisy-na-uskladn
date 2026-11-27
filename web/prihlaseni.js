@@ -186,10 +186,14 @@ async function poPrihlaseni(ja) {
 // účtu s prázdným stavem a průvodcem. Nové načtení, ne jen překreslení:
 // i šablona (pruhy, koncepty formulářů) pak ví, čí účet to je.
 // Žádné opakované dotazování; odhlášený nebo bez signálu zůstává na úvodu.
+// Focus a visibilitychange přijdou při návratu obvykle obě: dotaz běží jen
+// jeden, a ne souběžně se startem (obnovBezi v index.html; typeof proto,
+// že start se načítá až po tomto souboru).
 let navratBezi = false;
 
 function zkontrolujNavrat() {
   if (navratBezi || document.visibilityState === "hidden") return;
+  if (typeof obnovBezi !== "undefined" && obnovBezi) return;
   if (document.body.classList.contains("prihlasen")) return;
   const uvod = $("obrazovka-prihlaseni");
   if (!uvod || !uvod.classList.contains("aktivni")) return;

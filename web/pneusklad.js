@@ -304,7 +304,26 @@
       document.body.dataset.obrazovka = id;
       window.scrollTo(0, 0);
     }
-    window.ukaz = ukaz;
+    // Zvenku — šablona otevírá platbu (otevriPlatbu v simtegen.js), vizuální
+    // kontrola a snímky obchodu otevírají každou obrazovku — se obrazovka
+    // otevírá i s daty. Samotné ukaz() jen přepne obrazovku: Sklad,
+    // Zákazníci a Objednávky by zůstaly bez seznamu, kostry i prázdného
+    // stavu (recenze buildu 18). Uvnitř aplikace načítají obsluhy samy
+    // (jdi + nactiHlavni), proto se ukaz() nemění a nic se nenačte dvakrát.
+    function otevriZvenku(id) {
+      ukaz(id);
+      if (!document.body.classList.contains("prihlasen")) return;
+      if (HLAVNI.indexOf(id) >= 0) stav.predObrazovkou = id;
+      if (id === "obrazovka-predplatne") {
+        vykresliPredplatne();
+        nactiObjednavkyPredplatneho();
+        return;
+      }
+      // Stejná cesta jako po Vrátit: Příprava, Sezónní přehled a detail
+      // sady mají vlastní načtení, ostatní nactiHlavni(id).
+      obnovAktivni();
+    }
+    window.ukaz = otevriZvenku;
 
     // pushState with no URL change: the login redirect lands on "/" and a hash
     // router would fight it. Back pops to the previous screen.

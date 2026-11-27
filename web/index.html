@@ -90,6 +90,12 @@
     .kostra.nizka { height: 2.5rem; }
     .pod-sebou { display: flex; flex-direction: column; gap: var(--mezera-3); }
     .pruh-predplatne { width: 100%; text-align: left; cursor: pointer; font: inherit; }
+    /* Čas objednávky (Dnes, Objednávky) a datum v historii sady: styl.css
+       počítá s pořadovým číslem (1,5 rem) a krátkým datem (3,25 rem).
+       „09:00“ i „22. 11. 2026“ jsou širší a překrývaly text vedle. */
+    .radek .poradi { width: auto; min-width: 5ch; white-space: nowrap; }
+    .denik > * { grid-template-columns: max-content minmax(0, 1fr) auto; }
+    .denik time { white-space: nowrap; }
 
     /* ---------------- Tisk štítků ----------------
        Bez knihovny a bez závislostí: štítek je HTML, velikost stránky se

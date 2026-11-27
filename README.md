@@ -193,6 +193,9 @@ mechanik / jen čtení = admin / mechanic / read only.
   stránku znovu (start ho otevře na Dnes).
 - **Nečekaná chyba** v těchto krocích se vyhodí znovu mimo promise
   (`ohlasChybu`), aby ji počítadlo zapsalo se souborem a řádkem.
+- **`window.ukaz(id)`** (volá ho šablona při otevření platby a vizuální
+  kontrola) obrazovku přepne a přihlášenému i načte (`obnovAktivni`).
+  Vnitřní `ukaz()` jen přepíná, data si načítají obsluhy samy.
 
 ## Google Play
 

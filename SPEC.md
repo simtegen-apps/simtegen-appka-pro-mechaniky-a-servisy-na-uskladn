@@ -1,4 +1,4 @@
-# Specifikace — build 20
+# Specifikace — build 18
 
 Build 18 opraví příčiny chyb skriptu na přihlášení a načítání, které jsem našel v kódu. Přihlášení dnes padá při slabém signálu, odkaz jde odeslat dvakrát a po výpadku zůstane aplikace navždy na kostře načítání. Nikdo také nezkontroluje, jestli se zákazník mezitím přihlásil odkazem v jiné kartě nebo v prohlížeči. Produktový skript se přestěhuje z index.html do dvou souborů (web/pneusklad.js, web/prihlaseni.js), takže počítadlo chyb místo „jine“ zapíše soubor a řádek, a tím i krok přihlášení. Obrazovky, texty, data, ceny ani funkce se nemění.
 
@@ -147,3 +147,9 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
     - `python vykresli_napovedu.py` (změnila se nápověda);
     - `python vykresli_zasady.py`, `python vykresli_seo.py`, `python vykresli_aplikaci.py`;
     - pak `python kontrola_manifestu.py`, `python kontrola_jazyku.py`, `python uat_kontrola.py`, `python bezpecnostni_kontrola.py` a `vizualni_kontrola.py`.
+12. **Oprava po recenzi: obrazovka otevřená zvenku se načte.** `window.ukaz(id)` dřív obrazovku jen přepnulo. Sklad, Zákazníci a Objednávky pak zůstaly bez seznamu, kostry i prázdného stavu. `window.ukaz` volá šablona (otevření platby) a vizuální kontrola. Chyba tu byla už v buildu 17.
+    - **Teď:** přihlášenému po přepnutí načte data stejnou cestou jako po Vrátit (`obnovAktivni` → `nactiHlavni`, Příprava, Sezónní přehled, detail sady). Předplatné vykreslí stav a seznam objednávek.
+    - **Beze změny:** vnitřní `ukaz()` a navigace, které si data načítají samy. Nic se tedy nenačítá dvakrát.
+    - Obrazovku otevřenou ještě před dokončením startu načte start sám (`poPrihlaseni` → `obnovAktivni`).
+13. **Oprava po recenzi: čas a datum se nepřekrývají s textem.** `styl.css` dává sloupci s časem objednávky 1,5 rem a datu v historii sady 3,25 rem. „09:00“ a „22. 11. 2026“ jsou širší. V `<style>` v `index.html` mají teď šířku podle obsahu (jen rozvržení, bez barev). Mění to vzhled Dnes, Objednávek a detailu sady, funkce ne.
+14. **Kontrola návratu** neběží souběžně se startem (`obnovBezi`), ani dvakrát naráz (focus a visibilitychange přijdou obvykle obě).
