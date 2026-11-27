@@ -888,7 +888,7 @@
           "jako": "nikdo",
           "pozadavek": "GET /pneusklad.js",
           "ocekavam": 200,
-          "obsahuje": ["/api/nastaveni", "window.ukaz = ukaz", "async function nactiUcet"]
+          "obsahuje": ["/api/nastaveni", "window.ukaz = otevriZvenku", "async function nactiUcet"]
         }
       ]
     },
