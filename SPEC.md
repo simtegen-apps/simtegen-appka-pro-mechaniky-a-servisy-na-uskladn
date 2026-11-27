@@ -106,3 +106,44 @@ ODCHYLKA K POTVRZENÍ MAJITELEM: zadání chce v hlášení chyby „zařízení
 - Přihlášený účet B po zápisu sady účtem A zavolá GET /api/sady a GET /api/nastaveni a nesmí vidět žádnou sadu ani e-mail účtu A.
 
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
+
+## Co se při stavbě oproti specifikaci změnilo
+
+1. **Akceptační scénář počítadla chyb čeká 403, ne 200.** Prosíme majitele o potvrzení.
+   - **Proč:** produktový `functions/_middleware.js` pouští veřejné zápisy (`/api/chyba-stranky`, `/api/navsteva`) jen ze stránky aplikace (hlavička Origin nebo Sec-Fetch-Site). Testovací klient v CI tyto hlavičky neposílá, takže by scénář s 200 vždy padal.
+   - **Co scénář teď ověřuje:** zápis odjinud server odmítne.
+   - **Že nový tvar místa server přijme**, je vidět z kódu šablony (`prihlaseni.js:42` odpovídá výrazu `MISTO` v `chyba-stranky.js`). Ručně to ověří krok 7 v „Jak ověřit“.
+   - Middleware se nemění.
+2. **Návrat po přihlášení načte stránku znovu.** Při „prihlasen“ ji nepřekresluje na místě: start ji pak otevře na Dnes jako po každém přihlášení.
+   - Šablona si při načtení zjistí účet pro pruhy a rozepsané formuláře (otisk účtu u konceptů) a bez nového načtení by si pamatovala „nepřihlášen“.
+   - Kromě `visibilitychange` a `pageshow` se kontroluje i `focus` okna. Na počítači se dvěma okny (pošta a aplikace) se karta nikdy neskryje.
+   - Pořád jen jeden dotaz na návrat, bez dotazování v intervalu.
+3. **Rozdělení startu.** V `index.html` zůstává `zapisNavstevu` a `obnov()` se `SimteGen.kdoJsem()` a příznakem proti souběhu. První obrazovka po přihlášení (`poPrihlaseni`) a návrat na úvod (`naUvod`) jsou v `prihlaseni.js`, aby chyba v nich měla soubor a řádek.
+   - Výpadek sítě při načítání nastavení vede na pruh „Zkusit znovu“.
+   - Když nastavení nepřijde jinak, aplikace se znovu zeptá `SimteGen.kdoJsem()`:
+     - skončená relace → úvod;
+     - výpadek → pruh;
+     - chyba serveru → dál jako dřív.
+   - `naUvod` znovu neukazuje úvod, na kterém už zákazník je. Stránka tak neodskočí nahoru a věta „odkaz najdete v e-mailu“ zůstane na očích.
+4. **Nečekané chyby kroků se hlásí s místem.** Šablona počítá odmítnutý promise vždy jako „jine“, a proto `ohlasChybu` vyhodí chybu z kroků přihlášení a startu znovu mimo promise. Počítadlo ji pak zapíše jako chybu skriptu:
+   - v Chromu a v aplikaci z Google Play s řádkem, kde chyba vznikla;
+   - jinde aspoň se souborem.
+
+   Výpadek sítě se nehlásí, ten kroky obslouží samy.
+5. **Pojistka startu.** Když se `pneusklad.js` nebo `prihlaseni.js` nenačte (slabý signál mezi stránkou a souborem), ukáže se pruh „Zkusit znovu“ a ten stránku načte znovu. Bez pojistky by zůstala mrtvá kostra.
+6. **Nápověda má anglickou část a téma „Jak se přihlásit“.** Brána stavby (`stavitel._napoveda_chybi`) anglickou nápovědu u dvojjazyčného produktu vyžaduje. Věta „česky zůstává tato nápověda“ proto z tématu o angličtině zmizela.
+   - Funkce ani data aplikace se tím nemění.
+   - Nové téma (česky i anglicky) říká, že odkaz platí jednou a po návratu do aplikace se zákazník přihlásí sám.
+   - Změnil se `napoveda.json`, takže je potřeba přegenerovat `web/napoveda.html`.
+7. **Odchylka „zařízení“** (viz Design) platí, jak je popsaná: build dodává krok přihlášení jako soubor a řádek, ne zařízení. Prosíme majitele o potvrzení, stejně jako u návrhu počítat do měřítka jen místa `pneusklad.js:` a `prihlaseni.js:`.
+8. **Drobnosti v přesunu:**
+   - v `posliOdkaz` je místo `el.innerHTML = ""` zápis `el.textContent = ""` (stejný účinek);
+   - obsluhu systémového Zpět (popstate) nese `prihlaseni.js`, v `pneusklad.js` je na jejím místě odkaz.
+
+   Zbytek přesunu je doslovný a odsazení zůstalo z `index.html`. Každý kus se z `index.html` mazal přesnou shodou textu a do `pneusklad.js` šel tentýž text.
+9. **Soubory mimo rozsah stavby:** stavitel je neměnil. Jde o `functions/**` (včetně obou `_middleware.js` a `overeni.js`), `web/play.js`, `web/simtegen.js`, `web/sw.js` a `.github/workflows/deploy.yml`. Přinese-li jejich změnu obnova šablony před kontrolou, jde o obnovu šablony, ne o tuto stavbu.
+10. **Offline skořápka** (`web/sw.js`, generuje `vykresli_aplikaci.py`) si předem neukládá žádný skript, ani dřívější `simtegen.js` a `texty.js`. Nové soubory na tom nic nemění, oprava patří do generátoru šablony.
+11. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
+    - `python vykresli_napovedu.py` (změnila se nápověda);
+    - `python vykresli_zasady.py`, `python vykresli_seo.py`, `python vykresli_aplikaci.py`;
+    - pak `python kontrola_manifestu.py`, `python kontrola_jazyku.py`, `python uat_kontrola.py`, `python bezpecnostni_kontrola.py` a `vizualni_kontrola.py`.

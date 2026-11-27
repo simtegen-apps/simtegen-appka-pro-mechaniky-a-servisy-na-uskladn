@@ -2,6 +2,10 @@
   "uvod": "Pneusklad je evidence uskladněných pneu pro malé a mobilní pneuservisy: štítky, objednávky a příprava kol na zítřek.",
   "temata": [
     {
+      "nadpis": "Jak se přihlásit",
+      "text": "- Na úvodní obrazovce napište e-mail provozovny a klepněte na Začít zdarma.\n- Do e-mailu vám přijde odkaz. Otevřete ho a klepněte na Přihlásit se.\n- Pak se vraťte do aplikace. Přihlášení pozná sama a otevře obrazovku Dnes.\n- Heslo nepotřebujete. Každý odkaz platí jednou, nový si necháte poslat nejvýš třikrát za hodinu."
+    },
+    {
       "nadpis": "Jak uskladnit sadu a vytisknout štítek",
       "text": "- Na obrazovce Dnes nebo Sklad klepněte na Nová sada.\n- Projděte čtyři kroky: zákazník, vozidlo a pneu, hloubka dezénu, místo a cena.\n- Po uložení dostane sada kód a tlačítkem dole vytisknete štítek.\n- Formát štítku (role 100 × 50 mm nebo archy A4) a údaje na něm nastavíte v Nastavení."
     },
@@ -31,7 +35,7 @@
     },
     {
       "nadpis": "Aplikace v angličtině",
-      "text": "- Aplikace mluví česky nebo anglicky podle jazyka telefonu nebo prohlížeče. Slovenština dostane češtinu.\n- Jinak jazyk změníte v Nastavení na obrazovce Účet a data, na řádku Jazyk.\n- Volba platí na všech vašich zařízeních a ostatním v týmu jazyk nemění.\n- Anglicky jsou obrazovky, štítky, připomínka do kalendáře i e-mail se seznamem kol.\n- Česky zůstává přihlašovací e-mail, tato nápověda, podmínky a zásady. Zapsané údaje se nepřekládají."
+      "text": "- Aplikace mluví česky nebo anglicky podle jazyka telefonu nebo prohlížeče. Slovenština dostane češtinu.\n- Jinak jazyk změníte v Nastavení na obrazovce Účet a data, na řádku Jazyk.\n- Volba platí na všech vašich zařízeních a ostatním v týmu jazyk nemění.\n- Anglicky jsou obrazovky, štítky, připomínka do kalendáře i e-mail se seznamem kol.\n- Česky zůstává přihlašovací e-mail, podmínky a zásady. Zapsané údaje se nepřekládají."
     },
     {
       "nadpis": "Jak nám napsat",
@@ -42,5 +46,55 @@
       "text": "- V Nastavení otevřete Účet a data.\n- Tlačítkem Stáhnout moje data získáte soubor s celou evidencí. Data jsou v databázi v Evropské unii.\n- Tamtéž účet se všemi daty smažete. Krok je nevratný, proto se aplikace ještě zeptá.\n- Dole na téže obrazovce najdete zásady zpracování údajů a zpracovatelskou smlouvu."
     }
   ],
-  "otazky": []
+  "otazky": [],
+  "en": {
+    "uvod": "Pneusklad keeps track of stored tyres for small and mobile tyre shops: labels, bookings and getting wheels ready for tomorrow.",
+    "temata": [
+      {
+        "nadpis": "How to sign in",
+        "text": "- On the start screen, enter your shop's e-mail and tap Start free.\n- You will get a link by e-mail. Open it and tap the Czech button Přihlásit se (Sign in).\n- Then go back to the app. It sees that you are signed in and opens Today.\n- No password needed. Each link works once; ask for a new one at most three times an hour."
+      },
+      {
+        "nadpis": "How to store a set and print a label",
+        "text": "- On Today or Storage, tap New set.\n- Go through four steps: customer, vehicle and tyres, tread depth, rack position and price.\n- Once saved, the set gets a code and the button at the bottom prints the label.\n- Choose the label format (100 × 50 mm roll or A4 sheets) and what is on it in Settings."
+      },
+      {
+        "nadpis": "How to find a set",
+        "text": "- In the search on Today or Storage, type the code, plate, name, phone number or rack position.\n- Part of it is enough. A barcode scanner types the code from the label for you.\n- In Storage, tick several sets and print their labels at once."
+      },
+      {
+        "nadpis": "Bookings and getting wheels ready for tomorrow",
+        "text": "- In Bookings, note who comes when and what the job is.\n- Pick a stored set for the booking, so the app knows which wheels belong to it.\n- On Today, tap Prepare wheels: you see tomorrow's wheels with their rack positions.\n- Send yourself the list by e-mail or save it as a calendar reminder on your phone."
+      },
+      {
+        "nadpis": "Releasing a set to the customer",
+        "text": "- Open the set and tap Release.\n- When the wheels come back, tap Return to storage on the same set and enter the rack position.\n- The set keeps its code and history."
+      },
+      {
+        "nadpis": "If you delete or cancel something by mistake",
+        "text": "- Cancel a booking, release or move a set, delete a customer or remove a colleague: Undo appears below.\n- One tap puts everything back as it was.\n- The app only asks first when a step cannot be undone, such as deleting the account."
+      },
+      {
+        "nadpis": "Season overview",
+        "text": "- On Today, tap Season.\n- You see whom to call about a tyre change, sets with tread under 4 mm and unpaid storage.\n- You can print the call list."
+      },
+      {
+        "nadpis": "Colleagues in your team",
+        "text": "- An admin opens Team in Settings and invites a colleague by e-mail.\n- The colleague signs in with the e-mail link and accepts the invitation on Today. Until then they see nothing.\n- An admin can do everything, a mechanic does the daily work without settings, and read only changes nothing.\n- A colleague can leave the shop on their own in Settings, under Account and data."
+      },
+      {
+        "nadpis": "The app in English",
+        "text": "- The app speaks Czech or English, following the language of your phone or browser. Slovak gets Czech.\n- To change it, go to Settings, Account and data, and use the Language row.\n- Your choice applies on all your devices and does not change the language for others in the team.\n- Screens, labels, the calendar reminder and the e-mail with the wheel list are in English.\n- The sign-in e-mail, terms and privacy policy stay in Czech. What you type is not translated."
+      },
+      {
+        "nadpis": "How to write to us",
+        "text": "- In Settings, open Account and data and fill in the Write to us card.\n- Below it you see your messages, their status and our reply.\n- You can write to us even after the subscription has ended.\n- The Report a problem button sends a message the same way."
+      },
+      {
+        "nadpis": "Downloading your data and deleting the account",
+        "text": "- In Settings, open Account and data.\n- Download my data gives you a file with all your records. The data are stored in the EU.\n- On the same screen you can delete the account with all data. It cannot be undone, so the app asks.\n- At the bottom of that screen you find the privacy policy and the data processing agreement."
+      }
+    ],
+    "otazky": []
+  }
 }
