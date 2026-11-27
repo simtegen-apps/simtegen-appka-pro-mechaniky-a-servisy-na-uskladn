@@ -52,7 +52,7 @@
     "temata": [
       {
         "nadpis": "How to sign in",
-        "text": "- On the start screen, enter your shop's e-mail and tap Start free.\n- You will get a link by e-mail. Open it and tap the Czech button Přihlásit se (Sign in).\n- Then go back to the app. It sees that you are signed in and opens Today.\n- No password needed. Each link works once; ask for a new one at most three times an hour."
+        "text": "- On the start screen, enter your shop's e-mail and tap Start free.\n- You will get a link by e-mail. Open it and confirm signing in with the button on the page that opens.\n- Then go back to the app. It sees that you are signed in and opens Today.\n- No password needed. Each link works once; ask for a new one at most three times an hour."
       },
       {
         "nadpis": "How to store a set and print a label",
