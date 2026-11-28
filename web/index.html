@@ -161,11 +161,12 @@
     body:not(.jen-cteni) .jen-cteni-zprava { display: none !important; }
     body.spravce .jen-mechanik-zprava { display: none !important; }
     body:not(.prihlasen) .navigace > button[data-obrazovka] { display: none !important; }
-    /* Build 16: patička jen na úvodu a v Účtu (data-obrazovka na <body>
-       nastavuje ukaz()), spodní menu na telefonu až po přihlášení — před
+    /* Build 16: patička jen na úvodu a v Účtu (data-aktivni-obrazovka na
+       <body> nastavuje ukaz(); do buildu 18 data-obrazovka, které se pletlo
+       s tlačítky menu), spodní menu na telefonu až po přihlášení — před
        ním by byl dole prázdný pás. Hlavní akce úvodu pak sedí u spodní
        hrany. Tablet a notebook mají levý pruh se značkou a Nahlásit chybu. */
-    body:not([data-obrazovka="obrazovka-prihlaseni"]):not([data-obrazovka="obrazovka-ucet"]) .paticka { display: none; }
+    body:not([data-aktivni-obrazovka="obrazovka-prihlaseni"]):not([data-aktivni-obrazovka="obrazovka-ucet"]) .paticka { display: none; }
     @media (max-width: 767px) {
       body:not(.prihlasen) .navigace { display: none; }
       body:not(.prihlasen) .lista-dole { bottom: env(safe-area-inset-bottom); }
@@ -1055,7 +1056,7 @@
       </section>
     </main>
 
-    <!-- Patička jen na úvodu a v Účtu (pravidlo podle body[data-obrazovka]
+    <!-- Patička jen na úvodu a v Účtu (pravidlo podle body[data-aktivni-obrazovka]
          nahoře): nápověda a právní odkazy na jednom malém řádku. Dokumenty
          jsou jen česky (závazné jsou české právní texty) — v angličtině to
          předem řekne „In Czech:“ a lang="cs" je ohlásí čtečce i kontrole.

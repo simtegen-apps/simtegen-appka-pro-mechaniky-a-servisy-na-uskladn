@@ -18,9 +18,12 @@
 //     pass as a login and the other way round;
 //   - it names this product and a time: valid PLATNOST_S seconds back and
 //     only BUDOUCNOST_S ahead (a time in the future would stretch the window),
-//     and once — the signature's digest goes into pouzite_podpisy (migration
-//     0940) BEFORE the session exists, and the table's key refuses a second
-//     insert, so two requests racing with one signature cannot both win;
+//     and once — the digest of what was signed (product and time; the
+//     signature over it is deterministic) goes into pouzite_podpisy
+//     (migration 0940) BEFORE the session exists, and the table's key refuses
+//     a second insert, so two requests racing with one signature cannot both
+//     win. Not the digest of the signature's text: base64 has more than one
+//     spelling of the same bytes;
 //   - the session lasts RELACE_S, not the customers' 30 days;
 //   - the address is @ukazka.invalid, so metrics, reminders and payments
 //     already treat it as no customer (the same domain the demo accounts use).
@@ -85,7 +88,7 @@ export async function onRequestPost(context) {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM pouzite_podpisy WHERE vyprsi < ?").bind(ted()),
       env.DB.prepare("INSERT INTO pouzite_podpisy (otisk, vyprsi) VALUES (?, ?)")
-        .bind(await otisk(podpis), cas + PLATNOST_S + 60),
+        .bind(await otisk(`kontrolni-prihlaseni|${repo.toLowerCase()}|${cas}`), cas + PLATNOST_S + 60),
     ]);
   } catch {
     return json({ chyba: "Podpis už byl použit." }, 403);

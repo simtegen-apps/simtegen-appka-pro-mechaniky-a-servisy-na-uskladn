@@ -93,9 +93,9 @@ export function adresaKlienta(request, env) {
   return vyvoj(env) ? null : "neznama";
 }
 
-// An IPv6 address counts by its /64 — one connection is given a whole /64,
-// and a full address let a script take a new budget per request (security
-// audit 19. 11. 2026). IPv4 stays the address itself.
+// An IPv6 address counts by its /48 — one connection is often given a whole
+// /48 (and at least a /64), and a narrower prefix let a script take a new
+// budget per request. IPv4 stays the address itself.
 export function sitAdresy(ip) {
   const a = String(ip || "").trim().toLowerCase();
   // IPv4, and IPv4 written as IPv6 (::ffff:1.2.3.4): the address itself.
@@ -105,7 +105,7 @@ export function sitAdresy(ip) {
   const posledni = ocas !== undefined && ocas ? ocas.split(":") : [];
   const chybi = Math.max(0, 8 - prvni.length - posledni.length);
   const vse = ocas !== undefined ? [...prvni, ...Array(chybi).fill("0"), ...posledni] : prvni;
-  return vse.slice(0, 4).map((s) => s.replace(/^0+(?=.)/, "") || "0").join(":") + "::/64";
+  return vse.slice(0, 3).map((s) => s.replace(/^0+(?=.)/, "") || "0").join(":") + "::/48";
 }
 
 export function adresaProPocitani(email) {
@@ -120,6 +120,25 @@ export function adresaProPocitani(email) {
   if (kde === "googlemail.com") kde = "gmail.com";
   if (kde === "gmail.com") jmeno = jmeno.replace(/\./g, "");
   return `${jmeno}@${kde}`;
+}
+
+// The deleted account's mailbox as a digest (migration 0970,
+// zkusebni_po_smazani): a new account under the same mailbox continues the
+// old trial instead of starting a new one. Folded like the login limits
+// (adresaProPocitani), so "jan+2@" is the same mailbox; the address itself
+// is never kept after the deletion.
+export async function otiskSchranky(email) {
+  return sha256(`zkusebni|${adresaProPocitani(email)}`);
+}
+
+// Reports per product and hour, signed-in (/api/hlaseni) and anonymous
+// (/api/nahlasit) together: many demo or throwaway accounts must not turn
+// into a flood of reports — every report becomes an issue and a triage.
+export const LIMIT_HLASENI_HODINA = 60;
+
+export async function brzdaHlaseni(env) {
+  const n = Number.parseInt(String((env && env.LIMIT_HLASENI_HODINA) ?? ""), 10);
+  return vLimitu(env, "hlaseni_produkt", "vse", Number.isFinite(n) && n > 0 ? n : LIMIT_HLASENI_HODINA, 3600);
 }
 
 // One counter row per (kind, key, window). The key is a digest that

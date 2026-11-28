@@ -18,6 +18,11 @@
 // preview) or with GitHub down the account is still erased here.
 
 import { cookieHlavicka, json, tabulkySUzivatelem, ted } from "../../../spolecne.js";
+import { otiskSchranky } from "../../../ochrana.js";
+
+// How long a deleted account's mailbox digest keeps its trial from starting
+// over (the policy says 12 months).
+const ZKUSEBNI_PO_SMAZANI_S = 365 * 86400;
 
 // A Google Play purchase Google still renews (CANCELED runs out, it does
 // not count). ON_HOLD, PAUSED and PENDING count whatever the stored date —
@@ -80,6 +85,27 @@ export async function onRequestPost(context) {
     issues = radky.results.map((r) => Number(r.issue_cislo)).filter((n) => Number.isInteger(n) && n > 0);
   } catch {
     issues = []; // a product without the mailbox table
+  }
+
+  // The trial already used: a digest of the mailbox and when the account was
+  // made (migration 0970), so signing in again continues the old trial
+  // instead of starting a new one (functions/api/_middleware.js). Never the
+  // address itself. Before the migration, or for a demo account, nothing.
+  try {
+    if (!String(data.uzivatel.email || "").endsWith(".invalid")) {
+      const ucet = await env.DB.prepare("SELECT vytvoreno FROM uzivatele WHERE id = ?").bind(data.uzivatel.id).first();
+      if (ucet && ucet.vytvoreno) {
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM zkusebni_po_smazani WHERE vyprsi < ?").bind(ted()),
+          env.DB.prepare(
+            "INSERT INTO zkusebni_po_smazani (otisk, vytvoreno, vyprsi) VALUES (?, ?, ?) " +
+            "ON CONFLICT(otisk) DO UPDATE SET vytvoreno = MIN(vytvoreno, excluded.vytvoreno), vyprsi = excluded.vyprsi"
+          ).bind(await otiskSchranky(data.uzivatel.email), Number(ucet.vytvoreno), ted() + ZKUSEBNI_PO_SMAZANI_S),
+        ]);
+      }
+    }
+  } catch {
+    // before migration 0970: the erasure itself must not wait for this
   }
 
   const prikazy = [env.DB.prepare("PRAGMA defer_foreign_keys = ON")];

@@ -151,6 +151,12 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
     - **Teď:** přihlášenému po přepnutí načte data stejnou cestou jako po Vrátit (`obnovAktivni` → `nactiHlavni`, Příprava, Sezónní přehled, detail sady). Předplatné vykreslí stav a seznam objednávek.
     - **Beze změny:** vnitřní `ukaz()` a navigace, které si data načítají samy. Nic se tedy nenačítá dvakrát.
     - Obrazovku otevřenou ještě před dokončením startu načte start sám (`poPrihlaseni` → `obnovAktivni`).
+    - **Druhé kolo recenze:**
+      - `window.ukaz` načítá i během běžícího startu, takže kostra je vidět hned a data přijdou s relací z cookie. Nenačítá jen tomu, o kom start už ví, že je odhlášený nebo bez spojení.
+      - Detail sady bez vybrané sady otevře Sklad, nikdy prázdnou plochu.
     - Scénář UAT „skripty aplikace jsou samostatné soubory…“ proto kontroluje `window.ukaz = otevriZvenku` místo dřívějšího `window.ukaz = ukaz`. Změnil se jen technický zápis, scénář dál ověřuje, že `pneusklad.js` nastavuje `window.ukaz`.
 13. **Oprava po recenzi: čas a datum se nepřekrývají s textem.** `styl.css` dává sloupci s časem objednávky 1,5 rem a datu v historii sady 3,25 rem. „09:00“ a „22. 11. 2026“ jsou širší. V `<style>` v `index.html` mají teď šířku podle obsahu (jen rozvržení, bez barev). Mění to vzhled Dnes, Objednávek a detailu sady, funkce ne.
 14. **Kontrola návratu** neběží souběžně se startem (`obnovBezi`), ani dvakrát naráz (focus a visibilitychange přijdou obvykle obě).
+15. **Oprava po recenzi: klepnutí ze snímků obchodu (manifest `aplikace.snimky`) nic neotevřelo.**
+    - **Příčina:** `ukaz()` od buildu 16 psal na `<body>` atribut `data-obrazovka` (kvůli patičce), stejný, jakým jsou označená tlačítka menu. Selektor `[data-obrazovka=obrazovka-sklad]` tak jako první shodu našel `<body>`. Klepnutí na body nic neudělalo: Sklad, Objednávky a detail sady zůstaly bez kostry i dat.
+    - **Teď:** atribut na `<body>` se jmenuje `data-aktivni-obrazovka`, pravidlo patičky v `<style>` je přepsané stejně a tlačítka menu se nemění. Pro zákazníka se nemění vzhled ani chování.

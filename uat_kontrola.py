@@ -36,6 +36,7 @@ import re
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -384,17 +385,197 @@ _PROSTREDI_POVOLENE = frozenset({
 })
 
 
-def _prostredi_wrangleru() -> dict:
+def _pod(cesta: str, slozka: Path | None) -> bool:
+    """Whether an absolute path lies in `slozka`. Anything else (".EXE",
+    "4") is no path: read against the working directory it would look like
+    one, and PATHEXT would go."""
+    hodnota = cesta.strip().strip('"')
+    if slozka is None or not hodnota or not os.path.isabs(hodnota):
+        return False
+    try:
+        a = os.path.normcase(os.path.abspath(hodnota))
+        b = os.path.normcase(os.path.abspath(str(slozka)))
+        return os.path.commonpath([a, b]) == b
+    except ValueError:  # another drive
+        return False
+
+
+def _prostredi_wrangleru(mimo: Path | None = None) -> dict:
     """The allowlisted environment, plus the switches wrangler is run with.
-    Mail keys stay out, so login runs in development mode."""
+    Mail keys stay out, so login runs in development mode. `mimo`: a folder
+    nothing in the environment may point into (PATH entries are dropped
+    one by one, any other variable whole) — the served code reads its
+    environment, and the checker's own installation is no business of it."""
     env = {k: v for k, v in os.environ.items()
            if k.upper() in _PROSTREDI_POVOLENE or k.upper().startswith("LC_")}
+    if mimo is not None:
+        for k in list(env):
+            if k.upper() == "PATH":
+                env[k] = os.pathsep.join(c for c in env[k].split(os.pathsep) if not _pod(c, mimo))
+            elif any(_pod(c, mimo) for c in env[k].split(os.pathsep)):
+                del env[k]
     env.update({"CI": "true", "WRANGLER_SEND_METRICS": "false", "NO_COLOR": "1"})
     return env
 
 
 class ApiNenabehlo(Exception):
     """The product's own fault: migrations fail, the server dies on start."""
+
+
+# --- what the bundler may reach: files of the product, nothing else -------
+#
+# wrangler bundles functions/ with esbuild, and esbuild resolves an import
+# from wherever its path points — an absolute path, another drive, a file:
+# URL, "../" out of the folder — and puts the file into the served code.
+# So before wrangler ever starts, every module it would follow is read and
+# each import must stay inside the product. Fail closed: an import this
+# cannot read as a fixed path (a computed import(), a template with ${})
+# is refused too — the bundler would not take it either.
+
+_VYNECHAT_Z_KOPIE = (".git", "node_modules", ".wrangler", "__pycache__", ".dev.vars", "wrangler.toml",
+                     ".npmrc", ".yarnrc", ".yarnrc.yml", "package.json", "package-lock.json",
+                     "tsconfig.json", "jsconfig.json")
+_MODULY = (".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx")
+_RETEZEC = r"""(?P<q>["'`])(?P<cesta>(?:\\.|(?!(?P=q))[^\\\n])*)(?P=q)"""
+_STATICKE = re.compile(
+    r"""(?:\bimport\s*(?:type\s+)?(?:[\w$*{}\s,]+?\s*from\s*)?|\bexport\s*(?:type\s+)?[\w$*{}\s,]*?\s*from\s*)"""
+    + _RETEZEC)
+_VOLANI = re.compile(r"""(?<![\w$.])(?:import|require)\s*\(\s*""" + r"""(?:""" + _RETEZEC + r""")?""")
+_URL_MODULU = re.compile(r"""\bnew\s+URL\s*\(\s*""" + _RETEZEC + r"""\s*,\s*import\.meta\.url""")
+_GLOB = re.compile(r"""\bimport\.meta\.glob\w*\s*\(\s*(?:\[\s*)?""" + _RETEZEC)
+_FILE_URL = re.compile(r"""["'`]\s*file:""", re.IGNORECASE)
+# wrangler.toml keys that name files or commands for the bundler or the
+# build — none of them belongs to a Pages project of this template.
+_TOML_ZAKAZANE = ("alias", "build", "tsconfig", "rules", "main", "base_dir", "site", "assets",
+                  "find_additional_modules", "module_rules")
+
+
+def _cil_importu(spec: str, soubor: Path, root: Path) -> tuple[str | None, Path | None]:
+    """(why refused, or None; the file inside the product it names, if
+    relative). Bare names (node:…, cloudflare:…, a package) pass — the
+    copy has no node_modules and no package configuration to map them."""
+    s = spec.strip()
+    if s.lower().startswith("file:"):
+        return "adresa file:", None
+    if s.startswith(("/", "\\")):
+        return "absolutní cesta", None
+    if re.match(r"^[A-Za-z]:", s):
+        return "cesta s písmenem disku", None
+    if s.startswith("."):
+        cil = Path(os.path.normpath(os.path.join(str(soubor.parent), s.replace("\\", "/"))))
+        try:
+            cil.relative_to(root)
+        except ValueError:
+            return "cesta ven ze složky produktu", None
+        return None, cil
+    return None, None
+
+
+def _soubor_modulu(cil: Path) -> Path | None:
+    """The module file a relative import resolves to, as the bundler tries
+    it: the path itself, with an extension, or its index."""
+    kandidati = [cil] + [cil.with_name(cil.name + p) for p in _MODULY] + [cil / ("index" + p) for p in _MODULY]
+    for k in kandidati:
+        if k.is_file():
+            return k
+    return None
+
+
+def _odkazy(root: Path, nepousti: tuple[str, ...] = ()) -> list[str]:
+    """Symbolic links and other reparse points (Windows junctions) anywhere
+    in the product: through one, a file of the product is any file. Not
+    descended into, and the names the copy leaves out are skipped."""
+    nalezy: list[str] = []
+    zasobnik = [root]
+    while zasobnik:
+        slozka = zasobnik.pop()
+        try:
+            polozky = list(os.scandir(slozka))
+        except OSError as e:
+            nalezy.append(f"{Path(slozka).relative_to(root).as_posix() or '.'}: nejde přečíst ({e.strerror})")
+            continue
+        for p in polozky:
+            if p.name in nepousti:
+                continue
+            st = p.stat(follow_symlinks=False)
+            reparse = getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+            if p.is_symlink() or reparse:
+                nalezy.append(f"{Path(p.path).relative_to(root).as_posix()}: symbolický odkaz — "
+                              "soubory produktu musí být skutečné soubory")
+            elif p.is_dir(follow_symlinks=False):
+                zasobnik.append(Path(p.path))
+    return nalezy
+
+
+def _toml_nalezy(root: Path) -> list[str]:
+    """wrangler.toml.sablona: no key that hands the bundler a path or a
+    command, and every *_dir relative inside the product."""
+    soubor = root / "wrangler.toml.sablona"
+    if not soubor.is_file():
+        return []
+    nalezy = []
+    for radek in soubor.read_text(encoding="utf-8", errors="replace").splitlines():
+        r = radek.strip()
+        if not r or r.startswith("#"):
+            continue
+        m = re.match(r"^\[*\s*([\w.\-\"]+)\s*\]*\s*(?:=\s*(.*))?$", r)
+        if not m:
+            continue
+        klic = m.group(1).replace('"', "").split(".")[-1].lower()
+        if klic in _TOML_ZAKAZANE:
+            nalezy.append(f"wrangler.toml.sablona: „{klic}“ — nastavení, které šablona nepoužívá")
+        elif klic.endswith("dir") and m.group(2):
+            hodnota = m.group(2).split("#", 1)[0].strip().strip("\"'")
+            duvod, _ = _cil_importu(hodnota if hodnota.startswith((".", "/", "\\")) or re.match(r"^[A-Za-z]:", hodnota)
+                                    else "./" + hodnota, root / "wrangler.toml.sablona", root)
+            if duvod:
+                nalezy.append(f"wrangler.toml.sablona: {klic} = „{hodnota[:80]}“ ({duvod})")
+    return nalezy
+
+
+def kod_mimo_produkt(root: Path) -> list[str]:
+    """Everything that would let the served code read a file outside the
+    product: symbolic links, imports leaving the folder (statically, from
+    every module under functions/ and every module they import in turn),
+    computed imports, and path keys in wrangler.toml.sablona. [] = clean.
+    Run over exactly the tree wrangler is started in."""
+    root = Path(os.path.abspath(root))
+    nalezy = _odkazy(root) + _toml_nalezy(root)
+    funkce = root / "functions"
+    fronta = sorted(p for p in funkce.rglob("*") if p.is_file() and p.suffix.lower() in _MODULY) \
+        if funkce.is_dir() else []
+    videno = set(fronta)
+    while fronta:
+        soubor = fronta.pop(0)
+        rel = soubor.relative_to(root).as_posix()
+        try:
+            text = soubor.read_text(encoding="utf-8", errors="replace")
+        except OSError as e:
+            nalezy.append(f"{rel}: nejde přečíst ({e.strerror})")
+            continue
+        specifikatory = [m.group("cesta") for m in _STATICKE.finditer(text)]
+        specifikatory += [m.group("cesta") for m in _URL_MODULU.finditer(text)]
+        specifikatory += [m.group("cesta") for m in _GLOB.finditer(text)]
+        for m in _VOLANI.finditer(text):
+            cesta = m.group("cesta")
+            if cesta is None or (m.group("q") == "`" and "${" in cesta):
+                nalezy.append(f"{rel}: import()/require() bez pevné cesty — cíl nejde ověřit; "
+                              "použij statický import souboru z produktu")
+            else:
+                specifikatory.append(cesta)
+        if _FILE_URL.search(text):
+            specifikatory.append("file:")
+        for spec in dict.fromkeys(specifikatory):
+            duvod, cil = _cil_importu(spec, soubor, root)
+            if duvod:
+                nalezy.append(f"{rel}: import „{spec[:80]}“ ({duvod}) — kód produktu smí načítat "
+                              "jen soubory uvnitř repa")
+                continue
+            modul = _soubor_modulu(cil) if cil is not None else None
+            if modul is not None and modul.suffix.lower() in _MODULY and modul not in videno:
+                videno.add(modul)
+                fronta.append(modul)
+    return list(dict.fromkeys(nalezy))
 
 
 @contextlib.contextmanager
@@ -409,13 +590,17 @@ def api_produktu(root: Path, npx: str, stav: Path | None = None):
     sablona = root / "wrangler.toml.sablona"
     if not sablona.exists():
         raise ApiNenabehlo("wrangler.toml.sablona chybí — bez něj nejde API spustit.")
+    # Links first, in the product itself: copying follows a linked folder,
+    # and what it points to must not even reach the throwaway copy.
+    odkazy = _odkazy(Path(os.path.abspath(root)), _VYNECHAT_Z_KOPIE)
+    if odkazy:
+        raise ApiNenabehlo("kód produktu sahá mimo složku produktu, API se nespustí: " + "; ".join(odkazy[:5]))
     prac = Path(tempfile.mkdtemp(prefix="simtegen-uat-"))
     # The product as the repo has it, minus history and local state — and
-    # minus npm's own configuration: the product has no dependencies, and
-    # npx must fetch wrangler the same way whatever lies in the folder.
-    shutil.copytree(root, prac / "p", ignore=shutil.ignore_patterns(
-        ".git", "node_modules", ".wrangler", "__pycache__", ".dev.vars", "wrangler.toml",
-        ".npmrc", ".yarnrc", ".yarnrc.yml", "package.json", "package-lock.json"))
+    # minus npm's and the compilers' own configuration: the product has no
+    # dependencies, npx must fetch wrangler the same way whatever lies in
+    # the folder, and a tsconfig/jsconfig would map import names to paths.
+    shutil.copytree(root, prac / "p", symlinks=True, ignore=shutil.ignore_patterns(*_VYNECHAT_Z_KOPIE))
     kopie = prac / "p"
     (kopie / "wrangler.toml").write_text(
         sablona.read_text(encoding="utf-8").replace("__PROJEKT__", "uat")
@@ -426,10 +611,16 @@ def api_produktu(root: Path, npx: str, stav: Path | None = None):
     mf = kopie / "node_modules" / ".mf"
     mf.mkdir(parents=True, exist_ok=True)
     (mf / "cf.json").write_text(json.dumps(CF_LOKALNE), encoding="utf-8")
-    env = _prostredi_wrangleru()
+    tady = Path(__file__).resolve().parent
+    env = _prostredi_wrangleru(tady.parent if tady != Path(os.path.abspath(root)).resolve() else None)
     server = None
     log = None
     try:
+        # Before wrangler runs at all, over exactly the tree it will serve.
+        nalezy = kod_mimo_produkt(kopie)
+        if nalezy:
+            raise ApiNenabehlo("kód produktu sahá mimo složku produktu, API se nespustí: " + "; ".join(nalezy[:5])
+                               + (f" (a dalších {len(nalezy) - 5})" if len(nalezy) > 5 else ""))
         kod, vystup = _wrangler(npx, ["--version"], kopie, env, 300)
         if kod != 0:
             raise Prostredi(f"wrangler se nepodařilo stáhnout nebo spustit: {vystup.strip()[-200:]}")

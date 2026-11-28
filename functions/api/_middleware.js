@@ -48,8 +48,11 @@
 //                        parses text/plain too, and a plain HTML form on any
 //                        page can send both without asking the browser first
 //   POST /api/prihlaseni → limits per network address, per mailbox (plus
-//                        addressing folded) and per product, counted in D1
-//                        (ochrana.js, migration 0940); and outside
+//                        addressing folded) and, for a mailbox with no
+//                        account yet, per product, counted in D1 (ochrana.js,
+//                        migration 0940) — answered the same either way, so
+//                        the limits never tell whether an account exists;
+//                        and outside
 //                        development mode (VYVOJ=ano) an answer carrying the
 //                        link is replaced by a 503 — an older product's
 //                        handler fell back to the link whenever the mail
@@ -58,9 +61,17 @@
 //                        GET only shows the confirmation page and its POST is
 //                        handed to that handler (mail scanners open links)
 //   every answer       → nosniff, no-store, a CSP for data, HSTS
-//   sessions           → renewed at most 90 days from the login; a session
-//                        under the old cookie name moves to the product's
-//                        new one (__Host-relace) and the old one is cleared
+//   sessions           → renewed at most 90 days from the login; in a
+//                        product that moved to __Host-relace the old cookie
+//                        name signs nobody in any more and is only cleared
+//                        (a sibling host could plant it)
+//   POST /api/hlaseni  → every product has an hourly cap on customers'
+//                        reports (ochrana.brzdaHlaseni, with /api/nahlasit),
+//                        demo and check accounts (@ukazka.invalid) a small
+//                        one of their own
+//   POST /api/overeni  → a new account whose mailbox deleted an account
+//                        within 12 months continues that account's trial
+//                        (migration 0970, functions/api/ucet/smazat.js)
 //
 // And the customer's language (migration 0950, batch B 14. 11. 2026) — the
 // product's prihlaseni.js gets context.data.jazyk (the page's, else the
@@ -81,8 +92,8 @@
 
 import { RELACE_COOKIE, cookieHlavicka, ted } from "../../spolecne.js";
 import {
-  adresaKlienta, adresaProPocitani, jazykZadosti, jazykyZeStranky, potvrzeniPrihlaseni, tokenZPotvrzeni,
-  vLimitu, vyvoj,
+  adresaKlienta, adresaProPocitani, brzdaHlaseni, jazykZadosti, jazykyZeStranky, otiskSchranky,
+  potvrzeniPrihlaseni, tokenZPotvrzeni, vLimitu, vyvoj,
 } from "../../ochrana.js";
 import * as overeniProduktu from "./overeni.js";
 import { znackaOdchodu } from "./odchod.js";
@@ -352,12 +363,12 @@ async function relaceVOdpovedi(context, odpoved) {
     vysledek.headers.append("Set-Cookie", cookie);
   };
   // The old name goes whenever it shows up next to a product that moved
-  // on — it is either this customer's session (moved below) or a cookie
-  // somebody else planted.
+  // on: a sibling host could have planted it, so it is only ever cleared,
+  // never taken over (the move to the new name has ended).
   if (stary) pridej(SMAZAT_STAROU);
   // Logout, account deletion and a fresh login set their own cookie.
   if (!data.uzivatel || odpoved.headers.has("Set-Cookie")) return vysledek;
-  const token = novy || stary;
+  const token = novy;
   if (!token) return vysledek;
   const otiskTokenu = await otisk(token);
   const radek = await env.DB.prepare(
@@ -440,8 +451,19 @@ async function brzdaPrihlaseni(context) {
   if (!(await vLimitu(env, "prihlaseni_adresa", adresaProPocitani(email), 3, HODINA_S))) {
     return moc("Příliš mnoho pokusů. Zkuste to prosím za hodinu.");
   }
-  if (!(await vLimitu(env, "prihlaseni_produkt", "vse", cislo(env.LIMIT_PRIHLASENI_HODINA, 200), HODINA_S))) {
-    return moc("Přihlašovacích e-mailů je teď příliš mnoho. Zkuste to prosím za chvíli.", "moc_emailu");
+  // The per-product cap counts only mailboxes with no account: a script
+  // with many addresses and random mailboxes must not lock every existing
+  // customer out. Over the cap the answer is the one a sent link gets —
+  // a different one would tell which mailboxes have an account.
+  let ucet = null;
+  try {
+    ucet = await env.DB.prepare("SELECT 1 AS x FROM uzivatele WHERE email = ?").bind(email).first();
+  } catch {
+    ucet = null; // counted as new: the cap then holds for everyone
+  }
+  if (!ucet && !(await vLimitu(env, "prihlaseni_produkt", "vse", cislo(env.LIMIT_PRIHLASENI_HODINA, 200),
+    HODINA_S))) {
+    return odpovedJson({ stav: "odeslano" }, 200);
   }
   try {
     // Expired links go when new ones are asked for (the policy promises 24
@@ -565,6 +587,53 @@ async function objednavkaNelze(context) {
   return null;
 }
 
+// The price of a web order is the approved list's (web/cenik.json): months
+// × the item's monthly price. The number the page sends is only compared —
+// a product's own older objednavka.js stored it and mailed it back as the
+// confirmed price. A mismatch (a page from before a price change, or a
+// request written by hand) is a 409 before the handler runs. No list, or an
+// item whose price is not "per month": nothing to compare, the handler and
+// the firm's invoice (approved pricing) decide as before. The template's
+// objednavka.js computes the same; kept here too because this file reaches
+// every product and the handler does not.
+async function objednavkaCena(context) {
+  const { request, env } = context;
+  if (!context.data || !context.data.uzivatel) return null; // the handler answers 401
+  let telo;
+  try {
+    telo = await request.clone().json();
+  } catch {
+    return null; // the handler answers a body that is not JSON
+  }
+  const zadana = telo && telo.cena_czk;
+  const mesice = Number(telo && telo.mesice);
+  if (zadana === undefined || zadana === null || !Number.isInteger(mesice)) return null;
+  let cenik = null;
+  try {
+    const odpoved = await env.ASSETS.fetch(new URL("/cenik.json", request.url));
+    cenik = odpoved.ok ? await odpoved.json() : null;
+  } catch {
+    cenik = null;
+  }
+  if (!cenik || !Array.isArray(cenik.polozky)) return null;
+  const nazev = (p) => String((p.nazev && typeof p.nazev === "object" ? p.nazev.cs : p.nazev) || "");
+  const chtena = typeof telo.varianta === "string" ? telo.varianta.trim() : "";
+  const polozka = chtena
+    ? cenik.polozky.find((p) => p && (p.id === chtena || nazev(p) === chtena))
+    : (cenik.polozky.find((p) => p && p.id === "doporuceni") || cenik.polozky[0]);
+  if (!polozka || !polozka.ceny) return null;
+  const kc = Number(String(polozka.ceny.CZK ?? "").replace(",", "."));
+  const jednotka = String((polozka.jednotka && typeof polozka.jednotka === "object"
+    ? polozka.jednotka.cs : polozka.jednotka) || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (!Number.isInteger(kc) || kc <= 0 || /uzivatel|slot|zaznam|kredit|kus|polozk|rok|rocn/.test(jednotka)
+      || (jednotka && !jednotka.includes("mes"))) {
+    return null;
+  }
+  if (Math.round(Number(zadana)) === kc * mesice) return null;
+  return odpovedJson({ chyba: "Ceník se mezitím změnil — obnovte prosím stránku a zkontrolujte cenu.",
+    kod: "cenik_zmenen" }, 409);
+}
+
 // Grace for a renewal ordered in time (owner, 19. 11. 2026). An invoice is
 // due in 14 days (SimteGen SIMTEGEN_FAKTURA_SPLATNOST_DNI) and the renewal
 // reminder goes a week before the end — a customer who ordered then and paid
@@ -600,6 +669,66 @@ async function ochrannaLhuta(context) {
   }
 }
 
+// A product that moved to __Host-relace may still read the old name in its
+// own session code (spolecne.js is the product's file, and an old one reads
+// "relace" until 8. 12. 2026). The old name could have been planted by a
+// sibling host, so the account it names is dropped here, before any handler
+// sees it; relaceVOdpovedi then clears the cookie.
+function jenStaraRelace(request, env) {
+  const nazev = jmenoRelace(request, env);
+  return nazev !== STARA_RELACE && ctiCookie(request, nazev) === null && ctiCookie(request, STARA_RELACE) !== null;
+}
+
+// Reports from a signed-in account. The product's hourly cap counts every
+// customer's report, anonymous ones included (ochrana.brzdaHlaseni). A demo
+// or check account is no customer and anyone can make many, so their
+// reports (the demo data may carry one, play/ukazka.json) have a small cap
+// of their own: a script spinning up demos neither floods the mailbox nor
+// spends the customers' cap.
+const LIMIT_HLASENI_UKAZKA = 20;
+
+async function brzdaHlaseniUctu(context) {
+  const uzivatel = context.data && context.data.uzivatel;
+  if (!uzivatel) return null; // the handler answers 401
+  const moc = () => odpovedJson({ chyba: "Teď přijímáme hodně hlášení — zkuste to prosím za hodinu.",
+    kod: "moc_hlaseni" }, 429, { "Retry-After": String(HODINA_S) });
+  if (String(uzivatel.email || "").endsWith(UKAZKOVY_UCET)) {
+    return (await vLimitu(context.env, "hlaseni_ukazka", "vse", LIMIT_HLASENI_UKAZKA, HODINA_S)) ? null : moc();
+  }
+  if (!(await brzdaHlaseni(context.env))) {
+    return odpovedJson({ chyba: "Teď přijímáme hodně hlášení — zkuste to prosím za hodinu.", kod: "moc_hlaseni" },
+      429, { "Retry-After": String(HODINA_S) });
+  }
+  return null;
+}
+
+// The mailbox of the account a login link is about to create, or null (an
+// existing account, a used or unknown link).
+async function emailNovehoUctu(context, token) {
+  if (!/^[0-9a-f]{64}$/.test(token)) return null;
+  const odkaz = await context.env.DB.prepare(
+    "SELECT email FROM prihlasovaci_odkazy WHERE otisk_tokenu = ? AND pouzito = 0"
+  ).bind(await otisk(token)).first();
+  if (!odkaz) return null;
+  const ucet = await context.env.DB.prepare("SELECT 1 FROM uzivatele WHERE email = ?").bind(odkaz.email).first();
+  return ucet ? null : odkaz.email;
+}
+
+// A new account whose mailbox deleted an account within the last 12 months
+// continues that account's trial: the trial counts from uzivatele.vytvoreno
+// in every product (predplatne.js), so the account takes the old creation
+// time. Deleting the account and signing in again must not be a free new
+// trial. Before migration 0970 the table is missing and nothing happens.
+async function navazZkusebni(context, email) {
+  const { env } = context;
+  const radek = await env.DB.prepare(
+    "SELECT vytvoreno FROM zkusebni_po_smazani WHERE otisk = ? AND vyprsi > ?"
+  ).bind(await otiskSchranky(email), ted()).first();
+  if (!radek) return;
+  await env.DB.prepare("UPDATE uzivatele SET vytvoreno = ? WHERE email = ? AND vytvoreno > ?")
+    .bind(Number(radek.vytvoreno), email, Number(radek.vytvoreno)).run();
+}
+
 export async function onRequest(context) {
   return zabezpec(await obsluz(context), context.env);
 }
@@ -625,6 +754,10 @@ async function obsluz(context) {
   const cesta = url.pathname;
   if (staraAdresa(env, url)) {
     return odpovedJson({ chyba: "Tahle adresa aplikace už neplatí.", kod: "stara_adresa" }, 404);
+  }
+  if (context.data && jenStaraRelace(request, env)) {
+    context.data.uzivatel = null;
+    context.data.predplatne = null;
   }
   if (!BEZ_TELA.has(request.method)) {
     if (zCiziStranky(request, url)) {
@@ -661,8 +794,12 @@ async function obsluz(context) {
     if (zastaveno) return zastaveno;
   }
   if (request.method === "POST" && cesta === "/api/objednavka") {
-    const mimo = objednavkaMimoCesko(request) || await objednavkaNelze(context);
+    const mimo = objednavkaMimoCesko(request) || await objednavkaNelze(context) || await objednavkaCena(context);
     if (mimo) return mimo;
+  }
+  if (request.method === "POST" && cesta === "/api/hlaseni") {
+    const stop = await brzdaHlaseniUctu(context);
+    if (stop) return stop;
   }
 
   // The body is the handler's to read; a copy is taken before it does.
@@ -671,11 +808,17 @@ async function obsluz(context) {
   let odkaz = null;
   let odkazJazyk = null;
   let emailJazyk = "";
+  let novaSchranka = null;
   if (tokenOvereni) {
     try {
       odkaz = await odkazPredOverenim(context, tokenOvereni);
     } catch {
       // Before the migration, or a bad token: the handler decides, not us.
+    }
+    try {
+      novaSchranka = await emailNovehoUctu(context, tokenOvereni);
+    } catch {
+      // A bad token: the handler decides.
     }
     try {
       odkazJazyk = await jazykOdkazu(context, tokenOvereni);
@@ -726,6 +869,13 @@ async function obsluz(context) {
     await zapisJazyk(context, emailJazyk, odkazJazyk, odpoved);
   } catch {
     // Same rule: a language not remembered is Czech mail, not a failed login.
+  }
+  if (novaSchranka && odpoved.status === 303) {
+    try {
+      await navazZkusebni(context, novaSchranka);
+    } catch {
+      // Before migration 0970: a new trial, as before.
+    }
   }
   let vysledek = odpoved;
   if (request.method === "GET" && cesta === "/api/ja" && odpoved.ok) {

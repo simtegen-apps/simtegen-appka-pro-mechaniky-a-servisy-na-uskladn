@@ -52,7 +52,10 @@ SABLONOVE_AGREGATY = {"zdroje_navstev", "chyby_stranek", "odchody",
 # within hours, never linked to an account, so neither export nor
 # deletion has anything to find there. The policy covers them under the
 # security records row.
-SABLONOVE_OCHRANNE = {"limity", "pouzite_podpisy"}
+SABLONOVE_OCHRANNE = {"limity", "pouzite_podpisy",
+                      # Migration 0970: a deleted account's mailbox digest and
+                      # trial start, 12 months — the policy has its own row.
+                      "zkusebni_po_smazani"}
 
 # Column names that make a table personal data. An aggregate table (manifest
 # `agregaty`) may live without uzivatel_id only if none of these appear —

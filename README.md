@@ -161,7 +161,7 @@ mechanik / jen čtení = admin / mechanic / read only.
   země) s větou o zkušebním období a tlačítko „Začít zdarma“. „Vyzkoušet
   ukázku“ je jen v aplikaci z Google Play (`.jen-v-aplikaci`).
 - **Patička** (nápověda a právní odkazy na jednom řádku) je vidět jen na
-  úvodu a v Účtu — řídí to `body[data-obrazovka]`, který nastavuje
+  úvodu a v Účtu — řídí to `body[data-aktivni-obrazovka]` (od buildu 18; `data-obrazovka` patří jen tlačítkům menu), který nastavuje
   `ukaz()`. Nahlásit chybu je na konci řádku patičky (DESIGN.md, Text)
   a navíc v menu a v hlavičce telefonu.
 - **Spodní menu** na telefonu je až po přihlášení.
@@ -194,8 +194,9 @@ mechanik / jen čtení = admin / mechanic / read only.
 - **Nečekaná chyba** v těchto krocích se vyhodí znovu mimo promise
   (`ohlasChybu`), aby ji počítadlo zapsalo se souborem a řádkem.
 - **`window.ukaz(id)`** (volá ho šablona při otevření platby a vizuální
-  kontrola) obrazovku přepne a přihlášenému i načte (`obnovAktivni`).
-  Vnitřní `ukaz()` jen přepíná, data si načítají obsluhy samy.
+  kontrola) obrazovku přepne a přihlášenému i načte (`obnovAktivni`),
+  stejně tak během běžícího startu. Detail sady bez vybrané sady otevře
+  Sklad. Vnitřní `ukaz()` jen přepíná, data si načítají obsluhy samy.
 
 ## Google Play
 

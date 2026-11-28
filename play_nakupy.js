@@ -66,6 +66,15 @@ const S_ZAPLACENO = new Set(["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_CA
 // one of these lasts (audit 19. 11. 2026). The template's middleware and
 // smazat.js keep their own copy of the list (they reach products without
 // this file).
+// The account a purchase was made for, as the app may tell Google
+// (obfuscatedAccountId: at most 64 characters, never the e-mail or the id
+// itself). Google returns it with the purchase; when it is there and names
+// another account, the purchase is not this account's to claim.
+export async function otiskUctuPlay(uzivatelId) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`play|${uzivatelId}`));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 const S_CEKA_NA_PLATBU = ["SUBSCRIPTION_STATE_ON_HOLD", "SUBSCRIPTION_STATE_PAUSED", "SUBSCRIPTION_STATE_PENDING"];
 
 export const PRODUKTY = { predplatne_mesic: 1, predplatne_rok: 12 };
@@ -164,6 +173,8 @@ export async function overNakup(env, token, fetchFn = fetch) {
     // A license tester's purchase (Play Console → License testing): access
     // like any other, but no money — and it renews every few minutes.
     test: Boolean(data.testPurchase),
+    // The account the app named at purchase time, when it named one.
+    ucet: (data.externalAccountIdentifiers && data.externalAccountIdentifiers.obfuscatedExternalAccountId) || null,
   };
 }
 
@@ -199,6 +210,7 @@ export async function zapisNakup(env, uzivatelId, token, fetchFn = fetch) {
   if (drivejsi && drivejsi.uzivatel_id !== uzivatelId) return { stav: "cizi", plati_do: null };
 
   const nakup = await overNakup(env, token, fetchFn);
+  if (nakup && nakup.ucet && nakup.ucet !== await otiskUctuPlay(uzivatelId)) return { stav: "cizi", plati_do: null };
   if (!nakup || (drivejsi && nakup.platiDo <= ted() && (drivejsi.plati_do || 0) > ted())) {
     if (drivejsi) await odeber(env, uzivatelId, token, drivejsi, nakup);
     return { stav: "neplatny", plati_do: null };

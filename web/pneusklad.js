@@ -301,7 +301,11 @@
       $("hlavicka-zpet").hidden = !popis.zpet;
       $("hlavicka-znacka").textContent = "";
       // Podle toho styl nahoře ukáže patičku jen na úvodu a v Účtu.
-      document.body.dataset.obrazovka = id;
+      // Build 18: data-aktivni-obrazovka, ne data-obrazovka — tím jsou
+      // označená tlačítka menu, a body se stejným atributem bylo první shodou
+      // selektoru [data-obrazovka=…] (klepnutí ze snímků obchodu v manifestu
+      // pak klepla na body a nic se neotevřelo ani nenačetlo).
+      document.body.dataset.aktivniObrazovka = id;
       window.scrollTo(0, 0);
     }
     // Zvenku — šablona otevírá platbu (otevriPlatbu v simtegen.js), vizuální
@@ -311,8 +315,16 @@
     // stavu (recenze buildu 18). Uvnitř aplikace načítají obsluhy samy
     // (jdi + nactiHlavni), proto se ukaz() nemění a nic se nenačte dvakrát.
     function otevriZvenku(id) {
+      // Detail sady bez vybrané sady by byla prázdná plocha: otevře se Sklad,
+      // ze kterého se sada vybírá.
+      if (id === "obrazovka-sada" && !stav.sada) id = "obrazovka-sklad";
       ukaz(id);
-      if (!document.body.classList.contains("prihlasen")) return;
+      // Nenačítá se jen tomu, o kom start už ví, že je odhlášený nebo bez
+      // spojení. Dokud start běží (obnovBezi v index.html), načítá se hned:
+      // kostra je vidět teď, data přijdou s relací z cookie a start po
+      // dokončení obrazovku obnoví ještě jednou (poPrihlaseni → obnovAktivni).
+      const startBezi = typeof obnovBezi !== "undefined" && obnovBezi;
+      if (!document.body.classList.contains("prihlasen") && !startBezi) return;
       if (HLAVNI.indexOf(id) >= 0) stav.predObrazovkou = id;
       if (id === "obrazovka-predplatne") {
         vykresliPredplatne();
