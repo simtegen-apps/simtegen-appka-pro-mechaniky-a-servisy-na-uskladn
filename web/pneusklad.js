@@ -17,6 +17,20 @@
 "use strict";
     const $ = (id) => document.getElementById(id);
 
+    // Navigace hned na začátku (recenze buildu 18): window.ukaz (volá ho
+    // šablona při otevření platby a vizuální kontrola se snímky obchodu),
+    // menu a šipka Zpět. Funkce jsou deklarace (hoisting), takže tu už
+    // existují. Kdyby cokoli níž při načtení spadlo, přepínání obrazovek
+    // i jejich načítání dál funguje a počítadlo chyb ukáže místo pádu.
+    window.ukaz = otevriZvenku;
+    $("hlavicka-zpet").addEventListener("click", zpet);
+    document.querySelectorAll(".navigace > button[data-obrazovka]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const cil = b.dataset.obrazovka;
+        jdi(cil);
+        nactiHlavni(cil);
+      }));
+
     const HLAVNI = ["obrazovka-dnes", "obrazovka-sklad",
                     "obrazovka-objednavky", "obrazovka-nastaveni"];
 
@@ -335,7 +349,8 @@
       // sady mají vlastní načtení, ostatní nactiHlavni(id).
       obnovAktivni();
     }
-    window.ukaz = otevriZvenku;
+    // window.ukaz a obsluha menu se registrují hned na začátku souboru
+    // (pod const $): viz tam.
 
     // pushState with no URL change: the login redirect lands on "/" and a hash
     // router would fight it. Back pops to the previous screen.
@@ -394,17 +409,9 @@
       nactiHlavni(cil);
     }
 
-    // Systémové Zpět (popstate) obsluhuje prihlaseni.js (zpetBezPrihlaseni):
-    // odhlášenému dřív otevřelo Dnes (build 18).
-
-    $("hlavicka-zpet").addEventListener("click", zpet);
-
-    document.querySelectorAll(".navigace > button[data-obrazovka]").forEach((b) =>
-      b.addEventListener("click", () => {
-        const cil = b.dataset.obrazovka;
-        jdi(cil);
-        nactiHlavni(cil);
-      }));
+    // Systémové Zpět (popstate) obsluhuje prihlaseni.js (krok 6): odhlášenému
+    // dřív otevřelo Dnes (build 18). Šipka Zpět v hlavičce a menu se
+    // registrují na začátku souboru.
 
     function chipy(kontejner, klic, hodnota) {
       kontejner.querySelectorAll("button").forEach((b) =>

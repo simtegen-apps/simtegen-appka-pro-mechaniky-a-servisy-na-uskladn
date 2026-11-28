@@ -127,6 +127,19 @@ function naUvod() {
 }
 
 // ------------------------------- Krok 4: první obrazovka po přihlášení
+// Vykreslení, které otevření první obrazovky nesmí zastavit (recenze buildu
+// 18: start, který spadl ve vykreslení předplatného nebo nastavení, nechal
+// Dnes na „—“). Chyba se ohlásí počítadlu se souborem a řádkem a start
+// pokračuje; volající dostane zálohu.
+function zkus(krok, zaloha) {
+  try {
+    return krok();
+  } catch (chyba) {
+    ohlasChybu(chyba);
+    return zaloha;
+  }
+}
+
 // Volá ji start (obnov v index.html), když /api/ja řekne „prihlasen“.
 // Vrací, kde to skončilo: „prihlasen“, „odhlasen“ (relace mezitím skončila)
 // nebo „offline“ (síť vypadla) — o úvodu a pruhu „Zkusit znovu“ rozhodne
@@ -136,7 +149,7 @@ async function poPrihlaseni(ja) {
   // Předplatné jede s /api/ja, takže režim čtení platí od prvního
   // vykreslení a ne až po dotazu na nastavení.
   if (ja.predplatne) stav.predplatne = ja.predplatne;
-  vykresliPredplatne();
+  zkus(vykresliPredplatne);
   // Jazyk účtu se zjišťuje souběžně s nastavením a dřív, než zmizí
   // načítání — anglický mechanik tak neuvidí probliknout češtinu.
   let ucetNacten = false;
@@ -157,9 +170,9 @@ async function poPrihlaseni(ja) {
     const { stav: spojeni } = await SimteGen.kdoJsem();
     if (spojeni !== "prihlasen") return spojeni;
   }
-  if (volba.ok && srovnejJazyk(volba.data.jazyk)) return "prihlasen";
-  vykresliNastaveni();
-  if (poPrepnutiJazyka()) return "prihlasen";
+  if (volba.ok && zkus(() => srovnejJazyk(volba.data.jazyk), false)) return "prihlasen";
+  zkus(vykresliNastaveni);
+  if (zkus(poPrepnutiJazyka, false)) return "prihlasen";
   const aktivni = document.querySelector(".obrazovka.aktivni");
   // Po výpadku spojení zůstává obrazovka, na které mechanik byl.
   if (aktivni && aktivni.id !== "obrazovka-nacitani" && aktivni.id !== "obrazovka-prihlaseni") {
@@ -172,7 +185,7 @@ async function poPrihlaseni(ja) {
   nactiPozvanky();
   // First arrival on this account: show the walkthrough over the home
   // screen, so the tour describes something the shop can already see.
-  if (stav.nastaveni && !stav.nastaveni.navod_viden) ukazNavod();
+  if (stav.nastaveni && !stav.nastaveni.navod_viden) zkus(ukazNavod);
   return "prihlasen";
 }
 

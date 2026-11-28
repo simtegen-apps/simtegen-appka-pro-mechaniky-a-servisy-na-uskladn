@@ -197,6 +197,10 @@ mechanik / jen čtení = admin / mechanic / read only.
   kontrola) obrazovku přepne a přihlášenému i načte (`obnovAktivni`),
   stejně tak během běžícího startu. Detail sady bez vybrané sady otevře
   Sklad. Vnitřní `ukaz()` jen přepíná, data si načítají obsluhy samy.
+  `window.ukaz`, menu a šipka Zpět se registrují hned na začátku
+  `pneusklad.js`. Start obaluje vykreslení před otevřením Dnes (`zkus()`),
+  takže chyba v nich nezastaví první obrazovku a počítadlo ji ukáže
+  se souborem a řádkem.
 
 ## Google Play
 

@@ -160,3 +160,13 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
 15. **Oprava po recenzi: klepnutí ze snímků obchodu (manifest `aplikace.snimky`) nic neotevřelo.**
     - **Příčina:** `ukaz()` od buildu 16 psal na `<body>` atribut `data-obrazovka` (kvůli patičce), stejný, jakým jsou označená tlačítka menu. Selektor `[data-obrazovka=obrazovka-sklad]` tak jako první shodu našel `<body>`. Klepnutí na body nic neudělalo: Sklad, Objednávky a detail sady zůstaly bez kostry i dat.
     - **Teď:** atribut na `<body>` se jmenuje `data-aktivni-obrazovka`, pravidlo patičky v `<style>` je přepsané stejně a tlačítka menu se nemění. Pro zákazníka se nemění vzhled ani chování.
+16. **Oprava po recenzi (třetí kolo): navigace a start odolné proti pádu při načtení.** Recenzent viděl, že `window.ukaz` vůbec neběží (menu zůstává na Dnes) a že start skončil hned po přihlášení (Dnes „—“).
+    - V kódu se příčinu najít nepodařilo:
+      - všech 74 prvků, na které skripty při načtení věší obsluhu nebo do nich start píše, v `index.html` je;
+      - jména globálních deklarací nekolidují se `simtegen.js`, `texty.js` ani `play.js`.
+
+      Prohlížeč tu stavitel spustit nemohl.
+    - **Co se změnilo, aby takové selhání nezastavilo aplikaci:**
+      - `window.ukaz`, obsluha tlačítek menu a šipky Zpět se registrují hned na začátku `pneusklad.js` (funkce jsou deklarace, takže už existují). Dřív to bylo uprostřed načítání.
+      - Start (`poPrihlaseni`) volá vykreslení předplatného, nastavení, jazyka a průvodce přes `zkus()`. Chyba v nich se ohlásí počítadlu chyb se souborem a řádkem a start pokračuje k Dnes a jejímu načtení.
+    - Kdyby problém trval, ukáže ho tabulka `chyby_stranek` (místo `pneusklad.js:N` nebo `prihlaseni.js:N`) nebo konzole prohlížeče při `python vizualni_kontrola.py --prihlasit --snimky DIR`.
