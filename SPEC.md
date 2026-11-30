@@ -170,3 +170,8 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
       - `window.ukaz`, obsluha tlačítek menu a šipky Zpět se registrují hned na začátku `pneusklad.js` (funkce jsou deklarace, takže už existují). Dřív to bylo uprostřed načítání.
       - Start (`poPrihlaseni`) volá vykreslení předplatného, nastavení, jazyka a průvodce přes `zkus()`. Chyba v nich se ohlásí počítadlu chyb se souborem a řádkem a start pokračuje k Dnes a jejímu načtení.
     - Kdyby problém trval, ukáže ho tabulka `chyby_stranek` (místo `pneusklad.js:N` nebo `prihlaseni.js:N`) nebo konzole prohlížeče při `python vizualni_kontrola.py --prihlasit --snimky DIR`.
+17. **Oprava po výhradě majitele: ukázkový účet bez dat.**
+    - **Příčina:** „Vyzkoušet ukázku“ (`web/play.js`, šablona) si na úvodu založí účet s relací a pak postupně zakládá ukázková data z `play/ukazka.json`, asi 30 požadavků, a teprve potom stránku načte znovu. Kontrola návratu z buildu 18 (`zkontrolujNavrat`, krok 5) běžela na úvodu při každém návratu do karty nebo aplikace a při aktivaci okna. Když mezitím zjistila „přihlášen“, načetla stránku znovu uprostřed zakládání. Ukázkový účet pak zůstal bez sad a objednávek nebo jen s jejich částí: Dnes „—“, prázdný sklad i objednávky.
+    - **Teď:** kontrola návratu běží jen tehdy, když si zákazník na téže stránce nechal poslat přihlašovací odkaz (`odkazOdeslan`). Jen pro takový návrat vznikla: odkaz potvrzený v prohlížeči nebo v jiné kartě. Zakládání ukázky už nic nepřeruší.
+    - Návrat po přihlášení odkazem funguje beze změny (krok 2 a 3 v „Jak ověřit“).
+    - **Prosíme majitele o potvrzení zúžení:** kdo si odkaz nechal poslat v jiné kartě nebo dřív a do aplikace se jen vrátí, nepřihlásí se sám a stránku si obnoví.

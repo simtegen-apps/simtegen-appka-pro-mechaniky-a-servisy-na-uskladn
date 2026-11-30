@@ -34,6 +34,9 @@ function ohlasChybu(chyba) {
 
 // --------------------------------------------- Krok 1: odeslání odkazu
 let odkazSeOdesila = false;
+// Odkaz z této stránky opravdu odešel: jen pak má smysl po návratu zjišťovat,
+// jestli se zákazník mezitím přihlásil (krok 5).
+let odkazOdeslan = false;
 
 async function posliOdkaz() {
   // Enter s klepnutím naráz nebo netrpělivé druhé klepnutí: jeden odkaz.
@@ -68,6 +71,7 @@ async function posliOdkaz() {
     el.textContent = hlaska(data, SimteGen.t("obecne.nepovedlo_znovu"));
     return;
   }
+  odkazOdeslan = true;
   if (data.odkaz) {
     // Development deployments hand the link back instead of e-mailing it.
     el.textContent = "";
@@ -202,9 +206,15 @@ async function poPrihlaseni(ja) {
 // Focus a visibilitychange přijdou při návratu obvykle obě: dotaz běží jen
 // jeden, a ne souběžně se startem (obnovBezi v index.html; typeof proto,
 // že start se načítá až po tomto souboru).
+// Jen po odeslaném odkazu (oprava po výhradě majitele): „Vyzkoušet ukázku“
+// (play.js) si na úvodu sama založí účet s relací a pak desítky vteřin
+// zakládá ukázková data. Kontrola návratu by v tu chvíli zjistila
+// „přihlášen“ a stránku znovu načetla uprostřed zakládání — ukázkový účet
+// zůstal bez sad a objednávek („—“, prázdný sklad i objednávky).
 let navratBezi = false;
 
 function zkontrolujNavrat() {
+  if (!odkazOdeslan) return;
   if (navratBezi || document.visibilityState === "hidden") return;
   if (typeof obnovBezi !== "undefined" && obnovBezi) return;
   if (document.body.classList.contains("prihlasen")) return;

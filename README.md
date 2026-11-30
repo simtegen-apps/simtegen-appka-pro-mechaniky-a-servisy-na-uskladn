@@ -188,9 +188,12 @@ mechanik / jen čtení = admin / mechanic / read only.
   pošle jeden odkaz) a výpadek sítě ukáže větu pod polem.
 - **Výpadek sítě po `/api/ja`** ukáže pruh „Zkusit znovu“ místo věčné
   kostry Načítání; `obnov()` běží vždy jen jednou naráz.
-- **Návrat po přihlášení:** když se karta nebo aplikace vrátí do popředí
-  a je na úvodu, jednou se zeptá `SimteGen.kdoJsem()`; přihlášenému načte
-  stránku znovu (start ho otevře na Dnes).
+- **Návrat po přihlášení:** když si zákazník na úvodu nechal poslat odkaz
+  a karta nebo aplikace se pak vrátí do popředí, jednou se zeptá
+  `SimteGen.kdoJsem()`; přihlášenému načte stránku znovu (start ho otevře
+  na Dnes). Bez odeslaného odkazu se nekontroluje nic: „Vyzkoušet ukázku“
+  (`play.js`) si relaci zakládá sama a nové načtení uprostřed zakládání
+  ukázkových dat by účet nechalo bez dat.
 - **Nečekaná chyba** v těchto krocích se vyhodí znovu mimo promise
   (`ohlasChybu`), aby ji počítadlo zapsalo se souborem a řádkem.
 - **`window.ukaz(id)`** (volá ho šablona při otevření platby a vizuální
