@@ -142,6 +142,10 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
 
    Zbytek přesunu je doslovný a odsazení zůstalo z `index.html`. Každý kus se z `index.html` mazal přesnou shodou textu a do `pneusklad.js` šel tentýž text.
 9. **Soubory mimo rozsah stavby:** stavitel je neměnil. Jde o `functions/**` (včetně obou `_middleware.js` a `overeni.js`), `web/play.js`, `web/simtegen.js`, `web/sw.js` a `.github/workflows/deploy.yml`. Přinese-li jejich změnu obnova šablony před kontrolou, jde o obnovu šablony, ne o tuto stavbu.
+   - **Obnova šablony, ne stavitel: modul AI.** Kontrola volání poskytovatelů AI v `bezpecnostni_kontrola.py`, zpracovatelé AWS a Mistral ve `vykresli_zasady.py` a z nich vygenerované `web/zasady.html` a `web/zpracovatelska-smlouva.html` (text o pomocníkovi AI) přišly s obnovou šablony.
+     - Stavitel na ně nesáhl a build 18 je nepotřebuje.
+     - V PR je prosím uveďte jako obnovu šablony.
+   - **Obnova šablony, ne stavitel:** šablonový `functions/api/_middleware.js` se mezi koly recenze rozrostl (`staraAdresa`, `ochrannaLhuta`, `jenStaraRelace`, strop hlášení ukázkových účtů), stejně tak `functions/api/ukazka-uctu.js` a ostatní šablonové soubory.
 10. **Offline skořápka** (`web/sw.js`, generuje `vykresli_aplikaci.py`) si předem neukládá žádný skript, ani dřívější `simtegen.js` a `texty.js`. Nové soubory na tom nic nemění, oprava patří do generátoru šablony.
 11. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
     - `python vykresli_napovedu.py` (změnila se nápověda);
@@ -192,4 +196,13 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
         - nové soubory nemají BOM ani nulové bajty.
     - **Na `GET /pneusklad.js` odpovídá akceptační scénář** „Přihlášení (build 18): skripty aplikace jsou samostatné soubory…“: chce 200 a v těle `window.ukaz = otevriZvenku` a `async function nactiUcet`. Když v CI projde, server soubor posílá. Když neprojde, chybí soubor v nasazení (nové soubory `web/pneusklad.js` a `web/prihlaseni.js` musí být v commitu).
     - **Konzole:** start v `index.html` teď při nespuštěném skriptu napíše do konzole, který soubor se nespustil a co má `GET` vrátit. Vizuální kontrola konzoli neukládá (zachytává jen porušení CSP), takže ji musí přečíst člověk z jejího běhu.
+    - **Příčina na snímku (další kolo):** konzoli ze snímků nikdo nečte, proto aplikace příčinu ukáže přímo na obrazovce.
+      - **Záchyt chyby:** malý inline skript před `pneusklad.js` zachytí první chybu z `pneusklad.js` nebo `prihlaseni.js`. Je to buď soubor, který se nenačetl, nebo výjimka se zprávou, souborem a řádkem.
+      - **Skript se nespustil:** start sám načte `GET` na chybějící soubor a nahoře nad obrazovkou ukáže chybovou hlášku `start.chyba` („Aplikaci se nepodařilo spustit (…). Zkuste to prosím znovu.“, česky i anglicky). V závorce je stav odpovědi, `Content-Type`, prvních 40 znaků těla a zachycená chyba, k tomu pruh „Zkusit znovu“.
+      - **Skript se spustil, ale něco spadlo:** při načtení nebo ve startu (`poPrihlaseni`) ukáže hláška zprávu chyby.
+    - **Jak číst hlášku:**
+      - „pneusklad.js: 404…“ nebo „200 text/html „<!doctype html>…““ znamená, že soubor v nasazení chybí;
+      - „200 application/javascript“ spolu s chybou znamená chybu v souboru na uvedeném řádku;
+      - když se hláška neukáže a obrazovky jsou dál prázdné, aplikace naběhla a snímky ji neovládají.
+    - **Pro zákazníka:** je to chybový stav Načítání, který dosud chyběl (bez skriptu aplikace jen tiše visela). Nic se neposílá ani neukládá.
     - **Prosíme majitele o potvrzení zúžení:** kdo si odkaz nechal poslat v jiné kartě nebo dřív a do aplikace se jen vrátí, nepřihlásí se sám a stránku si obnoví.

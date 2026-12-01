@@ -33,6 +33,7 @@ SimteGen.slovnik({
     "uvod.zkusebni": "Prvních {dny} zdarma, bez karty.",
     "uvod.vyvojovy_rezim": "Vývojový režim — přihlásit tímto odkazem",
     "uvod.odeslano": "Hotovo — přihlašovací odkaz najdete v e-mailu.",
+    "start.chyba": "Aplikaci se nepodařilo spustit ({podrobnosti}). Zkuste to prosím znovu.",
     "uvod.email_cesky": "E-mail je česky: otevřete odkaz a klepněte na",
     "uvod.email_cesky_konec": ".",
 
@@ -576,6 +577,7 @@ SimteGen.slovnik({
     "uvod.zkusebni": "First {dny} free, no card.",
     "uvod.vyvojovy_rezim": "Development mode — sign in with this link",
     "uvod.odeslano": "Done — the sign-in link is in your e-mail.",
+    "start.chyba": "The app could not start ({podrobnosti}). Please try again.",
     "uvod.email_cesky": "The e-mail is in Czech: open the link and tap",
     "uvod.email_cesky_konec": "(Sign in).",
 

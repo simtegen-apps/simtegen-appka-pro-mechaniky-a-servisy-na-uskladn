@@ -1104,10 +1104,40 @@
     </div>
   </div>
 
+  <script>
+    // Chyba při načítání skriptů aplikace (recenze buildu 18): první chyba
+    // z pneusklad.js nebo prihlaseni.js — soubor, který nedorazil, nebo
+    // výjimka se souborem a řádkem. Start ji ukáže, když se aplikace
+    // nespustí; jinak se nikam neposílá ani neukládá.
+    window.__chybaNacteni = null;
+    window.addEventListener("error", function (e) {
+      if (window.__chybaNacteni) return;
+      var zdroj = e.target && e.target.src ? String(e.target.src) : String(e.filename || "");
+      if (!/(pneusklad|prihlaseni)\.js/.test(zdroj)) return;
+      var soubor = zdroj.split("/").pop().split("?")[0];
+      window.__chybaNacteni = e.target && e.target.src
+        ? soubor + " se nenačetl"
+        : (e.message || "chyba") + " @ " + soubor + ":" + e.lineno;
+    }, true);
+  </script>
   <script src="pneusklad.js"></script>
   <script src="prihlaseni.js"></script>
   <script>
     "use strict";
+    // Chybový stav Načítání: aplikace se nespustila. Nahoře nad obrazovkou,
+    // aby byl vidět, ať je otevřená kterákoli; s podrobnostmi, podle kterých
+    // jde příčinu najít (soubor, stav odpovědi, chyba).
+    function ukazChybuStartu(podrobnosti) {
+      const obsah = document.querySelector("main.obsah");
+      if (!obsah || document.getElementById("chyba-startu")) return;
+      const hlaska = document.createElement("p");
+      hlaska.id = "chyba-startu";
+      hlaska.className = "hlaska chyba";
+      hlaska.setAttribute("role", "alert");
+      hlaska.textContent = window.SimteGen && SimteGen.t
+        ? SimteGen.t("start.chyba", { podrobnosti }) : podrobnosti;
+      obsah.insertBefore(hlaska, obsah.firstChild);
+    }
     // Start aplikace. Build 18: zbytek skriptu je ve web/pneusklad.js a kroky
     // přihlášení ve web/prihlaseni.js — chyba tam se v počítadle chyb zapíše
     // se souborem a řádkem, ne jako „jine“. Ve stránce zůstává jen počítání
@@ -1155,7 +1185,8 @@
           zapisNavstevu();
         }
       } catch (chyba) {
-        ohlasChybu(chyba);
+        ukazChybuStartu(String((chyba && chyba.message) || chyba));
+        if (typeof ohlasChybu === "function") ohlasChybu(chyba);
       } finally {
         obnovBezi = false;
       }
@@ -1166,11 +1197,25 @@
     // Do konzole jednoznačně, který soubor chybí (recenze buildu 18): bez
     // toho se nespuštěný skript pozná jen podle prázdných obrazovek.
     if (typeof api === "function" && typeof poPrihlaseni === "function") {
+      // Soubor se spustil, ale při načtení v něm něco spadlo: aplikace
+      // startuje dál a hláška řekne, kde (jinak by obrazovky jen tiše
+      // zůstaly bez obsluhy).
+      if (window.__chybaNacteni) ukazChybuStartu(window.__chybaNacteni);
       obnov();
     } else {
-      console.error("Pneusklad: nespustil se " + (typeof api !== "function" ? "pneusklad.js" : "prihlaseni.js")
-        + " — GET /" + (typeof api !== "function" ? "pneusklad.js" : "prihlaseni.js")
-        + " musí vrátit 200 s JavaScriptem (ne index.html), jinak je chyba výš v konzoli.");
+      // Skript se nespustil vůbec. Co server na jeho adrese vrací, řekne
+      // příčinu: 404 nebo index.html (soubor v nasazení chybí), jiný typ
+      // obsahu, nebo JavaScript (pak je chyba v něm, viz __chybaNacteni).
+      const soubor = typeof api !== "function" ? "pneusklad.js" : "prihlaseni.js";
+      fetch(soubor, { cache: "no-store", credentials: "same-origin" })
+        .then((r) => r.text().then((telo) => `${soubor}: ${r.status} ${r.headers.get("Content-Type") || "?"} „${
+          telo.slice(0, 40).replace(/\s+/g, " ")}“`))
+        .catch(() => `${soubor}: bez odpovědi`)
+        .then((odpoved) => {
+          const podrobnosti = [odpoved, window.__chybaNacteni].filter(Boolean).join(" · ");
+          console.error(`Pneusklad: nespustil se ${soubor} — ${podrobnosti}`);
+          ukazChybuStartu(podrobnosti);
+        });
       if (window.SimteGen) SimteGen.offline();
     }
   </script>
