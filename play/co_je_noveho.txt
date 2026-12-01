@@ -1,1 +1,1 @@
-Aplikace je přehlednější: kratší texty, jednodušší úvodní obrazovka a méně vysvětlujících odstavců. Jazyk se nastaví sám podle telefonu, změníte ho v Nastavení na obrazovce Účet a data. Tamtéž nám nově napíšete a uvidíte naši odpověď. Evidence, štítky, objednávky ani ceny se nemění.
+Opravili jsme přihlášení: po potvrzení odkazu z e-mailu se vraťte do aplikace a ta vás rovnou přihlásí. Při slabém signálu se přihlášení ani načítání nezasekne a odkaz se neodešle dvakrát. Nápověda je nově i anglicky. Evidence, štítky, objednávky ani ceny se nemění.

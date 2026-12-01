@@ -130,7 +130,7 @@ a slova jsou ve `web/texty.js` v obou jazycích. Ve skriptu se píše
   nebo vizuální kontrola na `?jazyk=en` odmítne.
 - **Každá nová hláška API** (`{chyba: "…"}`) potřebuje řádek
   v `HLASKY_SERVERU` (nebo `HLASKY_VZORY`, když obsahuje číslo či čas)
-  v `index.html` a klíč `chyba.*` ve slovníku. Jinak anglická obrazovka
+  ve `web/pneusklad.js` a klíč `chyba.*` ve slovníku. Jinak anglická obrazovka
   ukáže jen obecnou větu.
 - **Jazyk se volí sám** (od buildu 16): `?jazyk=` → ruční volba v tomto
   prohlížeči → jazyk prohlížeče (slovenština = čeština). Ručně se mění jen
@@ -146,8 +146,8 @@ a slova jsou ve `web/texty.js` v obou jazycích. Ve skriptu se píše
 - **Ceník** má u variant a délek anglické texty (`*_en` v `cenik.js`).
   Při změně názvu nebo jednotky přepište obojí.
 - **Česky zůstávají** přihlašovací e-mail a `/api/overeni` (šablona),
-  `web/play.js`, e-maily k fakturační objednávce, nápověda a právní
-  dokumenty.
+  `web/play.js`, e-maily k fakturační objednávce a právní dokumenty.
+  Nápověda (`napoveda.json`) má od buildu 18 i anglickou část `en`.
 
 Slovník oboru: sada = tyre set, regál = rack, místo = rack position,
 štítek = label, uskladnění = storage, přezutí = tyre change, výdej =
@@ -161,7 +161,7 @@ mechanik / jen čtení = admin / mechanic / read only.
   země) s větou o zkušebním období a tlačítko „Začít zdarma“. „Vyzkoušet
   ukázku“ je jen v aplikaci z Google Play (`.jen-v-aplikaci`).
 - **Patička** (nápověda a právní odkazy na jednom řádku) je vidět jen na
-  úvodu a v Účtu — řídí to `body[data-obrazovka]`, který nastavuje
+  úvodu a v Účtu — řídí to `body[data-aktivni-obrazovka]` (od buildu 18; `data-obrazovka` patří jen tlačítkům menu), který nastavuje
   `ukaz()`. Nahlásit chybu je na konci řádku patičky (DESIGN.md, Text)
   a navíc v menu a v hlavičce telefonu.
 - **Spodní menu** na telefonu je až po přihlášení.
@@ -169,6 +169,38 @@ mechanik / jen čtení = admin / mechanic / read only.
   jedna krátká věta. Vizuální kontrola počítá slova (`p`, `.napoveda`):
   nejvýš 20 v jedné větě a 50 na obrazovce (DESIGN.md, Text). Angličtina
   se drží stejně krátká.
+
+## Skripty a přihlášení (build 18)
+
+- **Skript aplikace není inline.** Do buildu 17 stál celý v `index.html`
+  a počítadlo chyb šablony (`/api/chyba-stranky`, tabulka `chyby_stranek`)
+  z inline skriptu nepozná soubor ani řádek — všechno skončilo jako
+  „jine“. Teď:
+  - `web/pneusklad.js` — obrazovky, evidence, objednávky, předplatné, jazyk;
+  - `web/prihlaseni.js` — kroky přihlášení, každý ve vlastní funkci
+    (odeslání odkazu, tarif na úvodu, úvod, první obrazovka po přihlášení,
+    návrat po přihlášení, Zpět bez přihlášení), aby řádek v počítadle řekl
+    krok;
+  - v `index.html` zůstává jen start: `zapisNavstevu` (`POST /api/navsteva`)
+    a `obnov()` se `SimteGen.kdoJsem()`.
+  Klasické skripty, ne moduly: sdílí jeden globální rozsah jako dřív.
+- **Odeslání odkazu** je během požadavku zablokované (Enter i klepnutí
+  pošle jeden odkaz) a výpadek sítě ukáže větu pod polem.
+- **Výpadek sítě po `/api/ja`** ukáže pruh „Zkusit znovu“ místo věčné
+  kostry Načítání; `obnov()` běží vždy jen jednou naráz.
+- **Návrat po přihlášení:** když se karta nebo aplikace vrátí do popředí
+  a je na úvodu, jednou se zeptá `SimteGen.kdoJsem()`; přihlášenému načte
+  stránku znovu (start ho otevře na Dnes).
+- **Nečekaná chyba** v těchto krocích se vyhodí znovu mimo promise
+  (`ohlasChybu`), aby ji počítadlo zapsalo se souborem a řádkem.
+- **`window.ukaz(id)`** (volá ho šablona při otevření platby a vizuální
+  kontrola) obrazovku přepne a přihlášenému i načte (`obnovAktivni`),
+  stejně tak během běžícího startu. Detail sady bez vybrané sady otevře
+  Sklad. Vnitřní `ukaz()` jen přepíná, data si načítají obsluhy samy.
+  `window.ukaz`, menu a šipka Zpět se registrují hned na začátku
+  `pneusklad.js`. Start obaluje vykreslení před otevřením Dnes (`zkus()`),
+  takže chyba v nich nezastaví první obrazovku a počítadlo ji ukáže
+  se souborem a řádkem.
 
 ## Google Play
 

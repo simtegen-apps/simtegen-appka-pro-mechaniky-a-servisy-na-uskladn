@@ -52,6 +52,8 @@ ZDROJE_MIGRACE = Path("db") / "migrace" / "0910_zdroje.sql"
 CHYBY_MIGRACE = Path("db") / "migrace" / "0930_chyby_stranek.sql"
 # Why customers leave, counted (batch D2, functions/api/odchod.js).
 ODCHODY_MIGRACE = Path("db") / "migrace" / "0960_odchody.sql"
+# The trial a deleted account already used (functions/api/ucet/smazat.js).
+ZKUSEBNI_MIGRACE = Path("db") / "migrace" / "0970_zkusebni_po_smazani.sql"
 POSTUP = Path("POSTUP_PRI_INCIDENTU.md")
 
 _HLAVICKA = "GENEROVANÝ SOUBOR — neupravuj ručně. Zdroj: data-manifest.json, generátor: vykresli_zasady.py."
@@ -348,6 +350,17 @@ def _ukladame(manifest: dict) -> list[dict]:
             "zaklad_cl": "čl. 6/1/f — oprávněný zájem",
             "subjekty": "zákazníci",
             "retence": "souhrnné počty bez osobních údajů",
+        })
+    if ZKUSEBNI_MIGRACE.exists():
+        rows.append({
+            "entita": "využitá zkušební doba",
+            "ucel": "aby smazání účtu a nové přihlášení nedávalo novou zkušební dobu zdarma",
+            "pole": "po smazání účtu jen otisk vaší e-mailové adresy (ne adresa samotná) a datum, kdy účet "
+                    "vznikl. Založíte-li si účet znovu, zkušební doba pokračuje tam, kde skončila.",
+            "zaklad": "oprávněný zájem — ochrana zkušební doby před zneužitím",
+            "zaklad_cl": "čl. 6/1/f — oprávněný zájem",
+            "subjekty": "bývalí zákazníci",
+            "retence": "12 měsíců od smazání účtu",
         })
     rows.append({
         "entita": "provozní a bezpečnostní logy",
@@ -1424,6 +1437,8 @@ _EN_ZAKLAD = {
                                                          "promotion works",
     "oprávněný zájem — funkční a bezpečná služba": "legitimate interest — a working and secure service",
     "oprávněný zájem — zlepšování služby": "legitimate interest — improving the service",
+    "oprávněný zájem — ochrana zkušební doby před zneužitím": "legitimate interest — protecting the free trial "
+                                                              "from abuse",
     "oprávněný zájem — provoz a zabezpečení služby": "legitimate interest — running and securing the service",
     "plnění právní povinnosti (zákon o účetnictví, zákon o DPH)": "compliance with a legal obligation "
                                                                   "(Accounting Act, VAT Act)",
@@ -1439,6 +1454,7 @@ _EN_CAS_FRAZE = (
     ("vedeno mimo aplikaci", "kept outside the app"),
     ("souhrnné počty bez osobních údajů", "aggregate counts without personal data"),
     ("od posledního použití", "from the last use"),
+    ("od smazání účtu", "from the deletion of the account"),
     ("nejdéle", "at most"),
 )
 _EN_JEDNOTKY = (
@@ -1546,6 +1562,11 @@ _EN_RADKY_SABLONY = {
                                    "reason Google Play records — not linked to a person. With the account we "
                                    "only remember that you answered for that period (so it is not asked "
                                    "again), not what you answered."),
+    "využitá zkušební doba": ("so that deleting the account and signing in again does not give a new free "
+                              "trial",
+                              "after the account is deleted, only a fingerprint of your e-mail address (not the "
+                              "address itself) and the date the account was made. If you create an account "
+                              "again, the trial continues where it ended."),
     "provozní a bezpečnostní logy": ("operational and security records (logs)",
                                      "IP address, time and type of the request, browser identification"),
     "podpora a komunikace": ("handling a question or a support request", "e-mail address and the "

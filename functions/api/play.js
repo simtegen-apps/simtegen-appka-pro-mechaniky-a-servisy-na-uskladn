@@ -22,12 +22,16 @@
 // (with 401): the login screen needs it as much as the account.
 
 import { ctiCookie, json } from "../../spolecne.js";
+import { vLimitu } from "../../ochrana.js";
 import {
   dostupne, kontrolaVracenych, maNakup, obnovNakupy, zapisNakup, zadostORecenzi, zapisRecenzi, PRODUKTY,
 } from "../../play_nakupy.js";
 
 const COOKIE = "aplikace";
 const ROK = 365 * 24 * 3600;
+// Every POST may call Google (its API has a daily quota for the whole
+// app): a page load sends one or two, a script on one account far more.
+const LIMIT_POST_HODINA = 120;
 
 // Demo accounts (Vyzkoušet ukázku) are wiped after 24 hours — a purchase
 // tied to one would vanish with it.
@@ -78,6 +82,9 @@ export async function onRequestPost(context) {
   const { env, data, request } = context;
   if (!data.uzivatel) return json({ chyba: "Nejste přihlášeni." }, 401);
   if (jeUkazka(data.uzivatel)) return json({ chyba: "V ukázce se nic nekupuje." }, 403);
+  if (!(await vLimitu(env, "play_ucet", String(data.uzivatel.id), LIMIT_POST_HODINA, 3600))) {
+    return json({ chyba: "Příliš mnoho požadavků — zkuste to prosím za hodinu.", kod: "moc_pokusu" }, 429);
+  }
   let telo;
   try {
     telo = await request.json();

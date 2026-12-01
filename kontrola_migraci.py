@@ -15,10 +15,15 @@ approved; the verifying public key (simtegen_podpis.json) is written by
 SimteGen after the builder's run, so a key the model planted is gone
 before any check sees it.
 
-The verifying key is pinned: when the organisation variable SIMTEGEN_PODPIS
-is in the environment (the CI step gets it; only an org admin can change
-it), the key file must be exactly that key — a model that rewrites both the
-key file and the signatures in one PR still fails here.
+The verifying key is pinned: in CI the key file must be exactly the key in
+the organisation variable SIMTEGEN_PODPIS (the CI step gets it; only an org
+admin can change it) — a model that rewrites both the key file and the
+signatures in one PR still fails here. Without the variable no approval
+counts in CI: a key that came with the repository proves nothing.
+
+Identifiers: a quoted table or column name may hold only letters, digits
+and underscores. Other tools put table names into SQL text (the metrics
+workflow), so an unusual name is refused here, before it exists.
 
 Ničivé = DROP TABLE / VIEW / TRIGGER / INDEX / COLUMN, ALTER TABLE … RENAME,
 DELETE FROM, UPDATE … SET (i main.t, AS alias, INDEXED BY, OR …), REPLACE /
@@ -150,6 +155,40 @@ def zprava(rel: str, sha: str) -> bytes:
     return f"simtegen-migrace\nsoubor={rel}\nsha256={sha}".encode("utf-8")
 
 
+_PROSTE_JMENO = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def divna_jmena(sql: str) -> list[str]:
+    """Quoted identifiers ("…", `…`, […]) that are not plain names. Walks
+    the text the way _bez_komentaru does, so a quote inside a comment or a
+    string literal is not mistaken for an identifier."""
+    nalezy: list[str] = []
+    i, n = 0, len(sql)
+    while i < n:
+        if sql.startswith("--", i):
+            j = sql.find("\n", i)
+            i = n if j < 0 else j
+        elif sql.startswith("/*", i):
+            j = sql.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif sql[i] in "'\"`[":
+            konec = "]" if sql[i] == "[" else sql[i]
+            j = i + 1
+            while j < n:
+                if sql[j] == konec:
+                    if konec != "]" and sql.startswith(konec * 2, j):
+                        j += 2
+                        continue
+                    break
+                j += 1
+            if konec != "'" and not _PROSTE_JMENO.fullmatch(sql[i + 1:j]):
+                nalezy.append(sql[i:j + 1][:40])
+            i = j + 1
+        else:
+            i += 1
+    return nalezy
+
+
 def _podpis_sedi(klic: dict, data: bytes, podpis_b64: str) -> bool:
     try:
         n, e = int(klic["n"], 16), int(klic["e"])
@@ -177,7 +216,11 @@ def _vada_klice(klic) -> str | None:
         return f"{KLIC.as_posix()} nemá exponent {_E}"
     pin = (os.environ.get("SIMTEGEN_PODPIS") or "").strip()
     if not pin:
-        return None
+        # SimteGen's own pre-check only warns, so the repository's key may
+        # serve there; in CI nothing unpinned counts.
+        if os.environ.get("SIMTEGEN_PRED_CI") == "1":
+            return None
+        return "org proměnná SIMTEGEN_PODPIS v CI chybí — klíč z repozitáře sám nic nedokazuje"
     try:
         p = json.loads(pin)
         pn, pe = int(p["n"], 16), int(p["e"])
@@ -212,22 +255,24 @@ def zkontroluj(root: Path | None = None) -> tuple[list[str], list[str]]:
     chyby: list[str] = []
     varovani: list[str] = []
     for soubor in sorted(slozka.glob("*.sql")):
-        prikazy = nicive_prikazy(obsah(soubor).decode("utf-8", "replace"))
+        sql = obsah(soubor).decode("utf-8", "replace")
+        rel = (MIGRACE / soubor.name).as_posix()
+        divna = divna_jmena(sql)
+        if divna:
+            # Not the owner's to approve: no product needs such a name.
+            chyby.append(f"{rel}: jméno v uvozovkách smí mít jen písmena, číslice a podtržítko "
+                         f"({', '.join(divna[:3])}).")
+        prikazy = nicive_prikazy(sql)
         if not prikazy:
             continue
-        rel = (MIGRACE / soubor.name).as_posix()
         sha = otisk(soubor)
         zaznam = schvalene.get(rel) or {}
         if klic and zaznam.get("sha256") == sha and _podpis_sedi(klic, zprava(rel, sha), str(zaznam.get("podpis") or "")):
             continue
         zprava_txt = (f"{rel}: migrace maže nebo přepisuje data ({'; '.join(prikazy[:3])}) a nemá schválení "
                       "majitele — schvaluje se přes SimteGen (py main.py --schval-migraci N nebo ARGO), "
-                      "nikdy úpravou souborů." + (f" ({vada}.)" if vada and zaznam else ""))
+                      "nikdy úpravou souborů." + (f" ({vada}.)" if vada else ""))
         (varovani if jen_varuj else chyby).append(zprava_txt)
-    if schvalene and not vada and not jen_varuj and not (os.environ.get("SIMTEGEN_PODPIS") or "").strip():
-        # Not an error: until the CI step carries the variable, products must
-        # keep deploying. But the signatures then rest on a key from the repo.
-        varovani.append("klíč ke schválení migrací není připnutý — CI nemá org proměnnou SIMTEGEN_PODPIS.")
     return chyby, varovani
 
 

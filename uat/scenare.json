@@ -320,7 +320,9 @@
                        "data-cena=\"doporuceni\"", "data-cena-jednotka=\"doporuceni\"", "id=\"uvod-zkusebni\"",
                        "<label for=\"email\"", "id=\"poslat-odkaz\"", "data-ukazka",
                        "<div data-prepinac-jazyka></div>",
-                       "<meta name=\"simtegen-jazyky\" content=\"cs en\">", "<script src=\"texty.js\"></script>"],
+                       "<meta name=\"simtegen-jazyky\" content=\"cs en\">", "<script src=\"texty.js\"></script>",
+                       "<script src=\"pneusklad.js\"></script>", "<script src=\"prihlaseni.js\"></script>",
+                       "/api/navsteva", "SimteGen.kdoJsem"],
           "neobsahuje": ["Kde leží čí kola.", "hlavicka-jazyk", "jazyk-nabidka", "data-prepinac-meny",
                          "uvod-cenik-sekce", "Cena od"]
         },
@@ -856,6 +858,125 @@
           "ocekavam": 200,
           "obsahuje": ["\"jazyk\":null"],
           "neobsahuje": ["\"en\""]
+        }
+      ]
+    },
+    {
+      "nazev": "Přihlášení (build 18): vstup z Google Play má pole e-mailu, ukázku, počítání návštěvy a skripty se souborem a řádkem",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /?aplikace=play",
+          "ocekavam": 200,
+          "obsahuje": ["<label for=\"email\"", "id=\"poslat-odkaz\"", "data-ukazka",
+                       "/api/navsteva", "SimteGen.kdoJsem",
+                       "<script src=\"pneusklad.js\"></script>", "<script src=\"prihlaseni.js\"></script>"]
+        }
+      ]
+    },
+    {
+      "nazev": "Přihlášení (build 18): skripty aplikace jsou samostatné soubory s kroky přihlášení a načtením účtu",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /prihlaseni.js",
+          "ocekavam": 200,
+          "obsahuje": ["async function posliOdkaz", "/api/prihlaseni", "SimteGen.kdoJsem",
+                       "visibilitychange", "async function poPrihlaseni"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /pneusklad.js",
+          "ocekavam": 200,
+          "obsahuje": ["/api/nastaveni", "window.ukaz = otevriZvenku", "async function nactiUcet"]
+        }
+      ]
+    },
+    {
+      "nazev": "Přihlášení (build 18): nový zákazník si nechá poslat odkaz",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "POST /api/prihlaseni",
+          "telo": { "email": "uat-b18-novy@example.cz" },
+          "ocekavam": 200,
+          "obsahuje": ["/api/overeni?token="]
+        }
+      ]
+    },
+    {
+      "nazev": "Přihlášení (build 18): nově přihlášený účet A dostane vše, co aplikace načítá při startu",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/ja",
+          "ocekavam": 200,
+          "obsahuje": ["\"prihlasen\":true", "uat-a@example.cz", "zkusebni"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/nastaveni",
+          "ocekavam": 200,
+          "obsahuje": ["uat-a@example.cz", "\"uskladneno\"", "\"predplatne\""]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/predvolby",
+          "ocekavam": 200,
+          "obsahuje": ["\"jazyk\""]
+        }
+      ]
+    },
+    {
+      "nazev": "Přihlášení (build 18): počítadlo chyb přijímá zápis jen ze stránky aplikace",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "POST /api/chyba-stranky",
+          "telo": { "obrazovka": "prihlaseni", "misto": "prihlaseni.js:42" },
+          "ocekavam": 403,
+          "neobsahuje": ["\"ok\":true"]
+        }
+      ]
+    },
+    {
+      "nazev": "Přihlášení (build 18): účet B nevidí sadu ani e-mail účtu A",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/sady",
+          "telo": {
+            "jmeno": "UAT-motorista-B18",
+            "telefon": "601000818",
+            "spz": "UAT8181",
+            "typ": "letni",
+            "rozmer": "195/65 R15",
+            "pocet_kusu": 4,
+            "na_discich": false,
+            "pozice": "UATREGAL-81",
+            "cena_skladovani": 700
+          },
+          "ocekavam": 200,
+          "uloz": { "b18_id": "sada.id", "b18_kod": "sada.kod" }
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/sady?stav=vse&q=UATREGAL-81",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-motorista-B18", "{b18_kod}"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/sady?stav=vse",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-motorista-B18", "UATREGAL-81", "{b18_kod}"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/nastaveni",
+          "ocekavam": 200,
+          "obsahuje": ["uat-b@example.cz"],
+          "neobsahuje": ["uat-a@example.cz", "UAT-motorista-B18"]
         }
       ]
     }
