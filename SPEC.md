@@ -180,4 +180,16 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
       - **ostatní:** všech 74 prvků, které skripty při načtení potřebují, v `index.html` je. CSP (`script-src 'self'`) soubory povoluje a service worker je jen propouští ze sítě.
 
       Prohlížeč ani Python tu stavitel spustit nemůže. Pokud kontrola stejný obraz ukáže i s tímto kódem, rozhodne konzole prohlížeče z jejího běhu a odpověď `GET /pneusklad.js` ze stejného serveru: musí přijít 200 s JavaScriptem, ne `index.html`.
+    - **Další kolo recenze, tři podezření, ověřeno v souborech:**
+      - (a) směrování nevrací `index.html`:
+        - `web/_routes.json` posílá do Functions jen `/api/*`;
+        - produktový `functions/_middleware.js` mimo `/api/` nic nevrací, jen předá dál (`nekanonickaCesta` vrací pro ne-API cestu `null`);
+        - `web/` nemá `_redirects` ani `.assetsignore`.
+      - (b) `simtegen.js` a `texty.js` se načítají synchronně, bez `defer` i `async`.
+      - (c) TDZ nehrozí:
+        - registrace na začátku `pneusklad.js` (ř. 25–32) používá jen `$` z ř. 18 a funkční deklarace;
+        - `play.js` a `simtegen.js` nic globálně nedeklarují;
+        - nové soubory nemají BOM ani nulové bajty.
+    - **Na `GET /pneusklad.js` odpovídá akceptační scénář** „Přihlášení (build 18): skripty aplikace jsou samostatné soubory…“: chce 200 a v těle `window.ukaz = otevriZvenku` a `async function nactiUcet`. Když v CI projde, server soubor posílá. Když neprojde, chybí soubor v nasazení (nové soubory `web/pneusklad.js` a `web/prihlaseni.js` musí být v commitu).
+    - **Konzole:** start v `index.html` teď při nespuštěném skriptu napíše do konzole, který soubor se nespustil a co má `GET` vrátit. Vizuální kontrola konzoli neukládá (zachytává jen porušení CSP), takže ji musí přečíst člověk z jejího běhu.
     - **Prosíme majitele o potvrzení zúžení:** kdo si odkaz nechal poslat v jiné kartě nebo dřív a do aplikace se jen vrátí, nepřihlásí se sám a stránku si obnoví.

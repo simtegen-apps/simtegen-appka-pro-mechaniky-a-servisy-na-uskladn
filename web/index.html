@@ -1163,8 +1163,16 @@
 
     // Skript aplikace nedorazil (slabý signál mezi stránkou a souborem):
     // místo mrtvé kostry pruh „Zkusit znovu“, který stránku načte znovu.
-    if (typeof api === "function" && typeof poPrihlaseni === "function") obnov();
-    else if (window.SimteGen) SimteGen.offline();
+    // Do konzole jednoznačně, který soubor chybí (recenze buildu 18): bez
+    // toho se nespuštěný skript pozná jen podle prázdných obrazovek.
+    if (typeof api === "function" && typeof poPrihlaseni === "function") {
+      obnov();
+    } else {
+      console.error("Pneusklad: nespustil se " + (typeof api !== "function" ? "pneusklad.js" : "prihlaseni.js")
+        + " — GET /" + (typeof api !== "function" ? "pneusklad.js" : "prihlaseni.js")
+        + " musí vrátit 200 s JavaScriptem (ne index.html), jinak je chyba výš v konzoli.");
+      if (window.SimteGen) SimteGen.offline();
+    }
   </script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
 </body>
