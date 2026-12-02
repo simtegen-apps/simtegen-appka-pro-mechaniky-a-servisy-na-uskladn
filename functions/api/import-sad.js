@@ -212,6 +212,8 @@ async function ulozit(context, telo) {
     const typ = TYPY_PNEU.includes(r.typ) ? r.typ : "zimni";
     const pocet = Math.min(Math.max(cislo(r.pocet_kusu, 4) || 4, 1), 8);
     const prijem = ted();
+    // Zaplaceno hromadně za celý převod, nebo u jednotlivé sady z panelu.
+    const zaplacenoSady = typeof r.zaplaceno === "boolean" ? (r.zaplaceno ? 1 : 0) : zaplaceno;
     const sada = await env.DB.prepare(
       "INSERT INTO sady (uzivatel_id, zakaznik_id, kod, spz, vozidlo, typ, rozmer, " +
       "pocet_kusu, dezen, na_discich, pozice, datum_prijmu, cena_skladovani, zaplaceno, poznamka) " +
@@ -221,7 +223,7 @@ async function ulozit(context, telo) {
       ocisti(r.spz, 15).toUpperCase(), ocisti(r.vozidlo, 60), typ,
       rozmer, pocet, ocisti(r.znacka, 60),
       r.na_discich === false ? 0 : 1,
-      ocisti(r.pozice, 40).toUpperCase(), prijem, nastaveni.vychozi_cena, zaplaceno,
+      ocisti(r.pozice, 40).toUpperCase(), prijem, nastaveni.vychozi_cena, zaplacenoSady,
       ocisti(r.poznamka, 300),
     ).first();
 
@@ -253,7 +255,7 @@ async function vratit(context, telo) {
   // Každý dotaz nese účet z přihlášení: cizí čísla (účet B s čísly účtu A)
   // prostě nic nenajdou. Sada s objednávkou zůstává — objednávka by jinak
   // ztratila, která kola se mají připravit.
-  let vraceneSady = 0;
+  const vraceneSady = [];
   for (const id of sady) {
     const sada = await env.DB.prepare(
       "SELECT id FROM sady WHERE uzivatel_id = ? AND id = ? AND stav = 'uskladneno' AND vytvoreno > ? " +
@@ -264,7 +266,7 @@ async function vratit(context, telo) {
       env.DB.prepare("DELETE FROM pohyby WHERE uzivatel_id = ? AND sada_id = ?").bind(servisId, id),
       env.DB.prepare("DELETE FROM sady WHERE uzivatel_id = ? AND id = ?").bind(servisId, id),
     ]);
-    vraceneSady += 1;
+    vraceneSady.push(id);
   }
 
   let vraceniZakaznici = 0;
@@ -278,5 +280,8 @@ async function vratit(context, telo) {
     if (smazano) vraceniZakaznici += 1;
   }
 
-  return json({ stav: "vraceno", sady: vraceneSady, zakaznici: vraceniZakaznici });
+  // Stránka podle vracene_sady vrátí do návrhu jen sady, které opravdu
+  // zmizely (sada s objednávkou zůstává ve skladu).
+  return json({ stav: "vraceno", sady: vraceneSady.length, zakaznici: vraceniZakaznici,
+    vracene_sady: vraceneSady });
 }

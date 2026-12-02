@@ -184,3 +184,35 @@ TEXTY: každý nový text česky v HTML s data-t a v obou jazycích ve web/texty
 - Nepřihlášený návštěvník otevře GET /import.js a GET /ai-funkce.json a musí dostat 200, skript obsahuje rozdelBezAI a SimteGen.ai a soubor funkcí obsahuje import_sad s aspoň třemi případy v hodnoceni.
 
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
+
+## Co se při stavbě oproti specifikaci změnilo
+
+Prosíme majitele o potvrzení bodů 1–4. Ostatní jsou upřesnění, která vynutila šablona nebo modul AI.
+
+1. **Telefon je při převodu nepovinný** (odchylka už z rizik spec). Staré seznamy ho často nemají.
+   - Zákazník bez telefonu nejde obvolat ze sezónního přehledu.
+   - Při ruční úpravě zákazníka ho aplikace o telefon požádá jako dosud (`zakaznici.js` se nemění).
+2. **„Uskladnění je zaplacené“** je hromadná volba nad návrhem, zaškrtnutá. Jde změnit i u jednotlivé sady v panelu Upravit sadu. Server bere hodnotu sady, jinak hromadnou.
+3. **Původní kód štítku** (sloupec Kód, Číslo, Štítek, ID) jde do poznámky jako „Původní štítek …“. Sada dostane nový kód a štítek se tiskne znovu.
+4. **Přepínač pomocníka AI v Účtu a datech, pro každého pracovníka.**
+   - Aplikace přepínač dosud neměla a modul AI ho vyžaduje (AI.md bod 7). Je to řádek „Zapnout pomocníka AI“ s jednou větou, co se posílá a kam.
+   - Modul ukládá zapnutí a kredit k osobě (`ai_ucty.uzivatel_id`), ne k provozovně. Odkaz „Zapnout pomocníka AI v Účtu a datech“ proto na obrazovce převodu vidí každý, kdo smí zapisovat, ne jen správce, jak říká spec.
+5. **Kódy chyb bez tečky:** `import_chybi_jmeno`, `import_chybi_rozmer`, `import_limit`, `import_moc_radku`, `import_prazdne`.
+   - `SimteGen.chyba` přijímá jen kód z `[a-z0-9_]`, kód s tečkou by nikdy nepřeložil.
+   - Slova jsou ve slovníku jako `chyba.import_*`. Akceptační scénář proto hledá `import_chybi_jmeno`, ne `import.chybi_jmeno`.
+6. **Tvar funkce AI podle AI.md:**
+   - výstup je `{"polozky": [...]}` (schéma `pole` + `seznam: 40`), ne `radky`;
+   - `typ` je výběr ze tří hodnot a chybějící sezónu model vynechá (prázdná hodnota výběru ve schématu brány není);
+   - přibyly `nazev` / `nazev_en` a pátý případ v `hodnoceni` (dva řádky naráz, celoročky, telefon jako značka ⟨T2⟩).
+   - Když návrh selže, ukáže se věta modulu (`zprava`, AI.md bod 5) a za ní „Nejasné řádky doplňte ručně“.
+7. **Výchozí sezóna:** chipy „Kde chybí sezóna“ jsou předvolené podle měsíce. Od října do března letní (v regálu leží letní kola), od dubna do září zimní. Řádky bez sezóny ji dostanou hned, aby se nic neuložilo bez sezóny potichu.
+8. **Vrácení převodu:**
+   - vrácené sady se vrátí do návrhu, zaškrtnuté, takže jde opravit a uložit znovu;
+   - server k tomu vrací i `vracene_sady` (čísla sad, které opravdu zmizely). Sada mezitím objednaná zůstává ve skladu a aplikace to řekne.
+9. **Částečné uložení** (limit zkušebního období, vadný řádek): karta „Uloženo N sad“ ukáže vedlejší „Vytisknout štítky (N)“ a „Vrátit převod“. Neuložené řádky zůstanou pod ní s hláškou a hlavní tlačítko je dál „Uložit …“. „Upravit text“ se v tu chvíli schová, aby se uložené sady nepřevedly podruhé.
+10. **Panel Upravit sadu** leží mimo obrazovku (jako návod) a má černé „Hotovo“. Panely vizuální kontrola mezi hlavní tlačítka obrazovky nepočítá.
+11. **Načítání skriptů:** `ai.js` (modul) se načítá za `texty.js`, dosud chyběl. `import.js` má `defer`.
+12. **Nápověda** má nové téma „Převod starého seznamu“ (česky i anglicky). Témat je teď 12. Limit 3–8 překročila nápověda už dřív, žádné téma se nemazalo.
+13. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
+    - `python vykresli_napovedu.py`, `python vykresli_zasady.py`, `python vykresli_seo.py`, `python vykresli_aplikaci.py` (změnil se `aplikace.dlouhy_popis` a `napoveda.json`);
+    - pak `python kontrola_manifestu.py` (včetně `web/ai-funkce.json` a `node --check web/import.js`), `python kontrola_jazyku.py`, `python uat_kontrola.py`, `python bezpecnostni_kontrola.py` a `python vizualni_kontrola.py --prihlasit`.

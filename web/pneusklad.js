@@ -47,6 +47,7 @@
       "obrazovka-zakaznici": { klic: "titulek.zakaznici", zpet: true },
       "obrazovka-zakaznik": { klic: "pole.zakaznik", zpet: true },
       "obrazovka-nova-sada": { klic: "sklad.nova_sada", zpet: true },
+      "obrazovka-import": { klic: "import.nadpis", zpet: true },
       "obrazovka-sada": { klic: "pole.sada", zpet: true },
       "obrazovka-objednavky": { klic: "nav.objednavky" },
       "obrazovka-nova-objednavka": { klic: "obj.nova", zpet: true },
@@ -158,6 +159,12 @@
       "Za poslední hodinu jste poslali hodně zpráv — zkuste to prosím později.": "schranka.limit",
       "Teď přijímáme hodně hlášení — zkuste to prosím za hodinu.": "schranka.limit_vse",
       "Předplatné skončilo. Evidenci máte dál k nahlédnutí, zapisovat půjde po obnovení předplatného.": "chyba.predplatne",
+      // Převést seznam (build 23, /api/import-sad)
+      "Chybí jméno zákazníka.": "chyba.import_chybi_jmeno",
+      "Chybí rozměr pneu.": "chyba.import_chybi_rozmer",
+      "Najednou převedete nejvýš 500 řádků. Rozdělte seznam na části.": "chyba.import_moc_radku",
+      "Najednou uložíte nejvýš 50 sad.": "chyba.import_moc_radku",
+      "V seznamu není žádná sada k uložení.": "chyba.import_prazdne",
     };
     // Hlášky s číslem nebo časem uvnitř: vzor, klíč a jména proměnných.
     const HLASKY_VZORY = [
@@ -363,6 +370,7 @@
     const NADRAZENE = {
       "obrazovka-sada": "obrazovka-sklad",
       "obrazovka-zakaznik": "obrazovka-zakaznici",
+      "obrazovka-import": "obrazovka-sklad",
       "obrazovka-nova-objednavka": "obrazovka-objednavky",
       "obrazovka-predplatne": "obrazovka-nastaveni",
       "obrazovka-tym": "obrazovka-nastaveni",
@@ -384,6 +392,10 @@
       if (cil === "obrazovka-nastaveni") vykresliNastaveni();
       if (cil === "obrazovka-tym") nactiTym();
       if (cil === "obrazovka-ucet") nactiSchranku();
+      // Build 23: Převést seznam a přepínač pomocníka AI v Účtu jsou ve
+      // web/import.js (načítá se s defer, proto typeof).
+      if (cil === "obrazovka-ucet" && typeof nactiAiUctu === "function") nactiAiUctu();
+      if (cil === "obrazovka-import" && typeof importObnov === "function") importObnov();
     }
 
     // Po Vrátit (a po každé změně, která se dá vzít zpět) se překreslí

@@ -15,7 +15,7 @@ Workflow Vydání ho nahrává sám, jakmile má servisní účet. Ručně jen p
 - **Úplný popis:**
 
 ```
-Pneusklad je evidence uskladněných pneumatik pro malé a mobilní pneuservisy. Ke každé sadě zapíšete zákazníka, registrační značku, rozměr, dezén, hloubku dezénu všech čtyř kol a místo v regálu. Aplikace sadě přidělí kód a vytiskne štítek na vaší tiskárně štítků (role 100 × 50 mm) nebo na archy A4.
+Pneusklad je evidence uskladněných pneumatik pro malé a mobilní pneuservisy. Ke každé sadě zapíšete zákazníka, registrační značku, rozměr, dezén, hloubku dezénu všech čtyř kol a místo v regálu. Aplikace sadě přidělí kód a vytiskne štítek na vaší tiskárně štítků (role 100 × 50 mm) nebo na archy A4. Starý seznam sad převedete z tabulky najednou: aplikace ho rozdělí do polí, nejasné řádky na přání pomocník AI, a vy návrh před uložením zkontrolujete.
 
 Objednávkový kalendář plní mechanik: zapíše, kdo kdy přijede a co se bude dělat. Den předem aplikace ukáže seznam kol, která je potřeba připravit, i s místem ve skladu. Seznam si můžete poslat e-mailem nebo uložit jako připomínku do kalendáře v telefonu.
 
@@ -48,7 +48,7 @@ Vyplní se sama: workflow Vydání ji s každým vydáním posílá Googlu (`bez
 | Osobní údaje (Personal info) | Jméno (Name) | Ano | povinné | Funkce aplikace (App functionality), Správa účtu (Account management) | nastaveni_servisu, zakaznici, objednavky, objednavky_predplatneho |
 | Osobní údaje (Personal info) | Adresa (Address) | Ano | volitelné | Funkce aplikace (App functionality), Správa účtu (Account management) | nastaveni_servisu, objednavky_predplatneho |
 | Osobní údaje (Personal info) | Telefonní číslo (Phone number) | Ano | povinné | Funkce aplikace (App functionality) | nastaveni_servisu, zakaznici |
-| Osobní údaje (Personal info) | ID uživatelů (User IDs) | Ano | povinné | Funkce aplikace (App functionality), Správa účtu (Account management), Komunikace vývojáře (Developer communications) | zkusebni_doba, upominky, ukazkova_data |
+| Osobní údaje (Personal info) | ID uživatelů (User IDs) | Ano | povinné | Funkce aplikace (App functionality), Správa účtu (Account management), Komunikace vývojáře (Developer communications), Analýza (Analytics) | zkusebni_doba, upominky, ukazkova_data, ai_ucty, ai_kredity, ai_pouziti |
 | Osobní údaje (Personal info) | Jiné informace (Other info) | Ano | povinné | Funkce aplikace (App functionality) | sady |
 | Finanční údaje (Financial info) | Historie nákupů (Purchase history) | Ano | povinné | Funkce aplikace (App functionality), Správa účtu (Account management) | predplatne, platby, objednavky_predplatneho, play_nakupy |
 | Finanční údaje (Financial info) | Jiné finanční údaje (Other financial info) | Ano | povinné | Funkce aplikace (App functionality), Správa účtu (Account management) | sady, objednavky_predplatneho |

@@ -209,6 +209,35 @@ mechanik / jen čtení = admin / mechanic / read only.
   takže chyba v nich nezastaví první obrazovku a počítadlo ji ukáže
   se souborem a řádkem.
 
+## Převod seznamu (build 23)
+
+Obrazovka **Převést seznam** (ze Skladu a z prázdného stavu Dnes) převede
+starou tabulku nebo sešit do skladu. Skript je `web/import.js` (`defer`),
+server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
+
+- **Rozdělení bez AI** (`rozdelBezAI`, vždy, v prohlížeči): oddělovač
+  (tabulátor z Excelu, `;`, `,`, dvě mezery, jinak volný text), hlavička
+  tabulky podle názvů sloupců, vzory rozměru, telefonu, SPZ, kusů, sezóny,
+  značky a místa. CSV z českého Excelu ve windows-1250 se přečte taky.
+- **Pomocník AI** jen na řádky bez jména nebo rozměru, nejvýš 300 řádků
+  po 40 na jedno volání, funkce `import_sad` ve `web/ai-funkce.json`.
+  Telefony a e-maily jdou do AI jako značky `⟨T1⟩` / `⟨E1⟩`. Výstup se
+  znovu ověří (rozměr, sezóna, kusy, délky) a ukáže se se štítkem modulu.
+  Zapíná si ho každý pracovník sám v Nastavení → Účet a data (modul AI
+  ukládá zapnutí k osobě, ne k provozovně). Soubory modulu se needitují.
+- **API** `POST /api/import-sad`:
+  - `zkontrolovat` vrací jen čísla, ne údaje z kartotéky: shodu se
+    zákazníkem (číslice telefonu, jinak jediná shoda jména) a „už
+    v evidenci“ (stejný zákazník, stejný rozměr, uskladněno);
+  - `ulozit` bere nejvýš 50 řádků, výsledek je po řádcích a hlídá limit
+    zkušebního období;
+  - `vratit` smaže jen vlastní sady uskladněné před méně než 24 h a bez
+    objednávky a jen nové zákazníky, na kterých nic nevisí.
+- Telefon je při převodu nepovinný. Původní kód štítku jde do poznámky.
+  Datum příjmu je den převodu, cena je výchozí cena z Nastavení.
+- Hlášky serveru mají `kod` bez tečky (`import_chybi_jmeno` …), protože
+  `SimteGen.chyba` jiný kód nepřeloží.
+
 ## Google Play
 
 Pneusklad je od buildu 10 i aplikace v Google Play (Trusted Web Activity,

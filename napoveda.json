@@ -14,6 +14,10 @@
       "text": "- Do hledání na obrazovce Dnes nebo Sklad napište kód, registrační značku, jméno, telefon nebo místo.\n- Stačí část. Čtečka čárových kódů napíše kód ze štítku sama.\n- Ve Skladu zaškrtněte víc sad a vytiskněte štítky najednou."
     },
     {
+      "nadpis": "Převod starého seznamu",
+      "text": "- Ve Skladu klepněte na Převést seznam.\n- Vložte buňky zkopírované z tabulky, nebo načtěte soubor CSV. Stačí i jedna sada na řádek.\n- Klepněte na Rozdělit do polí. Uvidíte návrh: zákazník, rozměr, kusy, sezóna, značka, místo.\n- Nejasné řádky může rozdělit pomocník AI, když si ho zapnete v Nastavení na obrazovce Účet a data. Telefony a e-maily mu neposíláme.\n- Klepnutím na řádek ho opravíte. Řádky bez jména nebo rozměru a sady, které už máte, zůstanou nezaškrtnuté.\n- Po uložení vytisknete štítky najednou. Převod do 24 hodin vrátíte tlačítkem Vrátit převod."
+    },
+    {
       "nadpis": "Objednávky a příprava kol na zítřek",
       "text": "- V Objednávkách zapíšete, kdo kdy přijede a co se bude dělat.\n- U objednávky vyberete uskladněnou sadu, takže aplikace ví, která kola k ní patří.\n- Na obrazovce Dnes klepněte na Připravit kola: uvidíte kola na zítřek i s místem v regálu.\n- Seznam si pošlete e-mailem nebo uložte jako připomínku do kalendáře v telefonu."
     },
@@ -61,6 +65,10 @@
       {
         "nadpis": "How to find a set",
         "text": "- In the search on Today or Storage, type the code, plate, name, phone number or rack position.\n- Part of it is enough. A barcode scanner types the code from the label for you.\n- In Storage, tick several sets and print their labels at once."
+      },
+      {
+        "nadpis": "Importing an old list",
+        "text": "- In Storage, tap Import a list.\n- Paste cells copied from your spreadsheet or open a CSV file. One set per line works too.\n- Tap Split into fields. You see a suggestion: customer, size, pieces, season, brand, rack spot.\n- The AI assistant can split unclear rows if you turn it on in Settings, under Account and data. We do not send it phone numbers or e-mails.\n- Tap a row to correct it. Rows without a name or size, and sets you already have, stay unticked.\n- After saving, print all the labels at once. Within 24 hours, Undo the import takes it all back."
       },
       {
         "nadpis": "Bookings and getting wheels ready for tomorrow",
