@@ -230,6 +230,16 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
 - **Sezóna se nehádá:** řádek bez sezóny má „Chybí sezóna“ a zaškrtnout
   jde až po volbě chipu „Kde chybí sezóna“ nebo sezóny u řádku. Totéž
   řádky bez jména nebo rozměru; „Už v evidenci“ jde vědomě zaškrtnout.
+- **`ukaz` je `const`, ne `function`.** Funkce deklarovaná na nejvyšší
+  úrovni klasického skriptu je vlastnost `window`, takže `window.ukaz =
+  otevriZvenku` dřív přepsalo i vnitřní `ukaz` a `otevriZvenku` volalo
+  samo sebe (start padal na „Maximum call stack size exceeded“, obrazovky
+  otevřené zvenku zůstaly bez dat). Vnitřní přepínání je `prepniObrazovku`;
+  nové jméno, které má být i na `window`, nikdy nedeklarujte jako
+  `function` se stejným jménem.
+- **„Vyzkoušet na ukázce“** v kroku 1 vloží vymyšlený seznam a rozdělí ho;
+  z něj fotí snímky převodu (`aplikace.snimky`). Klepnutí na Uložit během
+  kontroly evidence se zařadí a uloží hned po ní.
 - **Bez zacyklení:** `window.ukaz` běží jen jednou naráz a `nactiHlavni`
   volá obsluhy z `import.js` až v další úloze (`setTimeout`). Start volá
   obnovu obrazovky i přepnutí na Dnes přes `zkus()`, takže chyba v nich

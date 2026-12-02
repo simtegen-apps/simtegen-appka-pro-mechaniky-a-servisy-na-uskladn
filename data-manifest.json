@@ -413,10 +413,7 @@
       {
         "obrazovka": "obrazovka-sklad",
         "stitek": "Sklad",
-        "titulek": "Každá sada má kód a místo v regálu",
-        "kliky": [
-          "[data-obrazovka=obrazovka-sklad]"
-        ]
+        "titulek": "Každá sada má kód a místo v regálu"
       },
       {
         "obrazovka": "obrazovka-sada",
@@ -428,13 +425,22 @@
         ]
       },
       {
-        "obrazovka": "obrazovka-objednavky",
-        "stitek": "Objednávky",
-        "titulek": "Celý týden dílny na jednom místě",
+        "obrazovka": "obrazovka-import",
+        "stitek": "Převést seznam",
+        "titulek": "Starý sešit převedete najednou",
         "kliky": [
-          "[data-obrazovka=obrazovka-objednavky]"
+          "#imp-ukazka"
         ],
         "tablet": true
+      },
+      {
+        "obrazovka": "obrazovka-import",
+        "stitek": "Štítky po převodu",
+        "titulek": "Po převodu tisknete štítky najednou",
+        "kliky": [
+          "#imp-ukazka",
+          "#imp-dal"
+        ]
       },
       {
         "obrazovka": "obrazovka-priprava",
@@ -443,15 +449,6 @@
         "kliky": [
           "#dlazdice-priprava"
         ]
-      },
-      {
-        "obrazovka": "obrazovka-prehled",
-        "stitek": "Sezóna",
-        "titulek": "Koho obvolat před sezónou",
-        "kliky": [
-          "#dnes-na-prehled"
-        ],
-        "tablet": true
       }
     ],
     "en": {
@@ -473,16 +470,16 @@
           "titulek": "Tread depth of all four wheels"
         },
         {
-          "stitek": "Bookings",
-          "titulek": "The whole workshop week in one place"
+          "stitek": "Import a list",
+          "titulek": "Bring your old list over in one go"
+        },
+        {
+          "stitek": "Labels after import",
+          "titulek": "Print all the labels in one go"
         },
         {
           "stitek": "Prepare wheels",
           "titulek": "Tomorrow's wheels with rack positions"
-        },
-        {
-          "stitek": "Season",
-          "titulek": "Whom to call before the season"
         }
       ]
     }

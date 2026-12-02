@@ -671,6 +671,11 @@
               <span class="napoveda" id="imp-napoveda" data-t="import.napoveda">Zkopírujte buňky z tabulky nebo napište jednu sadu na řádek.</span>
             </div>
             <div id="imp-text-zprava" class="zprava" aria-live="polite"></div>
+            <!-- Vymyšlený seznam (bez skutečných osob): zákazník uvidí, jaký
+                 formát aplikace přečte, a kontrola se snímky z něj fotí návrh
+                 a výsledek převodu (aplikace.snimky v manifestu). -->
+            <button type="button" class="tlacitko vedlejsi" id="imp-ukazka"
+                    data-t="import.ukazka">Vyzkoušet na ukázce</button>
             <input type="file" id="imp-soubor" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden
                    aria-label="Soubor CSV" data-t-aria-label="import.soubor_popisek">
             <label class="volba" id="imp-ai-volba" hidden>

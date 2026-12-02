@@ -45,6 +45,7 @@
     ai: null,
     bezi: false,
     aiBezi: false,
+    ulozitPoKontrole: false,
     zruseno: false,
     zbyva: null,
     citac: 0,
@@ -102,6 +103,31 @@
   const RE_KOD_MISTA = /^[a-z]{1,2}-?\d{1,2}(?:[-\/]\d{1,3})?$/i;
   const DALSI_ZNACKY = ["GT Radial", "Nankang", "Petlas", "Debica", "BFGoodrich", "Kenda", "Linglong",
     "Sailun", "Triangle", "Westlake", "Viking", "Esa-Tecar", "Rotalla", "Imperial"];
+
+  // „Vyzkoušet na ukázce“: vymyšlený seznam, jak ho servis zkopíruje
+  // z Excelu (tabulátory a hlavička), s jedním řádkem dopsaným volným textem
+  // a jedním bez rozměru, aby bylo vidět i „k doplnění“. Žádné skutečné
+  // osoby; jména se nepřekládají, hlavička a sezóny ano.
+  const UKAZKA = {
+    cs: [
+      "Zákazník\tTelefon\tSPZ\tRozměr\tKs\tSezóna\tZnačka\tMísto",
+      "Vlasta Kroupová\t602 410 118\t4AC 2210\t205/55 R16\t4\tzimní\tNokian WR Snowproof\tC1-01",
+      "Radim Holub\t731 225 904\t2BE 7781\t225/45r17\t4\tzimní\tMichelin Alpin 6\tC1-02",
+      "Hana Pokorná\t\t6T4 3302\t195/65 R15\t4\tletní\tBarum Bravuris 5\tC1-03",
+      "Ondra Sýkora\t605 778 120\t\t215/60 R16 C\t4\tzimní\tContinental VanContact\tC2-01",
+      "Petr Malý, 185/65 R15 letní 4 ks Kleber, regál C2-02",
+      "Jitka Bendová\t604 991 220\t\t\t4\tzimní\t\tC2-03",
+    ],
+    en: [
+      "Customer\tPhone\tPlate\tSize\tPcs\tSeason\tBrand\tSpot",
+      "Vlasta Kroupová\t602 410 118\t4AC 2210\t205/55 R16\t4\twinter\tNokian WR Snowproof\tC1-01",
+      "Radim Holub\t731 225 904\t2BE 7781\t225/45r17\t4\twinter\tMichelin Alpin 6\tC1-02",
+      "Hana Pokorná\t\t6T4 3302\t195/65 R15\t4\tsummer\tBarum Bravuris 5\tC1-03",
+      "Ondra Sýkora\t605 778 120\t\t215/60 R16 C\t4\twinter\tContinental VanContact\tC2-01",
+      "Petr Malý, 185/65 R15 summer 4 pcs Kleber, rack C2-02",
+      "Jitka Bendová\t604 991 220\t\t\t4\twinter\t\tC2-03",
+    ],
+  };
 
   function znacky() {
     const zaklad = typeof ZNACKY !== "undefined" ? ZNACKY : [];
@@ -293,6 +319,11 @@
         return r;
       }
       const casti = bunky(obsah, delic);
+      // Řádek bez oddělovače uprostřed tabulky (dopsaný rukou): volný text.
+      if (casti.filter(Boolean).length <= 1) {
+        vytez(obsah, r);
+        return r;
+      }
       if (!sloupce) {
         vytez(casti.filter(Boolean).join(" | "), r);
         return r;
@@ -615,7 +646,10 @@
     } else if (imp.krok === 2) {
       const n = vybrane().length;
       dal.textContent = SimteGen.t("import.ulozit", { n });
-      dal.disabled = !n || imp.bezi;
+      // Během kontroly evidence (zlomek vteřiny) zůstává tlačítko aktivní:
+      // klepnutí se zařadí a uloží se hned po ní (ulozitPoKontrole).
+      // Během pomocníka AI ne — návrh ještě nikdo neviděl.
+      dal.disabled = imp.bezi ? imp.aiBezi : !n;
     } else {
       dal.textContent = SimteGen.t("import.tisk", { n: imp.ulozene.length });
       dal.disabled = !imp.ulozene.length;
@@ -650,6 +684,7 @@
     $("imp-pravy").className = imp.krok === 3 ? "sekce" : "sekce s8";
     $("imp-text").readOnly = imp.krok !== 1;
     $("imp-napoveda").hidden = imp.krok !== 1;
+    $("imp-ukazka").hidden = imp.krok !== 1;
     $("imp-ukazatel").children[1].classList.toggle("hotovo", imp.krok > 1);
     nastavNadpis("imp-pravy-titulek", imp.krok === 3 ? "import.vysledek" : "import.navrh");
     $("imp-sezona").querySelectorAll("button").forEach((b) =>
@@ -694,6 +729,7 @@
     imp.hlavicka = vysledek.hlavicka;
     imp.krok = 2;
     imp.zruseno = false;
+    imp.ulozitPoKontrole = false;
     history.pushState({ obrazovka: "obrazovka-import",
       uroven: ((history.state && history.state.uroven) || 0) + 1, krok: 2 }, "");
     imp.bezi = true;
@@ -713,6 +749,7 @@
     }
     if (imp.krok !== 2) {
       imp.bezi = false;
+      imp.ulozitPoKontrole = false;
       zprava("imp-stav", "");
       obnovAkce();
       return;
@@ -725,6 +762,10 @@
     zprava("imp-stav", zkontrolovano ? "" : SimteGen.t("import.chyba_kontrola"), !zkontrolovano);
     imp.radky.forEach((r) => { zhodnot(r); r.vybran = !r.problem; });
     zobrazKrok();
+    if (imp.ulozitPoKontrole) {
+      imp.ulozitPoKontrole = false;
+      if (vybrane().length) ulozit();
+    }
   }
 
   function upravitText() {
@@ -986,10 +1027,17 @@
   });
   $("imp-dal").addEventListener("click", () => {
     if (imp.krok === 1) rozdelit();
+    else if (imp.krok === 2 && imp.bezi) imp.ulozitPoKontrole = !imp.aiBezi;
     else if (imp.krok === 2) ulozit();
     else tisknoutUlozene();
   });
   $("imp-upravit").addEventListener("click", upravitText);
+  $("imp-ukazka").addEventListener("click", () => {
+    if (imp.bezi) return;
+    $("imp-text").value = (UKAZKA[SimteGen.jazyk()] || UKAZKA.en).join("\n");
+    obnovAkce();
+    rozdelit();
+  });
   $("imp-zrusit").addEventListener("click", () => { imp.zruseno = true; });
   $("imp-tisk-cast").addEventListener("click", tisknoutUlozene);
   $("imp-otevrit-sklad").addEventListener("click", () => {

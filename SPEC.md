@@ -187,7 +187,16 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
 
 ## Co se při stavbě oproti specifikaci změnilo
 
-Prosíme majitele o potvrzení bodů 1–4. Ostatní jsou upřesnění, která vynutila šablona nebo modul AI.
+Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění, která vynutila šablona nebo modul AI.
+
+4a. **Tlačítko „Předplatit“ v převodu je bez `data-platba`** (spec ho chtěla).
+   - Šablona (`otevriPlatbu` v `simtegen.js`) bere první `[data-platba]` na stránce. Kvůli skrytému tlačítku v převodu by přestala používat produktový pruh předplatného.
+   - Tlačítko otevírá obrazovku Předplatné přímo (`otevriPredplatne`). V aplikaci z Google Play je na ní jen nákup přes Google Play (`[data-predplatne-play]`) a fakturační objednávku (`[data-objednavka]`) šablona skryje. Na webu vede na fakturační objednávku jako dosud.
+4b. **Snímky v obchodě (`aplikace.snimky`) se mění**, spec říkala „beze změny“. Recenze potřebuje snímky převodu s daty a kontrola fotí klepnutím z manifestu jen první čtyři snímky s `kliky`. Je jich nejvýš šest.
+   - **Nové pořadí:** Dnes · Sklad · Detail sady · Převést seznam (návrh, i na tabletu) · Štítky po převodu (výsledek) · Připravit kola. Detail sady je před výsledkem, protože snímek výsledku uloží do ukázkového účtu pět sad bez hloubek dezénu a Detail by pak otevřel jednu z nich.
+   - **Ze záznamu v obchodě vypadly Objednávky a Sezóna.** Obě obrazovky v aplikaci zůstávají a kontrola je dál fotí jako každou obrazovku. Sklad už nepotřebuje `kliky`, protože `window.ukaz` ho teď načte sám (bod 13).
+   - **Snímky převodu** otevřou převod a klepnou na nové vedlejší tlačítko „Vyzkoušet na ukázce“. To vloží vymyšlený seznam (tabulka s hlavičkou, řádek volným textem a řádek bez rozměru) a rozdělí ho. Snímek výsledku navíc klepne na Uložit.
+   - **Štítek pomocníka AI** na snímku není: ukázkový účet má pomocníka vypnutého (zapíná ho správce) a ukázkový režim modulu vrací jen zástupná data.
 
 1. **Telefon je při převodu nepovinný** (odchylka už z rizik spec). Staré seznamy ho často nemají.
    - Zákazník bez telefonu nejde obvolat ze sezónního přehledu.
@@ -214,16 +223,28 @@ Prosíme majitele o potvrzení bodů 1–4. Ostatní jsou upřesnění, která v
 10. **Panel Upravit sadu** leží mimo obrazovku (jako návod) a má černé „Hotovo“. Panely vizuální kontrola mezi hlavní tlačítka obrazovky nepočítá.
 11. **Načítání skriptů:** `ai.js` (modul) se načítá za `texty.js`, dosud chyběl. `import.js` má `defer`.
 12. **Nápověda** má nové téma „Převod starého seznamu“ (česky i anglicky). Témat je teď 12. Limit 3–8 překročila nápověda už dřív, žádné téma se nemazalo.
-13. **Oprava po recenzi: start s hláškou „Maximum call stack size exceeded“.**
-    - **Nalezeno:** prohlížeč tu stavitel spustit nemůže. Čtením kódu jednoznačnou smyčku nenašel. Prošel všechna synchronní místa startu (`obnov` → `poPrihlaseni` → `ukaz` / `obnovAktivni` / `nactiHlavni`), cesty mezi `pneusklad.js` a `import.js`, `window.ukaz` v šabloně (`otevriPlatbu`), `play.js`, `ai.js` a obal `fetch` v `simtegen.js`. `import.js` je celý v obalu funkce a žádné jméno z `pneusklad.js` (`ukaz`, `api`, `$`, `tiskni`) nepřekrývá.
-    - **Změněno, aby zacyklení nemohlo vzniknout a start nemohl spadnout:**
+13. **Oprava po recenzi: start s hláškou „Maximum call stack size exceeded“ a obrazovky otevřené zvenku bez dat.**
+    - **Příčina (druhé kolo recenze):**
+      - V `pneusklad.js` byla vnitřní funkce deklarovaná jako `function ukaz` na nejvyšší úrovni klasického skriptu. Taková deklarace je vlastnost `window.ukaz`.
+      - Řádek `window.ukaz = otevriZvenku` (od buildu 18) proto přepsal i samotné `ukaz`. `otevriZvenku` začíná voláním `ukaz(id)`, takže volalo samo sebe donekonečna.
+      - Start spadl na `ukaz("obrazovka-dnes")`. Kontrola se snímky volá `window.ukaz` a po výjimce přepne obrazovky sama: proto Sklad, Zákazníci, Objednávky i Příprava bez dat a menu na Dnes. Stejný obraz recenze viděla už v buildu 18.
+      - Pojistka z prvního kola (`otevriZvenkuBezi`) to nezastavila, protože vnořené `ukaz` byla zase ta samá funkce.
+    - **Oprava:** vnitřní přepínání se jmenuje `prepniObrazovku` a `ukaz` je `const`. Globální lexikální jméno sdílí `prihlaseni.js` i start v `index.html`, ale přiřazení do `window.ukaz` (vstup pro šablonu a kontrolu) ho už nepřepíše. Menu se zvýrazní, protože se `ukaz` opravdu provede.
+    - **Pojistky z prvního kola zůstávají:**
       - `window.ukaz` (`otevriZvenku`) běží jen jednou naráz. Vnořené volání jen přepne obrazovku a nic dalšího nespustí.
       - `nactiHlavni` volá obsluhy z `import.js` (`importObnov`, `nactiAiUctu`) až v další úloze (`setTimeout`), nikdy uvnitř volání. Mezi soubory tak nevznikne synchronní kruh a chyba v `import.js` nezastaví start ani menu.
       - V `import.js` mají vykreslení obrazovky a `importObnov` pojistku proti vnoření. Obsluha systémového Zpět překresluje až v další úloze.
       - `poPrihlaseni` volá `obnovAktivni` i přepnutí na Dnes přes `zkus()`. Chyba se ohlásí počítadlu se souborem a řádkem, ale Dnes se vždy načte (ukázková data, „—“ už ne).
-      - Tlačítko „Předplatit“ v převodu už nemá `data-platba`. Šablona (`otevriPlatbu`) bere první `[data-platba]` na stránce a přestala by kvůli němu používat produktový pruh předplatného. Tlačítko otevírá obrazovku Předplatné přímo, v aplikaci z Google Play tedy jen nákup přes Google Play.
+      - Tlačítko „Předplatit“ v převodu už nemá `data-platba` (viz bod 4a).
     - **Hláška startu** ukazuje zákazníkovi jen „Aplikaci se nepodařilo spustit. Zkuste to prosím znovu.“ Podrobnosti (soubor, řádek, text chyby) jdou do konzole a do počítadla chyb.
-    - **Ověření:** `python vizualni_kontrola.py --prihlasit --snimky DIR`. Žádná obrazovka nesmí mít hlášku startu a Dnes, Sklad, detail sady, Objednávky a Připravit kola musí ukázat data z `play/ukazka.json`. Snímky obrazovky převodu (krok 1, 2 a výsledek na telefonu, tabletu a notebooku) vzniknou při tomtéž běhu. Stavitel je sám pořídit nemůže. Kdyby hláška zůstala, konzole z běhu teď říká přesné místo (`Pneusklad: start — …`).
+    - **Ověření:** `python vizualni_kontrola.py --prihlasit --snimky DIR` (stavitel prohlížeč spustit nemůže, snímky pořídí tento běh).
+      - Žádná obrazovka nesmí mít hlášku startu.
+      - Dnes, Sklad, Zákazníci, Objednávky, Připravit kola a Detail sady musí ukázat data z `play/ukazka.json` a menu má zvýrazněnou otevřenou obrazovku.
+      - **Převod, krok 1:** snímek obrazovky převodu na všech šířkách.
+      - **Převod, krok 2** (snímek z manifestu „Převést seznam“, telefon a tablet: text vlevo `.s4`, návrh vpravo `.s8`): šest sad ze zdrojových řádků, jedna „Chybí rozměr“.
+      - **Výsledek** (snímek „Štítky po převodu“): „Uloženo 5 sad“, „Vytisknout štítky (5)“ a „Vrátit převod“.
+      - **Zbývá ručně:** tabulka návrhu na notebooku (≥ 1200 px) a panel Upravit sadu. Kontrola je klepnutím z manifestu fotí jen na telefonu a tabletu. Ručně: na notebooku Převést seznam → Vyzkoušet na ukázce a klepnout na řádek.
+      - Kdyby hláška startu zůstala, konzole z běhu říká přesné místo (`Pneusklad: start — …`).
 14. **Soubory modulu a šablony, ne práce stavitele:** položky `ai_ucty`, `ai_kredity`, `ai_pouziti` a služby Amazon Web Services a Mistral AI v `data-manifest.json`, `db/migrace/0990_ai.sql`, `ai.js`, `AI.md`, `web/ai.js`, `functions/api/ai/*`, `functions/api/ai-stav.js` a text o pomocníkovi AI v generátoru zásad přinesla obnova modulu AI. V PR je prosím uveďte jako obnovu modulu. Stavitel v manifestu změnil jen `aplikace.dlouhy_popis` (cs i en).
 15. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
     - `python vykresli_napovedu.py`, `python vykresli_zasady.py`, `python vykresli_seo.py`, `python vykresli_aplikaci.py` (změnil se `aplikace.dlouhy_popis` a `napoveda.json`);

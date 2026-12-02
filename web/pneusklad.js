@@ -17,6 +17,18 @@
 "use strict";
     const $ = (id) => document.getElementById(id);
 
+    // Build 23, příčina „Maximum call stack size exceeded“ a obrazovek, které
+    // se zvenku neotevřely ani nenačetly (recenze buildu 18 i 23): dřív tu
+    // byla deklarace `function ukaz`. Funkce deklarovaná na nejvyšší úrovni
+    // klasického skriptu JE vlastnost window.ukaz — řádek
+    // `window.ukaz = otevriZvenku` níž proto přepsal i samotné ukaz a
+    // otevriZvenku pak volalo samo sebe do nekonečna (start spadl, kontrola
+    // se snímky otevírala obrazovky bez dat a menu zůstalo na Dnes).
+    // Teď je vnitřní přepínání prepniObrazovku a `ukaz` je const: globální
+    // lexikální jméno, které sdílí prihlaseni.js i start v index.html, ale
+    // které window.ukaz (vstup pro šablonu a kontrolu) nepřepíše.
+    const ukaz = prepniObrazovku;
+
     // Navigace hned na začátku (recenze buildu 18): window.ukaz (volá ho
     // šablona při otevření platby a vizuální kontrola se snímky obchodu),
     // menu a šipka Zpět. Funkce jsou deklarace (hoisting), takže tu už
@@ -304,7 +316,7 @@
     }
 
     // ----------------------------------------------------------- navigation
-    function ukaz(id) {
+    function prepniObrazovku(id) {
       document.querySelectorAll(".obrazovka").forEach((o) => {
         const aktivni = o.id === id;
         o.classList.toggle("aktivni", aktivni);
