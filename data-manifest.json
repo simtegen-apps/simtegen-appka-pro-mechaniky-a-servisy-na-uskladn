@@ -294,6 +294,55 @@
         "komunikace"
       ],
       "play_volitelne": true
+    },
+    {
+      "entita": "ai_ucty",
+      "ucel": "zda máte zapnutého pomocníka AI (zapínáte ho sami v nastavení; dokud ho nezapnete, nic se mu neposílá)",
+      "pole": "odkaz na účet, zapnuto/vypnuto, kdy jste to změnili",
+      "retence": "do smazání účtu zákazníkem",
+      "play_typy": [
+        "id_uzivatele"
+      ],
+      "play_ucely": [
+        "funkce"
+      ],
+      "en": {
+        "ucel": "whether you have the AI helper switched on (you switch it on yourself in settings; until you do, nothing is sent to it)",
+        "pole": "link to the account, on/off, when you changed it"
+      }
+    },
+    {
+      "entita": "ai_kredity",
+      "ucel": "kolik návrhů pomocníka AI jste v období použili (měsíční počet v předplatném, jednorázový ve zkušební době)",
+      "pole": "odkaz na účet, období, počet návrhů",
+      "retence": "do smazání účtu zákazníkem",
+      "play_typy": [
+        "id_uzivatele"
+      ],
+      "play_ucely": [
+        "funkce"
+      ],
+      "en": {
+        "ucel": "how many AI helper suggestions you used in the period (a monthly number with the subscription, a one-off number in the trial)",
+        "pole": "link to the account, period, number of suggestions"
+      }
+    },
+    {
+      "entita": "ai_pouziti",
+      "ucel": "zda se vám funkce pomocníka AI ukázala, zda jste ji použili a zda jste návrh přijali, upravili nebo odmítli — jen počty, bez textu; abychom poznali, jestli funkce pomáhá",
+      "pole": "odkaz na účet, název funkce, druh (ukázaná, použitá, přijatá, upravená, odmítnutá), počet, kdy naposledy",
+      "retence": "do smazání účtu zákazníkem",
+      "play_typy": [
+        "id_uzivatele"
+      ],
+      "play_ucely": [
+        "funkce",
+        "analytika"
+      ],
+      "en": {
+        "ucel": "whether an AI helper feature was shown to you, whether you used it and whether you accepted, edited or turned down its suggestion — counts only, no text; so we can tell whether the feature helps",
+        "pole": "link to the account, feature name, kind (shown, used, accepted, edited, turned down), count, last time"
+      }
     }
   ],
   "agregaty": [
@@ -323,6 +372,12 @@
       "nazev": "Google Play",
       "ucel": "prodej předplatného v aplikaci z Google Play a ověření nákupu (platbu zpracovává Google)",
       "domena": "androidpublisher.googleapis.com"
+    },
+    {
+      "nazev": "Amazon Web Services",
+      "ucel": "pomocník AI, jen když ho zapnete: jazykový model (Claude od Anthropicu) v datových centrech AWS v EU zpracuje text, který k návrhu sami vložíte, a vrátí návrh; obsah se neuchovává, nepoužívá k trénování a autor modelu k němu nemá přístup (podrobně v oddílu Pomocník AI)",
+      "domena": "",
+      "dpa": "https://d1.awsstatic.com/legal/aws-dpa/aws-dpa.pdf"
     }
   ],
   "uloziste_v_prohlizeci": [],
