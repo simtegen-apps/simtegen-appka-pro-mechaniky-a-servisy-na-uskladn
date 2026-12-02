@@ -57,7 +57,7 @@ jobs:
       # that list (py ops/otisky_vydani.py rewrites it); in a product's copy
       # it is never read.
       # OTISK-KONTROLY 255c758bb6ffa0304ec5993646c69096025a5cb3ab2667aa6d4c8dcf60bb5b21  kontroly_ze_sablony.py
-      # OTISK-KONTROLY 9a809a12219fe8eae3ada419fa1a48d6c8e148a8e38f66e5d5e2f1404e28e4bf  bezpecnostni_kontrola.py
+      # OTISK-KONTROLY 261b80ff65ea33ece2174077d7fb7591c73570c68ce298645c0a31b85c46cc0b  bezpecnostni_kontrola.py
       # OTISK-KONTROLY 688d0a068a13395aa748d735e2ee03075c1f215593703ef9ed7e18ae4e275585  kontrola_migraci.py
       - name: Kontroly ze sablony
         working-directory: ${{ runner.temp }}
@@ -169,14 +169,28 @@ jobs:
             echo "Zamceny wrangler neni verze z WRANGLER."; exit 1; }
           echo "$w/node_modules/.bin" >> "$GITHUB_PATH"
 
-      # Projekt se jmenuje po repozitari. Create je idempotentni diky
-      # "|| true" — kdyz projekt existuje, wrangler si postezuje a jede se dal.
+      # Projekt se jmenuje po repozitari. Existujici projekt je v poradku
+      # (create pak hlasi "already exists"); kazda jina chyba — napr. jmeno,
+      # ktere Cloudflare odmitne — zastavi nasazeni hned a nahlas. Drive ji
+      # spolklo "|| true" a ukazala se az o krok dal jako "Project not found".
       - name: Zajisti Pages projekt
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ github.event.repository.name }}
-        run: wrangler pages project create "$PROJECT" --production-branch=main || true
+        run: |
+          set -uo pipefail
+          if vystup=$(wrangler pages project create "$PROJECT" --production-branch=main 2>&1); then
+            echo "$vystup"
+            exit 0
+          fi
+          echo "$vystup"
+          if echo "$vystup" | grep -qiE 'already exists|code: 8000002'; then
+            echo "Pages projekt $PROJECT už existuje — pokračuju."
+            exit 0
+          fi
+          echo "::error::Pages projekt $PROJECT se nepodařilo založit (důvod je výše) — nic se nenasazuje."
+          exit 1
 
       # D1 databases are born on first deploy and found on every later one.
       # Location hint weur pins the primary instance to Western Europe — the
@@ -229,6 +243,19 @@ jobs:
           [env.preview.vars]
           VYVOJ = "ano"
           EOF
+          # The AI module (SimteGen's moduly/ai — only in a product the owner
+          # put into the AI gateway) reaches the gateway through a service
+          # binding, production only: a preview answers with sample data
+          # (VYVOJ=ano), so a pull request never spends. The key (AI_KLIC)
+          # is a Pages secret the owner's script sets — not here, not in git.
+          if [ -f ai.js ]; then
+            cat >> wrangler.toml <<EOF
+
+          [[services]]
+          binding = "AI_BRANA"
+          service = "simtegen-ai-brana"
+          EOF
+          fi
 
       # The migrations are SQL — data for D1, not code on this machine. A
       # destructive one got this far only with the owner's signature
