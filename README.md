@@ -223,8 +223,18 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
   po 40 na jedno volání, funkce `import_sad` ve `web/ai-funkce.json`.
   Telefony a e-maily jdou do AI jako značky `⟨T1⟩` / `⟨E1⟩`. Výstup se
   znovu ověří (rozměr, sezóna, kusy, délky) a ukáže se se štítkem modulu.
-  Zapíná si ho každý pracovník sám v Nastavení → Účet a data (modul AI
-  ukládá zapnutí k osobě, ne k provozovně). Soubory modulu se needitují.
+  Zapíná ho správce v Nastavení → Účet a data (jak říká zpracovatelská
+  smlouva). Modul ukládá zapnutí k osobě, takže AI při převodu používá jen
+  správce, který si ho zapnul; mechanik převádí bez AI. Soubory modulu se
+  needitují.
+- **Sezóna se nehádá:** řádek bez sezóny má „Chybí sezóna“ a zaškrtnout
+  jde až po volbě chipu „Kde chybí sezóna“ nebo sezóny u řádku. Totéž
+  řádky bez jména nebo rozměru; „Už v evidenci“ jde vědomě zaškrtnout.
+- **Bez zacyklení:** `window.ukaz` běží jen jednou naráz a `nactiHlavni`
+  volá obsluhy z `import.js` až v další úloze (`setTimeout`). Start volá
+  obnovu obrazovky i přepnutí na Dnes přes `zkus()`, takže chyba v nich
+  Dnes nezastaví. Hláška startu ukazuje jen větu, podrobnosti jsou
+  v konzoli (`Pneusklad: start — …`).
 - **API** `POST /api/import-sad`:
   - `zkontrolovat` vrací jen čísla, ne údaje z kartotéky: shodu se
     zákazníkem (číslice telefonu, jinak jediná shoda jména) a „už

@@ -33,7 +33,7 @@ SimteGen.slovnik({
     "uvod.zkusebni": "Prvních {dny} zdarma, bez karty.",
     "uvod.vyvojovy_rezim": "Vývojový režim — přihlásit tímto odkazem",
     "uvod.odeslano": "Hotovo — přihlašovací odkaz najdete v e-mailu.",
-    "start.chyba": "Aplikaci se nepodařilo spustit ({podrobnosti}). Zkuste to prosím znovu.",
+    "start.chyba": "Aplikaci se nepodařilo spustit. Zkuste to prosím znovu.",
     "uvod.email_cesky": "E-mail je česky: otevřete odkaz a klepněte na",
     "uvod.email_cesky_konec": ".",
 
@@ -567,6 +567,7 @@ SimteGen.slovnik({
     "import.chyba_kontrola": "Evidenci se nepodařilo zkontrolovat, shody nejsou označené.",
     "import.chybi_jmeno": "Chybí jméno",
     "import.chybi_rozmer": "Chybí rozměr",
+    "import.chybi_sezona": "Chybí sezóna",
     "import.v_evidenci_radek": "Už v evidenci",
     "import.limit_radek": "Nad limit zkušebního období",
     "import.bez_jmena": "Bez jména",
@@ -644,7 +645,7 @@ SimteGen.slovnik({
     "uvod.zkusebni": "First {dny} free, no card.",
     "uvod.vyvojovy_rezim": "Development mode — sign in with this link",
     "uvod.odeslano": "Done — the sign-in link is in your e-mail.",
-    "start.chyba": "The app could not start ({podrobnosti}). Please try again.",
+    "start.chyba": "The app could not start. Please try again.",
     "uvod.email_cesky": "The e-mail is in Czech: open the link and tap",
     "uvod.email_cesky_konec": "(Sign in).",
 
@@ -1178,6 +1179,7 @@ SimteGen.slovnik({
     "import.chyba_kontrola": "We could not check your records, so matches are not marked.",
     "import.chybi_jmeno": "Name missing",
     "import.chybi_rozmer": "Size missing",
+    "import.chybi_sezona": "Season missing",
     "import.v_evidenci_radek": "Already in storage",
     "import.limit_radek": "Over the trial limit",
     "import.bez_jmena": "No name",

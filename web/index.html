@@ -677,7 +677,7 @@
               <input type="checkbox" id="imp-ai" checked>
               <span data-t="import.ai_volba">Nejasné řádky rozdělit pomocníkem AI</span>
             </label>
-            <a href="#ucet" id="imp-ai-zapnout" hidden data-t="import.ai_zapnout">Zapnout pomocníka AI v Účtu a datech</a>
+            <a href="#ucet" id="imp-ai-zapnout" class="jen-spravce" hidden data-t="import.ai_zapnout">Zapnout pomocníka AI v Účtu a datech</a>
             <div id="imp-souhrn-levy" class="zprava" aria-live="polite"></div>
           </div>
 
@@ -687,7 +687,7 @@
             <div id="imp-ai-chyba" class="hlaska varovani" role="status" hidden></div>
             <div id="imp-limit" class="hlaska varovani" hidden>
               <span id="imp-limit-text"></span>
-              <button type="button" class="tlacitko vedlejsi" id="imp-predplatit" data-platba
+              <button type="button" class="tlacitko vedlejsi" id="imp-predplatit"
                       data-t="import.predplatit">Předplatit</button>
             </div>
 
@@ -1029,10 +1029,11 @@
           <div id="ucet-zprava" class="zprava" aria-live="polite"></div>
         </div>
 
-        <!-- Pomocník AI (modul AI, AI.md bod 7): zapíná si ho každý pracovník
-             sám, dokud ho nezapne, nic se neposílá. Vidět jen tam, kde ho
-             modul nabízí (SimteGen.ai.stav().dostupne) — web/import.js. -->
-        <div class="sekce jen-zapis" id="ucet-ai" hidden>
+        <!-- Pomocník AI (modul AI, AI.md bod 7): zapíná ho správce, jak říká
+             zpracovatelská smlouva; dokud ho nezapne, nic se neposílá. Vidět
+             jen tam, kde ho modul nabízí (SimteGen.ai.stav().dostupne) —
+             web/import.js. -->
+        <div class="sekce jen-spravce jen-zapis" id="ucet-ai" hidden>
           <h2 class="sekce-titulek"><span data-t="ai.nadpis">Pomocník AI</span></h2>
           <label class="volba">
             <input type="checkbox" id="ucet-ai-zapnuto">
@@ -1321,7 +1322,11 @@
     // Chybový stav Načítání: aplikace se nespustila. Nahoře nad obrazovkou,
     // aby byl vidět, ať je otevřená kterákoli; s podrobnostmi, podle kterých
     // jde příčinu najít (soubor, stav odpovědi, chyba).
+    // Build 23 (recenze): zákazník čte jen větu, co dělat. Technické
+    // podrobnosti (soubor, řádek, text chyby) jdou do konzole a počítadla
+    // chyb, ne na obrazovku.
     function ukazChybuStartu(podrobnosti) {
+      console.error(`Pneusklad: start — ${podrobnosti}`);
       const obsah = document.querySelector("main.obsah");
       if (!obsah || document.getElementById("chyba-startu")) return;
       const hlaska = document.createElement("p");
@@ -1329,7 +1334,7 @@
       hlaska.className = "hlaska chyba";
       hlaska.setAttribute("role", "alert");
       hlaska.textContent = window.SimteGen && SimteGen.t
-        ? SimteGen.t("start.chyba", { podrobnosti }) : podrobnosti;
+        ? SimteGen.t("start.chyba") : "Aplikaci se nepodařilo spustit. Zkuste to prosím znovu.";
       obsah.insertBefore(hlaska, obsah.firstChild);
     }
     // Start aplikace. Build 18: zbytek skriptu je ve web/pneusklad.js a kroky

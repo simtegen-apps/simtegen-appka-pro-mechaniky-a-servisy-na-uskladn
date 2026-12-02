@@ -194,9 +194,10 @@ Prosíme majitele o potvrzení bodů 1–4. Ostatní jsou upřesnění, která v
    - Při ruční úpravě zákazníka ho aplikace o telefon požádá jako dosud (`zakaznici.js` se nemění).
 2. **„Uskladnění je zaplacené“** je hromadná volba nad návrhem, zaškrtnutá. Jde změnit i u jednotlivé sady v panelu Upravit sadu. Server bere hodnotu sady, jinak hromadnou.
 3. **Původní kód štítku** (sloupec Kód, Číslo, Štítek, ID) jde do poznámky jako „Původní štítek …“. Sada dostane nový kód a štítek se tiskne znovu.
-4. **Přepínač pomocníka AI v Účtu a datech, pro každého pracovníka.**
+4. **Přepínač pomocníka AI v Účtu a datech, jen pro správce** (po recenzi).
    - Aplikace přepínač dosud neměla a modul AI ho vyžaduje (AI.md bod 7). Je to řádek „Zapnout pomocníka AI“ s jednou větou, co se posílá a kam.
-   - Modul ukládá zapnutí a kredit k osobě (`ai_ucty.uzivatel_id`), ne k provozovně. Odkaz „Zapnout pomocníka AI v Účtu a datech“ proto na obrazovce převodu vidí každý, kdo smí zapisovat, ne jen správce, jak říká spec.
+   - Vidí ho jen správce (`.jen-spravce`) a jen on vidí na obrazovce převodu odkaz „Zapnout pomocníka AI v Účtu a datech“. Souhlasí to se spec i se zpracovatelskou smlouvou („Zapne-li ho správce“).
+   - Modul ukládá zapnutí k osobě (`ai_ucty.uzivatel_id`), ne k provozovně. Pomocníka proto při převodu použije jen správce, který si ho zapnul. Mechanik převádí bez AI (deterministické rozdělení a panel úprav má celé). Chce-li majitel AI i pro mechaniky, je to změna modulu (zapnutí za provozovnu) a textu smlouvy, ne stavby.
 5. **Kódy chyb bez tečky:** `import_chybi_jmeno`, `import_chybi_rozmer`, `import_limit`, `import_moc_radku`, `import_prazdne`.
    - `SimteGen.chyba` přijímá jen kód z `[a-z0-9_]`, kód s tečkou by nikdy nepřeložil.
    - Slova jsou ve slovníku jako `chyba.import_*`. Akceptační scénář proto hledá `import_chybi_jmeno`, ne `import.chybi_jmeno`.
@@ -205,7 +206,7 @@ Prosíme majitele o potvrzení bodů 1–4. Ostatní jsou upřesnění, která v
    - `typ` je výběr ze tří hodnot a chybějící sezónu model vynechá (prázdná hodnota výběru ve schématu brány není);
    - přibyly `nazev` / `nazev_en` a pátý případ v `hodnoceni` (dva řádky naráz, celoročky, telefon jako značka ⟨T2⟩).
    - Když návrh selže, ukáže se věta modulu (`zprava`, AI.md bod 5) a za ní „Nejasné řádky doplňte ručně“.
-7. **Výchozí sezóna:** chipy „Kde chybí sezóna“ jsou předvolené podle měsíce. Od října do března letní (v regálu leží letní kola), od dubna do září zimní. Řádky bez sezóny ji dostanou hned, aby se nic neuložilo bez sezóny potichu.
+7. **Sezóna se nehádá** (po recenzi). Chipy „Kde chybí sezóna“ nejsou předvolené. Řádek, kterému sezónu nedal seznam ani AI, má hlášku „Chybí sezóna“, počítá se do „k doplnění“ a zaškrtnout jde až po volbě chipu nebo sezóny v panelu. Volba chipu takové řádky doplní a zaškrtne. Stejně se nedají zaškrtnout řádky bez jména nebo rozměru. „Už v evidenci“ zákazník zaškrtnout smí, je to nabídka, ne zákaz.
 8. **Vrácení převodu:**
    - vrácené sady se vrátí do návrhu, zaškrtnuté, takže jde opravit a uložit znovu;
    - server k tomu vrací i `vracene_sady` (čísla sad, které opravdu zmizely). Sada mezitím objednaná zůstává ve skladu a aplikace to řekne.
@@ -213,6 +214,17 @@ Prosíme majitele o potvrzení bodů 1–4. Ostatní jsou upřesnění, která v
 10. **Panel Upravit sadu** leží mimo obrazovku (jako návod) a má černé „Hotovo“. Panely vizuální kontrola mezi hlavní tlačítka obrazovky nepočítá.
 11. **Načítání skriptů:** `ai.js` (modul) se načítá za `texty.js`, dosud chyběl. `import.js` má `defer`.
 12. **Nápověda** má nové téma „Převod starého seznamu“ (česky i anglicky). Témat je teď 12. Limit 3–8 překročila nápověda už dřív, žádné téma se nemazalo.
-13. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
+13. **Oprava po recenzi: start s hláškou „Maximum call stack size exceeded“.**
+    - **Nalezeno:** prohlížeč tu stavitel spustit nemůže. Čtením kódu jednoznačnou smyčku nenašel. Prošel všechna synchronní místa startu (`obnov` → `poPrihlaseni` → `ukaz` / `obnovAktivni` / `nactiHlavni`), cesty mezi `pneusklad.js` a `import.js`, `window.ukaz` v šabloně (`otevriPlatbu`), `play.js`, `ai.js` a obal `fetch` v `simtegen.js`. `import.js` je celý v obalu funkce a žádné jméno z `pneusklad.js` (`ukaz`, `api`, `$`, `tiskni`) nepřekrývá.
+    - **Změněno, aby zacyklení nemohlo vzniknout a start nemohl spadnout:**
+      - `window.ukaz` (`otevriZvenku`) běží jen jednou naráz. Vnořené volání jen přepne obrazovku a nic dalšího nespustí.
+      - `nactiHlavni` volá obsluhy z `import.js` (`importObnov`, `nactiAiUctu`) až v další úloze (`setTimeout`), nikdy uvnitř volání. Mezi soubory tak nevznikne synchronní kruh a chyba v `import.js` nezastaví start ani menu.
+      - V `import.js` mají vykreslení obrazovky a `importObnov` pojistku proti vnoření. Obsluha systémového Zpět překresluje až v další úloze.
+      - `poPrihlaseni` volá `obnovAktivni` i přepnutí na Dnes přes `zkus()`. Chyba se ohlásí počítadlu se souborem a řádkem, ale Dnes se vždy načte (ukázková data, „—“ už ne).
+      - Tlačítko „Předplatit“ v převodu už nemá `data-platba`. Šablona (`otevriPlatbu`) bere první `[data-platba]` na stránce a přestala by kvůli němu používat produktový pruh předplatného. Tlačítko otevírá obrazovku Předplatné přímo, v aplikaci z Google Play tedy jen nákup přes Google Play.
+    - **Hláška startu** ukazuje zákazníkovi jen „Aplikaci se nepodařilo spustit. Zkuste to prosím znovu.“ Podrobnosti (soubor, řádek, text chyby) jdou do konzole a do počítadla chyb.
+    - **Ověření:** `python vizualni_kontrola.py --prihlasit --snimky DIR`. Žádná obrazovka nesmí mít hlášku startu a Dnes, Sklad, detail sady, Objednávky a Připravit kola musí ukázat data z `play/ukazka.json`. Snímky obrazovky převodu (krok 1, 2 a výsledek na telefonu, tabletu a notebooku) vzniknou při tomtéž běhu. Stavitel je sám pořídit nemůže. Kdyby hláška zůstala, konzole z běhu teď říká přesné místo (`Pneusklad: start — …`).
+14. **Soubory modulu a šablony, ne práce stavitele:** položky `ai_ucty`, `ai_kredity`, `ai_pouziti` a služby Amazon Web Services a Mistral AI v `data-manifest.json`, `db/migrace/0990_ai.sql`, `ai.js`, `AI.md`, `web/ai.js`, `functions/api/ai/*`, `functions/api/ai-stav.js` a text o pomocníkovi AI v generátoru zásad přinesla obnova modulu AI. V PR je prosím uveďte jako obnovu modulu. Stavitel v manifestu změnil jen `aplikace.dlouhy_popis` (cs i en).
+15. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
     - `python vykresli_napovedu.py`, `python vykresli_zasady.py`, `python vykresli_seo.py`, `python vykresli_aplikaci.py` (změnil se `aplikace.dlouhy_popis` a `napoveda.json`);
     - pak `python kontrola_manifestu.py` (včetně `web/ai-funkce.json` a `node --check web/import.js`), `python kontrola_jazyku.py`, `python uat_kontrola.py`, `python bezpecnostni_kontrola.py` a `python vizualni_kontrola.py --prihlasit`.

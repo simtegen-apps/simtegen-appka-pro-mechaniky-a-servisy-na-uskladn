@@ -38,7 +38,10 @@
     radky: [],
     ulozene: [],
     noviZakaznici: [],
-    hromadnaSezona: vychoziSezona(),
+    // Sezónu za řádky bez ní volí zákazník chipem „Kde chybí sezóna“ —
+    // aplikace ji nehádá (recenze: seznam převedený v jiné sezóně by ji
+    // potichu dostal špatně).
+    hromadnaSezona: "",
     ai: null,
     bezi: false,
     aiBezi: false,
@@ -46,13 +49,6 @@
     zbyva: null,
     citac: 0,
   };
-
-  // V regálu leží to, na čem se zrovna nejezdí: od října do března letní
-  // pneu, od dubna do září zimní. Staré seznamy bývají celé jedné sezóny.
-  function vychoziSezona() {
-    const mesic = new Date().getMonth() + 1;
-    return mesic >= 10 || mesic <= 3 ? "letni" : "zimni";
-  }
 
   // ---------------------------------------------------------------- pomůcky
   function prvek(znacka, trida, text) {
@@ -394,6 +390,7 @@
   function zhodnot(r) {
     if (!r.jmeno) r.problem = "chybi_jmeno";
     else if (!r.rozmer) r.problem = "chybi_rozmer";
+    else if (!TYPY.includes(r.typ)) r.problem = "chybi_sezona";
     else if (r.duplicita) r.problem = "v_evidenci";
     else if (r.limit) r.problem = "limit";
     else if (r.chybaServeru) r.problem = "server";
@@ -403,16 +400,31 @@
   function textProblemu(r) {
     if (r.problem === "chybi_jmeno") return SimteGen.t("import.chybi_jmeno");
     if (r.problem === "chybi_rozmer") return SimteGen.t("import.chybi_rozmer");
+    if (r.problem === "chybi_sezona") return SimteGen.t("import.chybi_sezona");
     if (r.problem === "v_evidenci") return SimteGen.t("import.v_evidenci_radek");
     if (r.problem === "limit") return SimteGen.t("import.limit_radek");
     if (r.problem === "server") return SimteGen.chyba(r.chybaServeru, SimteGen.t("import.chyba_ulozit"));
     return "";
   }
 
+  // Jen řádky, kterým sezónu nedal seznam ani zákazník u řádku. Řádek, který
+  // tím přestane mít co doplnit, se zaškrtne.
   function doplnHromadnouSezonu() {
+    if (!imp.hromadnaSezona) return;
     for (const r of imp.radky) {
-      if (!r.typ || r.typZHromadne) { r.typ = imp.hromadnaSezona; r.typZHromadne = true; }
+      if (r.typ && !r.typZHromadne) continue;
+      const predtim = r.problem;
+      r.typ = imp.hromadnaSezona;
+      r.typZHromadne = true;
+      zhodnot(r);
+      if (predtim === "chybi_sezona" && !r.problem) r.vybran = true;
     }
+  }
+
+  // Bez jména, rozměru nebo sezóny sadu uložit nejde; zaškrtnout ji jde až
+  // po doplnění. „Už v evidenci“ zákazník smí vědomě uložit.
+  function lzeUlozit(r) {
+    return !["chybi_jmeno", "chybi_rozmer", "chybi_sezona"].includes(r.problem);
   }
 
   async function zkontrolujEvidenci(radky) {
@@ -437,7 +449,7 @@
 
   // -------------------------------------------------------- vykreslení
   function vybrane() {
-    return imp.radky.filter((r) => r.vybran);
+    return imp.radky.filter((r) => r.vybran && lzeUlozit(r));
   }
 
   function popisRadku(r) {
@@ -448,7 +460,8 @@
   function zaskrtavatko(r) {
     const vyber = prvek("input", "vyber");
     vyber.type = "checkbox";
-    vyber.checked = r.vybran;
+    vyber.disabled = !lzeUlozit(r);
+    vyber.checked = r.vybran && !vyber.disabled;
     vyber.setAttribute("aria-label", SimteGen.t("import.ulozit_sadu",
       { jmeno: r.jmeno || SimteGen.t("import.bez_jmena") }));
     vyber.addEventListener("change", () => {
@@ -523,7 +536,7 @@
   }
 
   function obnovSouhrn() {
-    const k_doplneni = imp.radky.filter((r) => r.problem === "chybi_jmeno" || r.problem === "chybi_rozmer").length;
+    const k_doplneni = imp.radky.filter((r) => !lzeUlozit(r)).length;
     const v_evidenci = imp.radky.filter((r) => r.problem === "v_evidenci").length;
     const casti = [SimteGen.pocet(imp.radky.length, "pocet.sada")];
     if (k_doplneni) casti.push(SimteGen.t("import.k_doplneni", { n: k_doplneni }));
@@ -618,7 +631,20 @@
     e.textContent = SimteGen.t(klic);
   }
 
+  // Vykreslení obrazovky nikdy nevolá samo sebe; pojistka pro případ, že by
+  // ho během kreslení spustila událost (změna šířky okna, Zpět).
+  let kresliSe = false;
   function zobrazKrok() {
+    if (kresliSe) return;
+    kresliSe = true;
+    try {
+      zobrazKrokTed();
+    } finally {
+      kresliSe = false;
+    }
+  }
+
+  function zobrazKrokTed() {
     $("obrazovka-import").dataset.krok = String(imp.krok);
     $("imp-levy").className = imp.krok === 1 ? "sekce" : "sekce s4";
     $("imp-pravy").className = imp.krok === 3 ? "sekce" : "sekce s8";
@@ -714,7 +740,7 @@
   function radekKUlozeni(r) {
     return {
       radek: r.id, jmeno: r.jmeno, telefon: r.telefon, email: r.email, spz: r.spz, vozidlo: r.vozidlo,
-      rozmer: r.rozmer, pocet_kusu: r.pocet_kusu || 4, typ: r.typ || imp.hromadnaSezona,
+      rozmer: r.rozmer, pocet_kusu: r.pocet_kusu || 4, typ: r.typ,
       znacka: r.znacka, pozice: r.pozice, poznamka: r.poznamka, zaplaceno: !!r.zaplaceno,
     };
   }
@@ -901,15 +927,22 @@
     if (imp.krok === 2 && !imp.radky.length && !imp.ulozene.length) imp.krok = 1;
     jdi("obrazovka-import");
     history.replaceState(stavHistorie(imp.krok), "");
-    importObnov();
+    importObnov().catch(() => {});
   }
 
   // Otevření obrazovky (ze Skladu, z Dnes, zvenku přes window.ukaz):
   // ukáže rozpracovaný krok a zjistí, jestli je pomocník AI k dispozici.
+  let obnovujeSe = false;
   async function importObnov() {
-    zobrazKrok();
-    await nactiStavAI();
-    vykresliAiVolbu();
+    if (obnovujeSe) return;
+    obnovujeSe = true;
+    try {
+      zobrazKrok();
+      await nactiStavAI();
+      vykresliAiVolbu();
+    } finally {
+      obnovujeSe = false;
+    }
   }
 
   // Účet a data: přepínač pomocníka AI (AI.md bod 7). Jen tam, kde ho
@@ -972,7 +1005,7 @@
   $("imp-ai-zapnout").addEventListener("click", async (e) => {
     e.preventDefault();
     jdi("obrazovka-ucet");
-    nactiHlavni("obrazovka-ucet");
+    nactiSchranku();
     await nactiAiUctu();
     if (!$("ucet-ai").hidden) {
       $("ucet-ai").scrollIntoView({ block: "center" });
@@ -1051,8 +1084,8 @@
       imp.krok = 1;
     }
     // Návrat třeba z Účtu a dat, kde si zákazník pomocníka AI zapnul:
-    // stav AI se zjistí znovu.
-    importObnov();
+    // stav AI se zjistí znovu. Až v další úloze, mimo obsluhu Zpět.
+    setTimeout(importObnov, 0);
   });
 
   window.matchMedia("(min-width: 1200px)").addEventListener("change", () => {

@@ -335,10 +335,30 @@
     // Zákazníci a Objednávky by zůstaly bez seznamu, kostry i prázdného
     // stavu (recenze buildu 18). Uvnitř aplikace načítají obsluhy samy
     // (jdi + nactiHlavni), proto se ukaz() nemění a nic se nenačte dvakrát.
+    // Build 23 (recenze: „Maximum call stack size exceeded“ při startu):
+    // window.ukaz smí běžet jen jednou naráz. Kdyby cokoli během otevírání
+    // obrazovky zavolalo window.ukaz znovu (šablona při otevření platby,
+    // kontrola se snímky, obsluha obrazovky), druhé volání jen přepne
+    // obrazovku a nic dalšího nespustí — zacyklení nemůže vzniknout.
+    // var, ne let: window.ukaz je zaregistrované už nahoře v souboru.
+    var otevriZvenkuBezi = false;
     function otevriZvenku(id) {
       // Detail sady bez vybrané sady by byla prázdná plocha: otevře se Sklad,
       // ze kterého se sada vybírá.
       if (id === "obrazovka-sada" && !stav.sada) id = "obrazovka-sklad";
+      if (otevriZvenkuBezi) {
+        ukaz(id);
+        return;
+      }
+      otevriZvenkuBezi = true;
+      try {
+        otevriZvenkuNacti(id);
+      } finally {
+        otevriZvenkuBezi = false;
+      }
+    }
+
+    function otevriZvenkuNacti(id) {
       ukaz(id);
       // Nenačítá se jen tomu, o kom start už ví, že je odhlášený nebo bez
       // spojení. Dokud start běží (obnovBezi v index.html), načítá se hned:
@@ -393,9 +413,15 @@
       if (cil === "obrazovka-tym") nactiTym();
       if (cil === "obrazovka-ucet") nactiSchranku();
       // Build 23: Převést seznam a přepínač pomocníka AI v Účtu jsou ve
-      // web/import.js (načítá se s defer, proto typeof).
-      if (cil === "obrazovka-ucet" && typeof nactiAiUctu === "function") nactiAiUctu();
-      if (cil === "obrazovka-import" && typeof importObnov === "function") importObnov();
+      // web/import.js. Volá se až v další úloze (setTimeout), ne uvnitř
+      // tohoto volání: mezi oběma soubory tak nikdy nevznikne synchronní
+      // kruh volání, a chyba v import.js nezastaví start ani menu.
+      if (cil === "obrazovka-ucet" || cil === "obrazovka-import") {
+        setTimeout(() => {
+          const obsluha = cil === "obrazovka-ucet" ? window.nactiAiUctu : window.importObnov;
+          if (typeof obsluha === "function") obsluha();
+        }, 0);
+      }
     }
 
     // Po Vrátit (a po každé změně, která se dá vzít zpět) se překreslí

@@ -179,12 +179,15 @@ async function poPrihlaseni(ja) {
   if (zkus(poPrepnutiJazyka, false)) return "prihlasen";
   const aktivni = document.querySelector(".obrazovka.aktivni");
   // Po výpadku spojení zůstává obrazovka, na které mechanik byl.
+  // Build 23 (recenze: start skončil chybou a Dnes zůstala na „—“): i obnova
+  // obrazovky a přepnutí na Dnes jdou přes zkus() — chyba se ohlásí
+  // počítadlu se souborem a řádkem, ale data Dnes se načtou vždy.
   if (aktivni && aktivni.id !== "obrazovka-nacitani" && aktivni.id !== "obrazovka-prihlaseni") {
-    obnovAktivni();
+    zkus(obnovAktivni);
     return "prihlasen";
   }
   history.replaceState({ obrazovka: "obrazovka-dnes" }, "");
-  ukaz("obrazovka-dnes");
+  zkus(() => ukaz("obrazovka-dnes"));
   nactiDnes();
   nactiPozvanky();
   // First arrival on this account: show the walkthrough over the home
