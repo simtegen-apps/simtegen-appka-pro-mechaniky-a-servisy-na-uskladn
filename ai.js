@@ -72,9 +72,16 @@ function rezimUkazka(env, uzivatel) {
 }
 
 // "plny" (paid this period), "zkusebni" (trial) or null (nothing to spend).
-// The product's own predplatne state decides, like everywhere else.
+// The product's own predplatne state decides, like everywhere else — with
+// one exception: the template's grace period (functions/api/_middleware.js
+// ochrannaLhuta) shows an expired account as "aktivni" for up to 17 days
+// while an ordered invoice waits for the bank. Nothing is paid yet, so AI
+// gets at most what is left of the trial credit, never a paid month (build
+// 23 review, 3. 12. 2026). The same counter as the trial, so a grace period
+// cannot open a fresh allowance either.
 export function tarif(predplatne) {
   if (!predplatne) return null;
+  if (predplatne.stav === "aktivni" && predplatne.ochranna_lhuta) return "zkusebni";
   if (predplatne.stav === "aktivni") return "plny";
   if (predplatne.stav === "zkusebni") return "zkusebni";
   return null;
@@ -106,6 +113,7 @@ export async function stav(context) {
   const funkce = await definice(context);
   const seznam = Object.entries(funkce).map(([pouziti, f]) => ({ pouziti, nazev: f.nazev, nazev_en: f.nazev_en }));
   if (!uzivatel) return { dostupne: false, duvod: "neprihlasen", funkce: seznam };
+  if (data.ai_smi === false) return { dostupne: false, duvod: "role", zapnuto: false, zbyva: 0, funkce: seznam };
   const t = tarif(data.predplatne);
   const limit = t === "plny" ? KREDIT_MESIC : t === "zkusebni" ? KREDIT_ZKUSEBNI : 0;
   const ukazka = rezimUkazka(env, uzivatel);
@@ -210,21 +218,35 @@ export async function navrh(context, pouziti, text, jazyk) {
   const f = POUZITI.test(String(pouziti)) ? funkce[pouziti] : null;
   if (!f) return { ok: false, kod: "neznama_funkce" };
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) return { ok: false, kod: "neplatne" };
+  // Who may use AI in this product (an owner, not a read-only member) is
+  // the product's rule: its middleware sets data.ai_smi = false. Credits,
+  // periods and grace are this module's — a product never counts them
+  // itself (CI: only ai.js writes the module's tables).
+  if (data.ai_smi === false) return { ok: false, kod: "role" };
   const u = await ucet(env, uzivatel);
   if (!u.zapnuto) return { ok: false, kod: "vypnuto" };
   if (!u.poucen) return { ok: false, kod: "pouceni" };
   const t = tarif(data.predplatne);
   const limit = t === "plny" ? KREDIT_MESIC : t === "zkusebni" ? KREDIT_ZKUSEBNI : 0;
   if (!limit) return { ok: false, kod: "predplatne" };
-  const uz = await pouzito(env, uzivatel, t);
-  if (uz >= limit) return { ok: false, kod: "kredit" };
+  // Reserved BEFORE the call, in one statement: the counter goes up only
+  // while it is under the limit, so parallel requests cannot all pass a
+  // check that each made before any of them counted. Given back below when
+  // the customer gets no answer.
+  const rezervace = await env.DB.prepare(
+    "INSERT INTO ai_kredity (uzivatel_id, obdobi, pocet) VALUES (?, ?, 1) " +
+    "ON CONFLICT(uzivatel_id, obdobi) DO UPDATE SET pocet = pocet + 1 WHERE pocet < ? RETURNING pocet",
+  ).bind(uzivatel.id, obdobi(t), limit).first();
+  if (!rezervace) return { ok: false, kod: "kredit" };
+  const pocet = Number(rezervace.pocet);
   await zapisMereni(env, uzivatel, pouziti, "zkusili");
+  if (Math.random() < 0.05) await uklidKreditu(env, uzivatel, t);
 
   let vysledek;
   if (rezimUkazka(env, uzivatel)) {
     vysledek = { ok: true, data: ukazkovaData(f.schema), ukazka: true };
   } else if (!env.AI_BRANA || !env.AI_KLIC) {
-    return { ok: false, kod: "nedostupne" };
+    vysledek = { ok: false, kod: "nedostupne" };
   } else {
     try {
       const odpoved = await env.AI_BRANA.fetch(`${BRANA}/akce`, {
@@ -239,11 +261,23 @@ export async function navrh(context, pouziti, text, jazyk) {
       vysledek = { ok: false, kod: "nedostupne" };
     }
   }
-  if (!vysledek.ok) return vysledek;
-  // Credit only for an answer the customer got.
+  if (!vysledek.ok) {
+    // Credit only for an answer the customer got.
+    await env.DB.prepare(
+      "UPDATE ai_kredity SET pocet = pocet - 1 WHERE uzivatel_id = ? AND obdobi = ? AND pocet > 0",
+    ).bind(uzivatel.id, obdobi(t)).run();
+    return vysledek;
+  }
+  return { ...vysledek, zbyva: Math.max(0, limit - pocet) };
+}
+
+// Paid months older than the previous one are history nobody reads: the
+// table keeps the current month, the previous one and the trial.
+async function uklidKreditu(env, uzivatel, t) {
+  const minuly = new Date();
+  minuly.setUTCDate(1);
+  minuly.setUTCMonth(minuly.getUTCMonth() - 1);
   await env.DB.prepare(
-    "INSERT INTO ai_kredity (uzivatel_id, obdobi, pocet) VALUES (?, ?, 1) " +
-    "ON CONFLICT(uzivatel_id, obdobi) DO UPDATE SET pocet = pocet + 1",
-  ).bind(uzivatel.id, obdobi(t)).run();
-  return { ...vysledek, zbyva: Math.max(0, limit - uz - 1) };
+    "DELETE FROM ai_kredity WHERE uzivatel_id = ? AND obdobi != 'zkusebni' AND obdobi < ?",
+  ).bind(uzivatel.id, minuly.toISOString().slice(0, 7)).run();
 }

@@ -266,6 +266,12 @@ Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění
       - stejné atomické limity jako `/api/hlaseni`: 5 za hodinu na účet a 30 za hodinu a 200 za den za produkt, plus společná brzda hlášení šablony;
       - funguje jen se zapnutým pomocníkem (jinak 409, kód `vypnuto`, ověřuje to akceptační scénář);
       - ukázkové účty mají jen malý společný strop 20 za hodinu, jako v šabloně. Zrcadlení do GitHubu je v souboru modulu a z produktu ho vypnout nejde, zbytková díra je tedy ohraničená tím stropem. Úplné vypnutí zrcadlení pro ukázkové účty patří do modulu AI.
+    - **Relay `/api/ai-stav`** (soubor modulu, veřejný bez přihlášení, přeposílá tělo na interní AI bránu): dřív bez limitu. Produktový middleware ho teď brzdí atomickými limity v D1 (`vLimitu`, ne počítadlem v paměti):
+      - nejvýš 6 požadavků za hodinu z jedné adresy (IPv6 po /48);
+      - nejvýš 12 za hodinu a 60 za den za celý produkt (mini PC firmy volá jednou za hodinu, tedy 24 denně);
+      - tělo nad 60 kB se odmítne už podle hlavičky `Content-Length`.
+
+      Podpis příkazu se tu neověřuje: jeho formát zná jen brána a modul a nápodoba by mohla zastavit hodinový příkaz. Ověření podpisu a času už v relay patří do modulu AI (jako v `souhrn.js`).
     - **Oprávnění:** viz bod 4. Zapnout, potvrdit upozornění a žádat o návrh smí jen majitel provozovny.
     - **Limit zkušebního období při převodu** (`import-sad.js`) se vynucuje uvnitř zápisu. Ve zkušebním období se sada zapisuje podmíněným `INSERT … SELECT … WHERE (počet uskladněných) < limit`. Když souběžný převod limit mezitím zaplnil, řádek dostane stav `limit` a zákazník založený kvůli němu se zase smaže.
     - **Doporučení pro modul a šablonu (mimo tuto stavbu):** rezervace kreditu, limity hlášení a kontrola role patří časem přímo do `ai.js` a šablonového middlewaru, aby je měly všechny produkty. Do té doby je drží produktový middleware.

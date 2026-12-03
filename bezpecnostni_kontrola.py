@@ -101,7 +101,15 @@ _STRAZ = re.compile(r"!\s*(?:context\.)?(?:data\.)?uzivatel\b|vyzadujUzivatele\s
 # the subscription-orders table is set only by the payment workflow). The
 # other rules cannot tell a write here from any customer data: it is
 # filtered by the caller's own uzivatel_id, and yet it is not his to set.
-CHRANENE_TABULKY = {"predplatne", "platby", "relace", "prihlasovaci_odkazy", "uzivatele"}
+CHRANENE_TABULKY = {"predplatne", "platby", "relace", "prihlasovaci_odkazy", "uzivatele",
+                    # The AI module's: whether the account switched AI on,
+                    # how much credit it used, how a feature is used. A
+                    # product that counts credits itself bypasses the
+                    # module's rules (build 23, 3. 12. 2026: a reservation in
+                    # the product's middleware let grace-period accounts and
+                    # parallel requests through). Who may use AI is the
+                    # product's: context.data.ai_smi = false.
+                    "ai_ucty", "ai_kredity", "ai_pouziti"}
 
 # The template's files that do write them — and only these tables there.
 # The login and logout endpoints are seeded once and stay product files,
@@ -116,6 +124,8 @@ CHRANENE_SMI = {
     # Module play (SimteGen): the demo account and the Play purchases.
     "functions/api/ukazka.js": {"uzivatele", "relace", "predplatne"},
     "play_nakupy.js": {"predplatne", "platby"},
+    # Module ai (SimteGen): the only writer of its tables.
+    "ai.js": {"ai_ucty", "ai_kredity", "ai_pouziti"},
 }
 
 # A justified exception to the uzivatel_id rule, written right at the query

@@ -17,7 +17,7 @@ export async function onRequestPost(context) {
     return json({ ok: false, kod: "neplatne" }, 400);
   }
   const v = await navrh(context, telo && telo.pouziti, telo && telo.text, telo && telo.jazyk);
-  const status = v.ok ? 200 : { neplatne: 400, neznama_funkce: 404, vypnuto: 409, pouceni: 409, predplatne: 402, kredit: 429,
+  const status = v.ok ? 200 : { neplatne: 400, neznama_funkce: 404, role: 403, vypnuto: 409, pouceni: 409, predplatne: 402, kredit: 429,
     tempo: 429, nedostupne: 503 }[v.kod] || 502;
   return json(v, status);
 }

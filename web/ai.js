@@ -34,6 +34,7 @@
   function t(cs, anglicky) { return en() ? anglicky : cs; }
 
   var ZPRAVY = {
+    role: ["Pomocníka AI tu může používat jen správce účtu.", "Only the account owner can use the AI assistant."],
     vypnuto: ["Pomocník AI je vypnutý. Zapnete ho v nastavení.", "The AI assistant is off. Turn it on in settings."],
     pouceni: ["Bez potvrzení upozornění pomocník AI nepoužijeme.", "The AI assistant is not used without confirming the notice."],
     predplatne: ["Pomocník AI je součástí předplatného.", "The AI assistant comes with the subscription."],

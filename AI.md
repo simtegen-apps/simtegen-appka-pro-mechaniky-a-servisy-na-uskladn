@@ -48,15 +48,22 @@ dostane jen produkt, kterému AI schválil majitel.
    nikdy `innerHTML`. Po potvrzení `SimteGen.ai.vysledek(pouziti,
    "prijato" | "upraveno" | "zamitnuto")`, při zobrazení tlačítka
    `SimteGen.ai.ukazano(pouziti)`.
-5. **Aplikace funguje bez AI.** Když `SimteGen.ai.stav()` vrátí
+5. **Kredity, období, zkušební doba a ochranná lhůta jsou věc modulu.**
+   Neprogramuj vlastní počítání kreditu ani rezervace a nesahej na tabulky
+   `ai_ucty`, `ai_kredity`, `ai_pouziti` (CI zápis mimo `ai.js` odmítne).
+   Kdo AI smí podle rolí produktu (např. jen správce, ne člen s právem
+   čtení), nastav v produktovém middlewaru `context.data.ai_smi = false`;
+   modul pak odpoví kódem `role`. Když se ti pravidla modulu zdají špatná,
+   napiš to do spec jako připomínku k modulu — oprava patří do modulu.
+6. **Aplikace funguje bez AI.** Když `SimteGen.ai.stav()` vrátí
    `dostupne: false`, tlačítko schovej. Když návrh vrátí `ok: false`, ukaž
    `zprava` a nech zákazníka pokračovat ručně.
-6. **Upozornění při prvním použití** (schválený text) ukáže `SimteGen.ai.navrh`
+7. **Upozornění při prvním použití** (schválený text) ukáže `SimteGen.ai.navrh`
    samo; vlastní upozornění nepiš a texty pomocníka neměň — schválil je právník.
-7. **Zapíná si ji zákazník sám** — přepínač v nastavení účtu
+8. **Zapíná si ji zákazník sám** — přepínač v nastavení účtu
    (`SimteGen.ai.zapni`), vedle krátké věty, co se posílá a kam (zásady
    ji mají z manifestu). Dokud ho nezapne, nic se neposílá.
-8. **Neposílej víc, než funkce potřebuje.** Žádné e-maily, telefony ani
+9. **Neposílej víc, než funkce potřebuje.** Žádné e-maily, telefony ani
    jména, pokud je funkce opravdu nepotřebuje; nikdy zvláštní kategorie
    údajů (zdraví, víra…).
 9. Náhled větve a ukázkový účet dostávají předvídatelná ukázková data —

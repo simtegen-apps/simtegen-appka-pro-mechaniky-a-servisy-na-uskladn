@@ -15,7 +15,7 @@ import {
   hrubyLimit, json, nactiKontext, nactiUzivatele, ted, zeStejneStranky,
 } from "../spolecne.js";
 import { stavPredplatneho } from "../predplatne.js";
-import { brzdaHlaseni, vLimitu, vyvoj } from "../ochrana.js";
+import { adresaKlienta, brzdaHlaseni, vLimitu, vyvoj } from "../ochrana.js";
 import { KREDIT_MESIC, KREDIT_ZKUSEBNI } from "../ai.js";
 
 // Public endpoints that write without a login: each request is a D1 write
@@ -62,6 +62,39 @@ function branaVerejnychZapisu(context) {
   }
   if (!hrubyLimit(request, `brana${cesta}`, pravidlo.max, 3600)) {
     return json({ chyba: "Příliš mnoho požadavků. Zkuste to prosím za hodinu." }, 429);
+  }
+  return null;
+}
+
+// /api/ai-stav (modul AI, soubor modulu — neupravuje se): veřejný relay, který
+// bez přihlášení přeposílá tělo do 60 kB na interní AI bránu. Podpis
+// příkazu ověřuje až brána, takže každý nepodepsaný požadavek dřív stál
+// volání Workeru, brány a ověření podpisu — bez jakéhokoli limitu
+// (bezpečnostní recenze). Mini PC firmy volá jednou za hodinu. Limity tu
+// jsou atomické v D1 (ochrana.vLimitu), ne počítadlo v paměti izolátu,
+// které skript obejde novým spojením:
+//   - z jedné adresy (IPv6 po /48) nejvýš AI_STAV_ADRESA za hodinu,
+//   - za celý produkt nejvýš AI_STAV_HODINA za hodinu a AI_STAV_DEN za den
+//     (strop pro skript z mnoha adres; mini PC potřebuje 24 denně),
+//   - tělo nad 60 kB se odmítne už podle hlavičky, než se přečte.
+// Podpis tu záměrně neověřujeme: formát podepsaného příkazu zná jen brána
+// a modul, a jeho nápodoba by mohla zastavit hodinový příkaz celé firmě.
+const AI_STAV_ADRESA = 6;
+const AI_STAV_HODINA = 12;
+const AI_STAV_DEN = 60;
+const AI_STAV_MAX_B = 60000;
+
+async function branaStavuAI(context) {
+  const { request, env } = context;
+  if (new URL(request.url).pathname !== "/api/ai-stav") return null;
+  if (request.method !== "POST") return null; // jiné metody odmítne Pages samo (405)
+  const delka = Number(request.headers.get("Content-Length") || 0);
+  if (delka > AI_STAV_MAX_B) return json({}, 413);
+  const moc = () => json({}, 429, { "Retry-After": "3600" });
+  if (!(await vLimitu(env, "ai_stav_ip", adresaKlienta(request, env), AI_STAV_ADRESA, 3600))) return moc();
+  if (!(await vLimitu(env, "ai_stav", "vse", AI_STAV_HODINA, 3600))
+      || !(await vLimitu(env, "ai_stav_den", "vse", AI_STAV_DEN, 86400))) {
+    return moc();
   }
   return null;
 }
@@ -306,7 +339,7 @@ async function navrhSRezervaci(context) {
 export async function onRequest(context) {
   const jinak = nekanonickaCesta(context.request);
   if (jinak) return jinak;
-  const zastaveno = branaVerejnychZapisu(context);
+  const zastaveno = branaVerejnychZapisu(context) || (await branaStavuAI(context));
   if (zastaveno) return zastaveno;
   context.data.uzivatel = await nactiUzivatele(context.request, context.env);
   context.data.servis = await nactiKontext(context.env, context.data.uzivatel);

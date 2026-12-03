@@ -241,6 +241,9 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
     Řádky `ai_kredity` produktu: `u|<období>` použité, `r|<období>|<blok>`
     rozpracované (po úspěchu se přepíšou na použité, po neúspěchu vrátí);
     modul si navíc počítá svůj kalendářní měsíc jako strop navíc;
+  - veřejný relay `/api/ai-stav` (mini PC → AI brána, jednou za hodinu)
+    s atomickými limity v D1: 6/h z adresy, 12/h a 60/den za produkt,
+    tělo nad 60 kB odmítnuto podle hlavičky;
   - `/api/ai/nahlasit` jen se zapnutým pomocníkem a s atomickými limity
     jako `/api/hlaseni` (5/h na účet, 30/h a 200/den za produkt); ukázkové
     účty mají společný strop 20/h.
