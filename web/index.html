@@ -678,11 +678,11 @@
                     data-t="import.ukazka">Vyzkoušet na ukázce</button>
             <input type="file" id="imp-soubor" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden
                    aria-label="Soubor CSV" data-t-aria-label="import.soubor_popisek">
-            <label class="volba" id="imp-ai-volba" hidden>
+            <label class="volba jen-vlastnik" id="imp-ai-volba" hidden>
               <input type="checkbox" id="imp-ai" checked>
               <span data-t="import.ai_volba">Nejasné řádky rozdělit pomocníkem AI</span>
             </label>
-            <a href="#ucet" id="imp-ai-zapnout" class="jen-spravce" hidden data-t="import.ai_zapnout">Zapnout pomocníka AI v Účtu a datech</a>
+            <a href="#ucet" id="imp-ai-zapnout" class="jen-vlastnik" hidden data-t="import.ai_zapnout">Zapnout pomocníka AI v Účtu a datech</a>
             <div id="imp-souhrn-levy" class="zprava" aria-live="polite"></div>
           </div>
 
@@ -1034,11 +1034,12 @@
           <div id="ucet-zprava" class="zprava" aria-live="polite"></div>
         </div>
 
-        <!-- Pomocník AI (modul AI, AI.md bod 7): zapíná ho správce, jak říká
-             zpracovatelská smlouva; dokud ho nezapne, nic se neposílá. Vidět
-             jen tam, kde ho modul nabízí (SimteGen.ai.stav().dostupne) —
-             web/import.js. -->
-        <div class="sekce jen-spravce jen-zapis" id="ucet-ai" hidden>
+        <!-- Pomocník AI (modul AI, AI.md bod 7): zapíná ho správce účtu
+             (majitel provozovny), jak říká zpracovatelská smlouva; server to
+             vynucuje v functions/_middleware.js. Dokud ho nezapne, nic se
+             neposílá. Vidět jen tam, kde ho modul nabízí
+             (SimteGen.ai.stav().dostupne) — web/import.js. -->
+        <div class="sekce jen-vlastnik jen-zapis" id="ucet-ai" hidden>
           <h2 class="sekce-titulek"><span data-t="ai.nadpis">Pomocník AI</span></h2>
           <label class="volba">
             <input type="checkbox" id="ucet-ai-zapnuto">

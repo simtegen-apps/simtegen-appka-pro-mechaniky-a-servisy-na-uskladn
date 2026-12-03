@@ -12,10 +12,11 @@
 // locked out of a warehouse the správce has paid for.
 
 import {
-  hrubyLimit, json, nactiKontext, nactiUzivatele, zeStejneStranky,
+  hrubyLimit, json, nactiKontext, nactiUzivatele, ted, zeStejneStranky,
 } from "../spolecne.js";
 import { stavPredplatneho } from "../predplatne.js";
-import { vyvoj } from "../ochrana.js";
+import { brzdaHlaseni, vLimitu, vyvoj } from "../ochrana.js";
+import { KREDIT_MESIC, KREDIT_ZKUSEBNI, tarif } from "../ai.js";
 
 // Public endpoints that write without a login: each request is a D1 write
 // (and for the login link an e-mail from the firm's domain). Fenced HERE,
@@ -120,6 +121,122 @@ function objednavkaVeVyvoji(context) {
   return new Request(request, { cf: {} });
 }
 
+// ---------------------------------------------------------------------------
+// Pomocník AI (build 23, bezpečnostní recenze). Modul AI (ai.js,
+// functions/api/ai/*) je soubor modulu, který stavba obnoví — jeho handlery
+// se v produktu neupravují. Pojistky proto stojí TADY, v produktovém
+// middlewaru, který běží před nimi a obnovu šablony přežije (stejně jako
+// brána veřejných zápisů nahoře):
+//
+//  1. Zapnout, potvrdit upozornění a žádat o návrh smí jen správce účtu —
+//     majitel provozovny (data.servis.vlastni), jak říká zpracovatelská
+//     smlouva („Zapne-li ho správce (administrátor účtu)“). Pozvaný
+//     mechanik, kolega jen pro čtení ani pozvaný správce data zákazníků
+//     servisu k AI neposílají. Modul počítá kredit za osobu; když AI smí
+//     jen majitel, je osoba totéž co provozovna a limit z podmínek platí
+//     za provozovnu.
+//  2. Kredit se rezervuje atomicky PŘED voláním brány: jeden příkaz
+//     INSERT … SELECT … WHERE (použito + rozpracováno) < limit, D1 zápisy
+//     neprolne. Modul kredit zapisuje až po odpovědi brány, takže souběžné
+//     požadavky dřív viděly stejný stav a každý zavolal placený model.
+//     Rezervace leží ve vlastním řádku ai_kredity (období „r|…|blok“), modul
+//     ji nečte; po odpovědi se vrátí (úspěch si modul zapíše sám, neúspěch
+//     nic nestojí). Řádek je po desetiminutových blocích, takže rezervace
+//     ztracená pádem procesu se sama uvolní nejpozději za dvacet minut.
+//  3. Tempo: nejvýš AI_ZA_MINUTU návrhů za minutu na účet (převod 300
+//     řádků je osm volání po sobě).
+//  4. Hlášení návrhu (/api/ai/nahlasit) zakládá hlášení a šifrovaný issue
+//     ve veřejném repu — stejné atomické limity jako /api/hlaseni (na účet,
+//     za produkt za hodinu a za den, společná brzda hlášení), jen se zapnutým
+//     pomocníkem, a ukázkové účty (kdokoli si je založí) mají jen malý
+//     společný strop jako v šabloně.
+const UKAZKOVY_UCET = "@ukazka.invalid";
+const AI_ZA_MINUTU = 12;
+const AI_REZERVACE_S = 600;
+const HLASENI_UCET_HODINA = 5;
+const HLASENI_HODINA = 30;
+const HLASENI_DEN = 200;
+const HLASENI_UKAZKA = 20;
+
+function spravceUctu(data) {
+  return Boolean(data.uzivatel && data.servis && data.servis.vlastni === true
+    && data.servis.id === data.uzivatel.id);
+}
+
+// Odpověď ve tvaru modulu ({ok: false, kod}): web/ai.js z kódu sám ukáže
+// větu v jazyce stránky.
+function odmitnutiAI(kod, status, hlavicky) {
+  return json({ ok: false, kod }, status, hlavicky);
+}
+
+async function brzdaHlaseniAI(context) {
+  const { env, data } = context;
+  const moc = () => odmitnutiAI("tempo", 429, { "Retry-After": "3600" });
+  if (String(data.uzivatel.email || "").toLowerCase().endsWith(UKAZKOVY_UCET)) {
+    return (await vLimitu(env, "hlaseni_ukazka", "vse", HLASENI_UKAZKA, 3600)) ? null : moc();
+  }
+  const ucet = await env.DB.prepare(
+    "SELECT zapnuto FROM ai_ucty WHERE uzivatel_id = ?"
+  ).bind(data.uzivatel.id).first();
+  if (!ucet || !ucet.zapnuto) return odmitnutiAI("vypnuto", 409);
+  // Pořadí jako v hlaseni.js: nejdřív vlastní počítadlo účtu, pak
+  // produktové, aby odmítnutý účet neutratil rozpočet ostatních.
+  if (!(await vLimitu(env, "hlaseni_ucet", String(data.uzivatel.id), HLASENI_UCET_HODINA, 3600))) return moc();
+  if (!(await vLimitu(env, "hlaseni", "vse", HLASENI_HODINA, 3600))
+      || !(await vLimitu(env, "hlaseni_den", "vse", HLASENI_DEN, 86400))
+      || !(await brzdaHlaseni(env))) {
+    return moc();
+  }
+  return null;
+}
+
+// Vrací odpověď, když se požadavek zastaví, jinak null (pokračuje se).
+async function branaPomocnikaAI(context) {
+  const { request, env, data } = context;
+  if (request.method !== "POST" || !data.uzivatel) return null; // bez přihlášení odpoví handler 401
+  const cesta = new URL(request.url).pathname;
+  if (cesta === "/api/ai/nahlasit") return brzdaHlaseniAI(context);
+  if (cesta !== "/api/ai/nastaveni" && cesta !== "/api/ai/navrh") return null;
+  if (!spravceUctu(data)) return odmitnutiAI("vypnuto", 403);
+  if (cesta === "/api/ai/navrh"
+      && !(await vLimitu(env, "ai_navrh_minuta", String(data.uzivatel.id), AI_ZA_MINUTU, 60))) {
+    return odmitnutiAI("tempo", 429, { "Retry-After": "60" });
+  }
+  return null;
+}
+
+// Návrh s atomicky rezervovaným kreditem (bod 2 nahoře).
+async function navrhSRezervaci(context) {
+  const { env, data } = context;
+  const t = tarif(data.predplatne);
+  const limit = t === "plny" ? KREDIT_MESIC : t === "zkusebni" ? KREDIT_ZKUSEBNI : 0;
+  if (!limit) return context.next(); // bez předplatného odmítne modul sám (kod predplatne)
+  // Totéž období, které počítá modul (ai.js, obdobi).
+  const obdobi = t === "plny" ? new Date().toISOString().slice(0, 7) : "zkusebni";
+  const blok = Math.floor(ted() / AI_REZERVACE_S);
+  const rezervace = `r|${obdobi}|${blok}`;
+  const predchozi = `r|${obdobi}|${blok - 1}`;
+  const uid = data.uzivatel.id;
+  const radek = await env.DB.prepare(
+    "INSERT INTO ai_kredity (uzivatel_id, obdobi, pocet) " +
+    "SELECT ?, ?, 1 WHERE (SELECT COALESCE(SUM(pocet), 0) FROM ai_kredity " +
+    "WHERE uzivatel_id = ? AND obdobi IN (?, ?, ?)) < ? " +
+    "ON CONFLICT(uzivatel_id, obdobi) DO UPDATE SET pocet = pocet + 1 RETURNING pocet"
+  ).bind(uid, rezervace, uid, obdobi, rezervace, predchozi, limit).first();
+  if (!radek) return odmitnutiAI("kredit", 429);
+  try {
+    return await context.next();
+  } finally {
+    await env.DB.prepare(
+      "UPDATE ai_kredity SET pocet = pocet - 1 WHERE uzivatel_id = ? AND obdobi = ? AND pocet > 0"
+    ).bind(uid, rezervace).run();
+    await env.DB.prepare(
+      "DELETE FROM ai_kredity WHERE uzivatel_id = ? AND obdobi LIKE 'r|%' " +
+      "AND (pocet <= 0 OR obdobi NOT IN (?, ?))"
+    ).bind(uid, rezervace, predchozi).run();
+  }
+}
+
 export async function onRequest(context) {
   const jinak = nekanonickaCesta(context.request);
   if (jinak) return jinak;
@@ -128,6 +245,12 @@ export async function onRequest(context) {
   context.data.uzivatel = await nactiUzivatele(context.request, context.env);
   context.data.servis = await nactiKontext(context.env, context.data.uzivatel);
   context.data.predplatne = await stavPredplatneho(context.env, context.data.servis);
+  const ai = await branaPomocnikaAI(context);
+  if (ai) return ai;
+  if (context.data.uzivatel && context.request.method === "POST"
+      && new URL(context.request.url).pathname === "/api/ai/navrh") {
+    return navrhSRezervaci(context);
+  }
   const upraveny = (await navstevaSeZdrojem(context)) || objednavkaVeVyvoji(context);
   return upraveny ? context.next(upraveny) : context.next();
 }

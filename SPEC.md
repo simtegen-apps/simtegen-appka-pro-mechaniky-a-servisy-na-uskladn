@@ -203,10 +203,12 @@ Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění
    - Při ruční úpravě zákazníka ho aplikace o telefon požádá jako dosud (`zakaznici.js` se nemění).
 2. **„Uskladnění je zaplacené“** je hromadná volba nad návrhem, zaškrtnutá. Jde změnit i u jednotlivé sady v panelu Upravit sadu. Server bere hodnotu sady, jinak hromadnou.
 3. **Původní kód štítku** (sloupec Kód, Číslo, Štítek, ID) jde do poznámky jako „Původní štítek …“. Sada dostane nový kód a štítek se tiskne znovu.
-4. **Přepínač pomocníka AI v Účtu a datech, jen pro správce** (po recenzi).
-   - Aplikace přepínač dosud neměla a modul AI ho vyžaduje (AI.md bod 7). Je to řádek „Zapnout pomocníka AI“ s jednou větou, co se posílá a kam.
-   - Vidí ho jen správce (`.jen-spravce`) a jen on vidí na obrazovce převodu odkaz „Zapnout pomocníka AI v Účtu a datech“. Souhlasí to se spec i se zpracovatelskou smlouvou („Zapne-li ho správce“).
-   - Modul ukládá zapnutí k osobě (`ai_ucty.uzivatel_id`), ne k provozovně. Pomocníka proto při převodu použije jen správce, který si ho zapnul. Mechanik převádí bez AI (deterministické rozdělení a panel úprav má celé). Chce-li majitel AI i pro mechaniky, je to změna modulu (zapnutí za provozovnu) a textu smlouvy, ne stavby.
+4. **Pomocníka AI zapíná a používá jen správce účtu, tedy majitel provozovny** (po recenzích, vynucuje to server).
+   - Aplikace přepínač dosud neměla a modul AI ho vyžaduje (AI.md bod 7). Je to řádek „Zapnout pomocníka AI“ v Účtu a datech s jednou větou, co se posílá a kam.
+   - Přepínač, volbu AI i odkaz „Zapnout pomocníka AI v Účtu a datech“ vidí jen majitel účtu (`.jen-vlastnik`). Souhlasí to se zpracovatelskou smlouvou („Zapne-li ho správce (administrátor účtu)“).
+   - **Server:** produktový `functions/_middleware.js` odmítne `POST /api/ai/nastaveni` i `POST /api/ai/navrh` od každého, kdo není majitel provozovny (`data.servis.vlastni`), s kódem `vypnuto` (403). Platí to i pro pozvaného správce.
+   - **Kredit za provozovnu:** modul počítá kredit k osobě. Protože AI smí jen majitel, platí limit z podmínek (200 akcí měsíčně, 20 ve zkušebním období) za provozovnu, ne za každého člena týmu.
+   - **Mechanik a kolegové** převádějí bez AI (deterministické rozdělení a panel úprav mají celé). Chce-li majitel AI i pro tým, je to změna modulu (zapnutí a kredit za provozovnu) a textu smlouvy, ne stavby.
 5. **Kódy chyb bez tečky:** `import_chybi_jmeno`, `import_chybi_rozmer`, `import_limit`, `import_moc_radku`, `import_prazdne`.
    - `SimteGen.chyba` přijímá jen kód z `[a-z0-9_]`, kód s tečkou by nikdy nepřeložil.
    - Slova jsou ve slovníku jako `chyba.import_*`. Akceptační scénář proto hledá `import_chybi_jmeno`, ne `import.chybi_jmeno`.
@@ -246,6 +248,19 @@ Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění
       - **Zbývá ručně:** tabulka návrhu na notebooku (≥ 1200 px) a panel Upravit sadu. Kontrola je klepnutím z manifestu fotí jen na telefonu a tabletu. Ručně: na notebooku Převést seznam → Vyzkoušet na ukázce a klepnout na řádek.
       - Kdyby hláška startu zůstala, konzole z běhu říká přesné místo (`Pneusklad: start — …`).
 14. **Soubory modulu a šablony, ne práce stavitele:** položky `ai_ucty`, `ai_kredity`, `ai_pouziti` a služby Amazon Web Services a Mistral AI v `data-manifest.json`, `db/migrace/0990_ai.sql`, `ai.js`, `AI.md`, `web/ai.js`, `functions/api/ai/*`, `functions/api/ai-stav.js` a text o pomocníkovi AI v generátoru zásad přinesla obnova modulu AI. V PR je prosím uveďte jako obnovu modulu. Stavitel v manifestu změnil jen `aplikace.dlouhy_popis` (cs i en).
-15. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
+15. **Bezpečnostní recenze: souběh a oprávnění.** Soubory modulu AI (`ai.js`, `functions/api/ai/*`) a šablonový `functions/api/_middleware.js` se v produktu neupravují, stavba je obnoví. Pojistky proto stojí v produktovém `functions/_middleware.js`, který běží před nimi a obnovu šablony přežije, stejně jako tam už stojí brána veřejných zápisů.
+    - **Kredit AI atomicky:**
+      - Před voláním brány se kredit rezervuje jedním příkazem `INSERT … SELECT … WHERE (použito + rozpracováno) < limit … ON CONFLICT DO UPDATE … RETURNING`. Bez vráceného řádku přijde odmítnutí s kódem `kredit`. Souběžné požadavky tak limit nepřekročí.
+      - Rezervace leží ve vlastním řádku `ai_kredity` (období `r|<období>|<desetiminutový blok>`), modul ji nečte. Po odpovědi se vrátí: úspěch si modul zapíše sám, neúspěch nic nestojí.
+      - Rezervace ztracená pádem procesu se uvolní nejpozději za 20 minut.
+      - Navíc platí limit tempa: 12 návrhů za minutu na účet (atomické `vLimitu`).
+    - **Hlášení návrhu AI** (`/api/ai/nahlasit`):
+      - stejné atomické limity jako `/api/hlaseni`: 5 za hodinu na účet a 30 za hodinu a 200 za den za produkt, plus společná brzda hlášení šablony;
+      - funguje jen se zapnutým pomocníkem (jinak 409, kód `vypnuto`, ověřuje to akceptační scénář);
+      - ukázkové účty mají jen malý společný strop 20 za hodinu, jako v šabloně. Zrcadlení do GitHubu je v souboru modulu a z produktu ho vypnout nejde, zbytková díra je tedy ohraničená tím stropem. Úplné vypnutí zrcadlení pro ukázkové účty patří do modulu AI.
+    - **Oprávnění:** viz bod 4. Zapnout, potvrdit upozornění a žádat o návrh smí jen majitel provozovny.
+    - **Limit zkušebního období při převodu** (`import-sad.js`) se vynucuje uvnitř zápisu. Ve zkušebním období se sada zapisuje podmíněným `INSERT … SELECT … WHERE (počet uskladněných) < limit`. Když souběžný převod limit mezitím zaplnil, řádek dostane stav `limit` a zákazník založený kvůli němu se zase smaže.
+    - **Doporučení pro modul a šablonu (mimo tuto stavbu):** rezervace kreditu, limity hlášení a kontrola role patří časem přímo do `ai.js` a šablonového middlewaru, aby je měly všechny produkty. Do té doby je drží produktový middleware.
+16. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
     - `python vykresli_napovedu.py`, `python vykresli_zasady.py`, `python vykresli_seo.py`, `python vykresli_aplikaci.py` (změnil se `aplikace.dlouhy_popis` a `napoveda.json`);
     - pak `python kontrola_manifestu.py` (včetně `web/ai-funkce.json` a `node --check web/import.js`), `python kontrola_jazyku.py`, `python uat_kontrola.py`, `python bezpecnostni_kontrola.py` a `python vizualni_kontrola.py --prihlasit`.

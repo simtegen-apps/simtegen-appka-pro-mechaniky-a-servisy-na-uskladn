@@ -1162,6 +1162,24 @@
           "obsahuje": ["src=\"import.js\"", "src=\"ai.js\"", "/api/navsteva", "obrazovka-import"]
         }
       ]
+    },
+    {
+      "nazev": "Pomocník AI (build 23, bezpečnostní recenze): hlášení návrhu jen se zapnutým pomocníkem",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/ai/nahlasit",
+          "telo": { "pouziti": "import_sad", "navrh": { "polozky": [] }, "poznamka": "UAT-nahlaseni-AI" },
+          "ocekavam": 409,
+          "obsahuje": ["vypnuto"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/hlaseni",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-nahlaseni-AI"]
+        }
+      ]
     }
   ]
 }

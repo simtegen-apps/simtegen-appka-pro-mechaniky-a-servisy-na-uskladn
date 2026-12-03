@@ -357,8 +357,11 @@
   }
 
   // --------------------------------------------------- rozdělení s AI
+  // Návrh smí žádat jen správce účtu (majitel provozovny) — server to
+  // vynucuje v functions/_middleware.js, tady se jen nic zbytečně neposílá.
   function aiPouzitelne() {
-    return !!(window.SimteGen && SimteGen.ai && imp.ai && imp.ai.dostupne && imp.ai.zapnuto);
+    return !!(window.SimteGen && SimteGen.ai && imp.ai && imp.ai.dostupne && imp.ai.zapnuto
+      && document.body.classList.contains("vlastnik"));
   }
 
   async function rozdelAI(radky, hlavicka, prubeh) {

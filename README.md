@@ -223,10 +223,20 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
   po 40 na jedno volání, funkce `import_sad` ve `web/ai-funkce.json`.
   Telefony a e-maily jdou do AI jako značky `⟨T1⟩` / `⟨E1⟩`. Výstup se
   znovu ověří (rozměr, sezóna, kusy, délky) a ukáže se se štítkem modulu.
-  Zapíná ho správce v Nastavení → Účet a data (jak říká zpracovatelská
-  smlouva). Modul ukládá zapnutí k osobě, takže AI při převodu používá jen
-  správce, který si ho zapnul; mechanik převádí bez AI. Soubory modulu se
-  needitují.
+  Zapíná a používá ho jen správce účtu — majitel provozovny — v Nastavení →
+  Účet a data (jak říká zpracovatelská smlouva); pozvaní kolegové převádějí
+  bez AI. Soubory modulu se needitují, pojistky drží produktový
+  `functions/_middleware.js` (běží před modulem a obnovu šablony přežije):
+  - `POST /api/ai/nastaveni` a `/api/ai/navrh` jen od majitele provozovny
+    (`data.servis.vlastni`), jinak 403 s kódem `vypnuto`;
+  - kredit se rezervuje atomicky před voláním brány (řádek `ai_kredity`
+    s obdobím `r|…|blok`, po odpovědi se vrátí), takže souběžné požadavky
+    limit nepřekročí; navíc nejvýš 12 návrhů za minutu na účet;
+  - `/api/ai/nahlasit` jen se zapnutým pomocníkem a s atomickými limity
+    jako `/api/hlaseni` (5/h na účet, 30/h a 200/den za produkt); ukázkové
+    účty mají společný strop 20/h.
+- **Limit zkušebního období při převodu** se vynucuje v samotném zápisu
+  (podmíněný `INSERT … SELECT … WHERE počet < limit`), ne čtením předem.
 - **Sezóna se nehádá:** řádek bez sezóny má „Chybí sezóna“ a zaškrtnout
   jde až po volbě chipu „Kde chybí sezóna“ nebo sezóny u řádku. Totéž
   řádky bez jména nebo rozměru; „Už v evidenci“ jde vědomě zaškrtnout.

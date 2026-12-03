@@ -89,9 +89,16 @@ function najdiZakaznika(seznam, jmeno, telefon) {
   return podleJmena.length === 1 ? podleJmena[0] : null;
 }
 
-async function zbyvaVeZkusebnim(env, servisId, nastaveni, predplatne) {
+// Kolik sad smí ležet ve skladu, nebo null (placený servis limit nemá).
+// Stejné pravidlo jako zkontrolujLimit ve spolecne.js.
+function limitZkusebnihoObdobi(nastaveni, predplatne) {
   if (predplatne && predplatne.stav === "aktivni") return null;
   if (nastaveni.plan !== "zkusebni") return null;
+  return Number(nastaveni.limit_sad) || 0;
+}
+
+async function zbyvaVeZkusebnim(env, servisId, nastaveni, predplatne) {
+  if (limitZkusebnihoObdobi(nastaveni, predplatne) === null) return null;
   const { n } = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM sady WHERE uzivatel_id = ? AND stav = 'uskladneno'"
   ).bind(servisId).first();
@@ -214,18 +221,46 @@ async function ulozit(context, telo) {
     const prijem = ted();
     // Zaplaceno hromadně za celý převod, nebo u jednotlivé sady z panelu.
     const zaplacenoSady = typeof r.zaplaceno === "boolean" ? (r.zaplaceno ? 1 : 0) : zaplaceno;
-    const sada = await env.DB.prepare(
-      "INSERT INTO sady (uzivatel_id, zakaznik_id, kod, spz, vozidlo, typ, rozmer, " +
-      "pocet_kusu, dezen, na_discich, pozice, datum_prijmu, cena_skladovani, zaplaceno, poznamka) " +
-      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id"
-    ).bind(
+    const hodnoty = [
       servisId, zakaznik.id, kod,
       ocisti(r.spz, 15).toUpperCase(), ocisti(r.vozidlo, 60), typ,
       rozmer, pocet, ocisti(r.znacka, 60),
       r.na_discich === false ? 0 : 1,
       ocisti(r.pozice, 40).toUpperCase(), prijem, nastaveni.vychozi_cena, zaplacenoSady,
       ocisti(r.poznamka, 300),
-    ).first();
+    ];
+    // Zkušební období: limit platí uvnitř samotného zápisu (bezpečnostní
+    // recenze). Čtení počtu a zápis ve dvou krocích pustily souběžné
+    // převody přes limit; podmíněný INSERT … SELECT … WHERE je v D1 jeden
+    // příkaz, zápisy se neprolnou.
+    const limitSad = limitZkusebnihoObdobi(nastaveni, data.predplatne);
+    const sada = limitSad === null
+      ? await env.DB.prepare(
+        "INSERT INTO sady (uzivatel_id, zakaznik_id, kod, spz, vozidlo, typ, rozmer, " +
+        "pocet_kusu, dezen, na_discich, pozice, datum_prijmu, cena_skladovani, zaplaceno, poznamka) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id"
+      ).bind(...hodnoty).first()
+      : await env.DB.prepare(
+        "INSERT INTO sady (uzivatel_id, zakaznik_id, kod, spz, vozidlo, typ, rozmer, " +
+        "pocet_kusu, dezen, na_discich, pozice, datum_prijmu, cena_skladovani, zaplaceno, poznamka) " +
+        "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? " +
+        "WHERE (SELECT COUNT(*) FROM sady WHERE uzivatel_id = ? AND stav = 'uskladneno') < ? RETURNING id"
+      ).bind(...hodnoty, servisId, limitSad).first();
+
+    if (!sada) {
+      // Limit zaplnil souběžný převod: zákazník založený právě kvůli této
+      // sadě nesmí zůstat v kartotéce bez ní.
+      if (novy) {
+        await env.DB.prepare("DELETE FROM zakaznici WHERE uzivatel_id = ? AND id = ?")
+          .bind(servisId, zakaznik.id).run();
+        zakaznici.splice(zakaznici.indexOf(zakaznik), 1);
+        noviZakaznici.splice(noviZakaznici.indexOf(zakaznik.id), 1);
+      }
+      vysledky.push({ radek, stav: "limit", kod: "import_limit",
+        chyba: `Ve zkušebním režimu můžete mít uskladněno nejvýše ${limitSad} sad. `
+          + "Napište nám na podporu a limit vám zvedneme." });
+      continue;
+    }
 
     await env.DB.prepare(
       "INSERT INTO pohyby (uzivatel_id, sada_id, typ, datum, poznamka) VALUES (?, ?, ?, ?, ?)"
