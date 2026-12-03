@@ -251,8 +251,14 @@ Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění
 15. **Bezpečnostní recenze: souběh a oprávnění.** Soubory modulu AI (`ai.js`, `functions/api/ai/*`) a šablonový `functions/api/_middleware.js` se v produktu neupravují, stavba je obnoví. Pojistky proto stojí v produktovém `functions/_middleware.js`, který běží před nimi a obnovu šablony přežije, stejně jako tam už stojí brána veřejných zápisů.
     - **Kredit AI atomicky:**
       - Před voláním brány se kredit rezervuje jedním příkazem `INSERT … SELECT … WHERE (použito + rozpracováno) < limit … ON CONFLICT DO UPDATE … RETURNING`. Bez vráceného řádku přijde odmítnutí s kódem `kredit`. Souběžné požadavky tak limit nepřekročí.
-      - Rezervace leží ve vlastním řádku `ai_kredity` (období `r|<období>|<desetiminutový blok>`), modul ji nečte. Po odpovědi se vrátí: úspěch si modul zapíše sám, neúspěch nic nestojí.
+      - **Oprava po výhradě majitele: období kreditu se řídí předplatným, ne datem.** Dřív rezervace počítala kalendářní měsíc, takže servis platící od 20. dostal nový kredit už 1., tedy dvakrát za jednu platbu. Teď:
+        - zaplacený měsíc se počítá od konce zaplaceného období (`plati_do`): 200 návrhů na každý zaplacený měsíc, měsíční platba v Google Play i roční faktura;
+        - každé nové zaplacené období (posunuté `plati_do`) začíná s novým kreditem;
+        - zkušební období má jeden kredit 20 návrhů na celé období (do `zkusebni_do`).
+      - Použité a rozpracované návrhy vede produktový middleware ve vlastních řádcích `ai_kredity`: `u|<období>` (použité) a `r|<období>|<desetiminutový blok>` (rozpracované). Po úspěšné odpovědi se rezervace přepíše na použitý návrh, po neúspěchu se vrátí. Modul tyto řádky nečte.
       - Rezervace ztracená pádem procesu se uvolní nejpozději za 20 minut.
+      - Modul AI si vedle toho počítá svůj kalendářní měsíc (`ai.js`, soubor modulu, neupravuje se) a odmítne i on. Je to strop navíc: na přelomu kalendářních měsíců může modul odmítnout dřív, nikdy nepustí víc, než dovoluje období předplatného. Sjednotit to patří do modulu AI.
+      - Tabulka se nemění (žádná migrace). V `data-manifest.json` se upřesnil účel `ai_kredity` (česky i anglicky), proto se musí přegenerovat zásady (`python vykresli_zasady.py`).
       - Navíc platí limit tempa: 12 návrhů za minutu na účet (atomické `vLimitu`).
     - **Hlášení návrhu AI** (`/api/ai/nahlasit`):
       - stejné atomické limity jako `/api/hlaseni`: 5 za hodinu na účet a 30 za hodinu a 200 za den za produkt, plus společná brzda hlášení šablony;

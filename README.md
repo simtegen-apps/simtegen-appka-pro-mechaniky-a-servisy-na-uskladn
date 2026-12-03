@@ -229,9 +229,13 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
   `functions/_middleware.js` (běží před modulem a obnovu šablony přežije):
   - `POST /api/ai/nastaveni` a `/api/ai/navrh` jen od majitele provozovny
     (`data.servis.vlastni`), jinak 403 s kódem `vypnuto`;
-  - kredit se rezervuje atomicky před voláním brány (řádek `ai_kredity`
-    s obdobím `r|…|blok`, po odpovědi se vrátí), takže souběžné požadavky
-    limit nepřekročí; navíc nejvýš 12 návrhů za minutu na účet;
+  - kredit se rezervuje atomicky před voláním brány, takže souběžné
+    požadavky limit nepřekročí; navíc nejvýš 12 návrhů za minutu na účet;
+  - období kreditu se řídí předplatným, ne kalendářem: 200 návrhů na každý
+    zaplacený měsíc počítaný od `plati_do`, 20 na celé zkušební období.
+    Řádky `ai_kredity` produktu: `u|<období>` použité, `r|<období>|<blok>`
+    rozpracované (po úspěchu se přepíšou na použité, po neúspěchu vrátí);
+    modul si navíc počítá svůj kalendářní měsíc jako strop navíc;
   - `/api/ai/nahlasit` jen se zapnutým pomocníkem a s atomickými limity
     jako `/api/hlaseni` (5/h na účet, 30/h a 200/den za produkt); ukázkové
     účty mají společný strop 20/h.

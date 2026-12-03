@@ -139,10 +139,12 @@ function objednavkaVeVyvoji(context) {
 //     INSERT … SELECT … WHERE (použito + rozpracováno) < limit, D1 zápisy
 //     neprolne. Modul kredit zapisuje až po odpovědi brány, takže souběžné
 //     požadavky dřív viděly stejný stav a každý zavolal placený model.
-//     Rezervace leží ve vlastním řádku ai_kredity (období „r|…|blok“), modul
-//     ji nečte; po odpovědi se vrátí (úspěch si modul zapíše sám, neúspěch
-//     nic nestojí). Řádek je po desetiminutových blocích, takže rezervace
-//     ztracená pádem procesu se sama uvolní nejpozději za dvacet minut.
+//     Období kreditu se řídí PŘEDPLATNÝM (zaplacený měsíc od plati_do,
+//     celé zkušební období), ne kalendářním datem — viz obdobiKreditu.
+//     Použité i rozpracované návrhy vede tenhle middleware ve vlastních
+//     řádcích ai_kredity (u|…, r|…|blok), modul je nečte. Rezervace je po
+//     desetiminutových blocích, takže ztracená se sama uvolní nejpozději
+//     za dvacet minut.
 //  3. Tempo: nejvýš AI_ZA_MINUTU návrhů za minutu na účet (převod 300
 //     řádků je osm volání po sobě).
 //  4. Hlášení návrhu (/api/ai/nahlasit) zakládá hlášení a šifrovaný issue
@@ -205,14 +207,43 @@ async function branaPomocnikaAI(context) {
   return null;
 }
 
-// Návrh s atomicky rezervovaným kreditem (bod 2 nahoře).
+// Období kreditu podle PŘEDPLATNÉHO, ne podle data (výhrada majitele):
+//  - zaplaceno: měsíce zaplaceného období počítané od jeho konce
+//    (plati_do). Měsíční platba v Google Play i roční faktura tak dají
+//    200 návrhů na každý zaplacený měsíc, ať začíná kterýkoli den;
+//    kalendářní měsíc dřív dal servisu, který platí od 20., nový kredit už
+//    1. — dvakrát za jednu platbu. Každé nové zaplacené období (posunuté
+//    plati_do) začíná s novým kreditem;
+//  - zkušební období: jeden kredit na celé zkušební období (do zkusebni_do).
+// null = bez předplatného, návrh odmítne modul sám (kod predplatne).
+const MESIC_S = 30 * 24 * 3600;
+
+function obdobiKreditu(p) {
+  if (!p) return null;
+  if (p.stav === "aktivni" && p.plati_do) {
+    const zbyvaMesicu = Math.max(1, Math.ceil((Number(p.plati_do) - ted()) / MESIC_S));
+    return `p|${p.plati_do}|${zbyvaMesicu}`;
+  }
+  if (p.stav === "zkusebni") return `z|${p.zkusebni_do || 0}`;
+  return null;
+}
+
+// Návrh s atomicky rezervovaným kreditem (bod 2 nahoře). Dva druhy řádků
+// v ai_kredity, oba jen tohoto účtu:
+//   u|<období>               — použité návrhy v období předplatného
+//   r|<období>|<blok 10 min> — rozpracované (rezervované, brána ještě běží)
+// Rezervace projde, jen když použité + rozpracované < limit; po úspěšné
+// odpovědi se rezervace přepíše na použitý návrh, po neúspěchu se vrátí.
+// Ztracená rezervace (pád procesu) se uvolní nejpozději za 20 minut.
+// Modul si vedle toho počítá svůj kalendářní měsíc (ai.js) a odmítne i on —
+// to je jeho strop navíc, ne náš počet.
 async function navrhSRezervaci(context) {
   const { env, data } = context;
   const t = tarif(data.predplatne);
   const limit = t === "plny" ? KREDIT_MESIC : t === "zkusebni" ? KREDIT_ZKUSEBNI : 0;
-  if (!limit) return context.next(); // bez předplatného odmítne modul sám (kod predplatne)
-  // Totéž období, které počítá modul (ai.js, obdobi).
-  const obdobi = t === "plny" ? new Date().toISOString().slice(0, 7) : "zkusebni";
+  const obdobi = obdobiKreditu(data.predplatne);
+  if (!limit || !obdobi) return context.next();
+  const pouzito = `u|${obdobi}`;
   const blok = Math.floor(ted() / AI_REZERVACE_S);
   const rezervace = `r|${obdobi}|${blok}`;
   const predchozi = `r|${obdobi}|${blok - 1}`;
@@ -222,11 +253,21 @@ async function navrhSRezervaci(context) {
     "SELECT ?, ?, 1 WHERE (SELECT COALESCE(SUM(pocet), 0) FROM ai_kredity " +
     "WHERE uzivatel_id = ? AND obdobi IN (?, ?, ?)) < ? " +
     "ON CONFLICT(uzivatel_id, obdobi) DO UPDATE SET pocet = pocet + 1 RETURNING pocet"
-  ).bind(uid, rezervace, uid, obdobi, rezervace, predchozi, limit).first();
+  ).bind(uid, rezervace, uid, pouzito, rezervace, predchozi, limit).first();
   if (!radek) return odmitnutiAI("kredit", 429);
+  let odpoved = null;
   try {
-    return await context.next();
+    odpoved = await context.next();
+    return odpoved;
   } finally {
+    // Nejdřív zapsat použitý návrh, pak uvolnit rezervaci: mezi oběma
+    // kroky se návrh krátce počítá dvakrát, nikdy ani jednou.
+    if (odpoved && odpoved.ok) {
+      await env.DB.prepare(
+        "INSERT INTO ai_kredity (uzivatel_id, obdobi, pocet) VALUES (?, ?, 1) " +
+        "ON CONFLICT(uzivatel_id, obdobi) DO UPDATE SET pocet = pocet + 1"
+      ).bind(uid, pouzito).run();
+    }
     await env.DB.prepare(
       "UPDATE ai_kredity SET pocet = pocet - 1 WHERE uzivatel_id = ? AND obdobi = ? AND pocet > 0"
     ).bind(uid, rezervace).run();
