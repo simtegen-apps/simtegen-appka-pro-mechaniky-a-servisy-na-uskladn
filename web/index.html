@@ -199,6 +199,12 @@
        se smí zalomit pod číslo. */
     #uvod-cena .cislo-radek { flex-wrap: wrap; }
 
+    /* Týdenní pás v Objednávkách (recenze buildu 23): styl.css kreslí „0“
+       u dne bez objednávek barvou linky (kontrast 1,7:1). Text smí jen
+       inkoust a tužka (DESIGN.md), tady tužka — pořád tišší než den
+       s objednávkami. */
+    #obj-tyden > .nula strong, #obj-tyden > .volno strong { color: var(--barva-tuzka); }
+
     /* Převést seznam (build 23): krok řídí data-krok na sekci. Krok 1 =
        jen vložený text přes celou šířku; krok 2 = text vlevo (na telefonu
        schovaný, tam je jen návrh) a návrh vpravo; krok 3 = výsledek. */

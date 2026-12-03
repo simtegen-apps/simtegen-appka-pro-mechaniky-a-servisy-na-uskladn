@@ -254,9 +254,11 @@ Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění
       - **Oprava po výhradě majitele: období kreditu se řídí předplatným, ne datem.** Dřív rezervace počítala kalendářní měsíc, takže servis platící od 20. dostal nový kredit už 1., tedy dvakrát za jednu platbu. Teď:
         - zaplacený měsíc se počítá od konce zaplaceného období (`plati_do`): 200 návrhů na každý zaplacený měsíc, měsíční platba v Google Play i roční faktura;
         - každé nové zaplacené období (posunuté `plati_do`) začíná s novým kreditem;
-        - zkušební období má jeden kredit 20 návrhů na celé období (do `zkusebni_do`).
+        - zkušební období má jeden kredit 20 návrhů na celé období (do `zkusebni_do`);
+        - **ochranná lhůta** (recenze po výhradě majitele): šablona přepíše „vyprselo“ na „aktivni“ až po produktovém middlewaru, pro každého, kdo objednal obnovu před koncem období, i když nic nezaplatil. Produktový middleware ji proto vyhodnocuje sám, nad objednávkami předplatného produktu (`objednavky_predplatneho`, otevřená objednávka podaná před koncem období, 17 dní). V lhůtě přizná nejvýš kredit zkušebního období (20), nikdy plný kredit bez zaplaceného `plati_do`;
+        - **bez nároku** (skončené období bez lhůty, „aktivni“ bez `plati_do` v budoucnu) se návrh odmítne hned v produktovém middlewaru s kódem `predplatne` (402) a k modulu nedojde. Modul by viděl stav po úpravě šablony a pustil by plný kredit.
       - Použité a rozpracované návrhy vede produktový middleware ve vlastních řádcích `ai_kredity`: `u|<období>` (použité) a `r|<období>|<desetiminutový blok>` (rozpracované). Po úspěšné odpovědi se rezervace přepíše na použitý návrh, po neúspěchu se vrátí. Modul tyto řádky nečte.
-      - Rezervace ztracená pádem procesu se uvolní nejpozději za 20 minut.
+      - Rezervace ztracená pádem procesu se uvolní nejpozději za 20 minut. Použité návrhy minulých období se při dalším návrhu smažou, tabulka drží jen aktuální období účtu.
       - Modul AI si vedle toho počítá svůj kalendářní měsíc (`ai.js`, soubor modulu, neupravuje se) a odmítne i on. Je to strop navíc: na přelomu kalendářních měsíců může modul odmítnout dřív, nikdy nepustí víc, než dovoluje období předplatného. Sjednotit to patří do modulu AI.
       - Tabulka se nemění (žádná migrace). V `data-manifest.json` se upřesnil účel `ai_kredity` (česky i anglicky), proto se musí přegenerovat zásady (`python vykresli_zasady.py`).
       - Navíc platí limit tempa: 12 návrhů za minutu na účet (atomické `vLimitu`).
@@ -267,6 +269,7 @@ Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění
     - **Oprávnění:** viz bod 4. Zapnout, potvrdit upozornění a žádat o návrh smí jen majitel provozovny.
     - **Limit zkušebního období při převodu** (`import-sad.js`) se vynucuje uvnitř zápisu. Ve zkušebním období se sada zapisuje podmíněným `INSERT … SELECT … WHERE (počet uskladněných) < limit`. Když souběžný převod limit mezitím zaplnil, řádek dostane stav `limit` a zákazník založený kvůli němu se zase smaže.
     - **Doporučení pro modul a šablonu (mimo tuto stavbu):** rezervace kreditu, limity hlášení a kontrola role patří časem přímo do `ai.js` a šablonového middlewaru, aby je měly všechny produkty. Do té doby je drží produktový middleware.
-16. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
+16. **Kontrast „0“ v týdenním pásu Objednávek** (starší vada, recenze): `styl.css` (šablona, neupravuje se) kreslí počet u dne bez objednávek barvou linky (1,7:1). `<style>` v `index.html` ho přebarví proměnnou `--barva-tuzka`. Text smí jen inkoust a tužka (DESIGN.md) a tužka splňuje kontrast 4,5:1 hlídaný v CI. Přímo zapsaná barva v HTML není.
+17. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
     - `python vykresli_napovedu.py`, `python vykresli_zasady.py`, `python vykresli_seo.py`, `python vykresli_aplikaci.py` (změnil se `aplikace.dlouhy_popis` a `napoveda.json`);
     - pak `python kontrola_manifestu.py` (včetně `web/ai-funkce.json` a `node --check web/import.js`), `python kontrola_jazyku.py`, `python uat_kontrola.py`, `python bezpecnostni_kontrola.py` a `python vizualni_kontrola.py --prihlasit`.

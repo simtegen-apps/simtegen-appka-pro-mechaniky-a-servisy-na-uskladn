@@ -16,7 +16,7 @@ import {
 } from "../spolecne.js";
 import { stavPredplatneho } from "../predplatne.js";
 import { brzdaHlaseni, vLimitu, vyvoj } from "../ochrana.js";
-import { KREDIT_MESIC, KREDIT_ZKUSEBNI, tarif } from "../ai.js";
+import { KREDIT_MESIC, KREDIT_ZKUSEBNI } from "../ai.js";
 
 // Public endpoints that write without a login: each request is a D1 write
 // (and for the login link an e-mail from the firm's domain). Fenced HERE,
@@ -140,7 +140,9 @@ function objednavkaVeVyvoji(context) {
 //     neprolne. Modul kredit zapisuje až po odpovědi brány, takže souběžné
 //     požadavky dřív viděly stejný stav a každý zavolal placený model.
 //     Období kreditu se řídí PŘEDPLATNÝM (zaplacený měsíc od plati_do,
-//     celé zkušební období), ne kalendářním datem — viz obdobiKreditu.
+//     celé zkušební období, v ochranné lhůtě nejvýš kredit zkušebního
+//     období), ne kalendářním datem — viz narokNaKredit. Bez nároku se
+//     návrh odmítne hned tady (402), k modulu nedojde.
 //     Použité i rozpracované návrhy vede tenhle middleware ve vlastních
 //     řádcích ai_kredity (u|…, r|…|blok), modul je nečte. Rezervace je po
 //     desetiminutových blocích, takže ztracená se sama uvolní nejpozději
@@ -215,17 +217,38 @@ async function branaPomocnikaAI(context) {
 //    1. — dvakrát za jednu platbu. Každé nové zaplacené období (posunuté
 //    plati_do) začíná s novým kreditem;
 //  - zkušební období: jeden kredit na celé zkušební období (do zkusebni_do).
-// null = bez předplatného, návrh odmítne modul sám (kod predplatne).
+//  - ochranná lhůta (recenze): šablona (functions/api/_middleware.js,
+//    ochrannaLhuta) přepíše „vyprselo“ na „aktivni“ až PO tomto
+//    middlewaru, kdo objednal obnovu před koncem období — modul pak vidí
+//    plný kredit, i když nic zaplaceno není. Proto se lhůta vyhodnotí už
+//    tady, nad stavem, který produkt spočítal sám (predplatne.js), a nad
+//    objednávkami předplatného produktu: v lhůtě nejvýš kredit zkušebního
+//    období, nikdy plný kredit bez zaplaceného plati_do.
+// null = žádný nárok: návrh se odmítne hned tady (kod predplatne, 402),
+// ne až v modulu — ten by viděl stav po úpravě šablony.
 const MESIC_S = 30 * 24 * 3600;
+const OCHRANNA_LHUTA_S = 17 * 24 * 3600; // jako OCHRANNA_LHUTA_DNI v šabloně
 
-function obdobiKreditu(p) {
+async function narokNaKredit(env, data) {
+  const p = data.predplatne;
   if (!p) return null;
-  if (p.stav === "aktivni" && p.plati_do) {
-    const zbyvaMesicu = Math.max(1, Math.ceil((Number(p.plati_do) - ted()) / MESIC_S));
-    return `p|${p.plati_do}|${zbyvaMesicu}`;
+  const nyni = ted();
+  if (p.stav === "aktivni" && Number(p.plati_do) > nyni) {
+    const zbyvaMesicu = Math.max(1, Math.ceil((Number(p.plati_do) - nyni) / MESIC_S));
+    return { limit: KREDIT_MESIC, obdobi: `p|${p.plati_do}|${zbyvaMesicu}` };
   }
-  if (p.stav === "zkusebni") return `z|${p.zkusebni_do || 0}`;
-  return null;
+  if (p.stav === "zkusebni" && Number(p.zkusebni_do) > nyni) {
+    return { limit: KREDIT_ZKUSEBNI, obdobi: `z|${p.zkusebni_do}` };
+  }
+  const konecObdobi = Number(p.plati_do) || Number(p.zkusebni_do) || 0;
+  if (p.stav !== "vyprselo" || !konecObdobi) return null;
+  const radek = await env.DB.prepare(
+    "SELECT MAX(vytvoreno) AS kdy FROM objednavky_predplatneho WHERE uzivatel_id = ? " +
+    "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
+  ).bind(data.uzivatel.id, konecObdobi).first();
+  const kdy = Number(radek && radek.kdy);
+  if (!kdy || kdy + OCHRANNA_LHUTA_S <= nyni) return null;
+  return { limit: KREDIT_ZKUSEBNI, obdobi: `g|${kdy}` };
 }
 
 // Návrh s atomicky rezervovaným kreditem (bod 2 nahoře). Dva druhy řádků
@@ -239,10 +262,9 @@ function obdobiKreditu(p) {
 // to je jeho strop navíc, ne náš počet.
 async function navrhSRezervaci(context) {
   const { env, data } = context;
-  const t = tarif(data.predplatne);
-  const limit = t === "plny" ? KREDIT_MESIC : t === "zkusebni" ? KREDIT_ZKUSEBNI : 0;
-  const obdobi = obdobiKreditu(data.predplatne);
-  if (!limit || !obdobi) return context.next();
+  const narok = await narokNaKredit(env, data);
+  if (!narok) return odmitnutiAI("predplatne", 402);
+  const { limit, obdobi } = narok;
   const pouzito = `u|${obdobi}`;
   const blok = Math.floor(ted() / AI_REZERVACE_S);
   const rezervace = `r|${obdobi}|${blok}`;
@@ -271,10 +293,13 @@ async function navrhSRezervaci(context) {
     await env.DB.prepare(
       "UPDATE ai_kredity SET pocet = pocet - 1 WHERE uzivatel_id = ? AND obdobi = ? AND pocet > 0"
     ).bind(uid, rezervace).run();
+    // Úklid: prázdné a staré rezervace a použité návrhy minulých období —
+    // tabulka drží jen aktuální období účtu (recenze).
     await env.DB.prepare(
-      "DELETE FROM ai_kredity WHERE uzivatel_id = ? AND obdobi LIKE 'r|%' " +
-      "AND (pocet <= 0 OR obdobi NOT IN (?, ?))"
-    ).bind(uid, rezervace, predchozi).run();
+      "DELETE FROM ai_kredity WHERE uzivatel_id = ? AND (" +
+      "(obdobi LIKE 'r|%' AND (pocet <= 0 OR obdobi NOT IN (?, ?))) " +
+      "OR (obdobi LIKE 'u|%' AND obdobi != ?))"
+    ).bind(uid, rezervace, predchozi, pouzito).run();
   }
 }
 

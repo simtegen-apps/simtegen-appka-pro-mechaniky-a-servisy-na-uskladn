@@ -233,6 +233,11 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
     požadavky limit nepřekročí; navíc nejvýš 12 návrhů za minutu na účet;
   - období kreditu se řídí předplatným, ne kalendářem: 200 návrhů na každý
     zaplacený měsíc počítaný od `plati_do`, 20 na celé zkušební období.
+    Ochrannou lhůtu (objednaná, nezaplacená obnova) vyhodnocuje produktový
+    middleware sám nad `objednavky_predplatneho` a přizná v ní nejvýš 20;
+    bez nároku vrátí rovnou 402 `predplatne` a k modulu nic nepustí
+    (šablona by stav v lhůtě přepsala na „aktivni“ s plným kreditem).
+    Použité návrhy minulých období se uklízejí;
     Řádky `ai_kredity` produktu: `u|<období>` použité, `r|<období>|<blok>`
     rozpracované (po úspěchu se přepíšou na použité, po neúspěchu vrátí);
     modul si navíc počítá svůj kalendářní měsíc jako strop navíc;
