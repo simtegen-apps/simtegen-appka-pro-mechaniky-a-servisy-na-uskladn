@@ -229,18 +229,14 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
   `functions/_middleware.js` (běží před modulem a obnovu šablony přežije):
   - `POST /api/ai/nastaveni` a `/api/ai/navrh` jen od majitele provozovny
     (`data.servis.vlastni`), jinak 403 s kódem `vypnuto`;
-  - kredit se rezervuje atomicky před voláním brány, takže souběžné
-    požadavky limit nepřekročí; navíc nejvýš 12 návrhů za minutu na účet;
-  - období kreditu se řídí předplatným, ne kalendářem: 200 návrhů na každý
-    zaplacený měsíc počítaný od `plati_do`, 20 na celé zkušební období.
-    Ochrannou lhůtu (objednaná, nezaplacená obnova) vyhodnocuje produktový
-    middleware sám nad `objednavky_predplatneho` a přizná v ní nejvýš 20;
-    bez nároku vrátí rovnou 402 `predplatne` a k modulu nic nepustí
-    (šablona by stav v lhůtě přepsala na „aktivni“ s plným kreditem).
-    Použité návrhy minulých období se uklízejí;
-    Řádky `ai_kredity` produktu: `u|<období>` použité, `r|<období>|<blok>`
-    rozpracované (po úspěchu se přepíšou na použité, po neúspěchu vrátí);
-    modul si navíc počítá svůj kalendářní měsíc jako strop navíc;
+  - ostatním nastaví `context.data.ai_smi = false`, modul jim pak odpoví
+    kódem `role` (AI.md bod 5);
+  - nejvýš 12 návrhů za minutu na účet (atomické `vLimitu`);
+  - kredit, jeho období, atomickou rezervaci i ochrannou lhůtu vede jen
+    modul (`ai.js`); produkt tabulky `ai_ucty`, `ai_kredity` ani
+    `ai_pouziti` nezapisuje (CI to hlídá). Modul počítá kalendářní měsíc;
+    výhrada majitele „období podle předplatného“ čeká na opravu modulu
+    (SPEC.md bod 15);
   - veřejný relay `/api/ai-stav` (mini PC → AI brána, jednou za hodinu)
     s atomickými limity v D1: 6/h z adresy, 12/h a 60/den za produkt,
     tělo nad 60 kB odmítnuto podle hlavičky;

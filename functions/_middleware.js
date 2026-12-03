@@ -12,11 +12,10 @@
 // locked out of a warehouse the správce has paid for.
 
 import {
-  hrubyLimit, json, nactiKontext, nactiUzivatele, ted, zeStejneStranky,
+  hrubyLimit, json, nactiKontext, nactiUzivatele, zeStejneStranky,
 } from "../spolecne.js";
 import { stavPredplatneho } from "../predplatne.js";
 import { adresaKlienta, brzdaHlaseni, vLimitu, vyvoj } from "../ochrana.js";
-import { KREDIT_MESIC, KREDIT_ZKUSEBNI } from "../ai.js";
 
 // Public endpoints that write without a login: each request is a D1 write
 // (and for the login link an e-mail from the firm's domain). Fenced HERE,
@@ -168,18 +167,14 @@ function objednavkaVeVyvoji(context) {
 //     servisu k AI neposílají. Modul počítá kredit za osobu; když AI smí
 //     jen majitel, je osoba totéž co provozovna a limit z podmínek platí
 //     za provozovnu.
-//  2. Kredit se rezervuje atomicky PŘED voláním brány: jeden příkaz
-//     INSERT … SELECT … WHERE (použito + rozpracováno) < limit, D1 zápisy
-//     neprolne. Modul kredit zapisuje až po odpovědi brány, takže souběžné
-//     požadavky dřív viděly stejný stav a každý zavolal placený model.
-//     Období kreditu se řídí PŘEDPLATNÝM (zaplacený měsíc od plati_do,
-//     celé zkušební období, v ochranné lhůtě nejvýš kredit zkušebního
-//     období), ne kalendářním datem — viz narokNaKredit. Bez nároku se
-//     návrh odmítne hned tady (402), k modulu nedojde.
-//     Použité i rozpracované návrhy vede tenhle middleware ve vlastních
-//     řádcích ai_kredity (u|…, r|…|blok), modul je nečte. Rezervace je po
-//     desetiminutových blocích, takže ztracená se sama uvolní nejpozději
-//     za dvacet minut.
+//     Pravidlo nese context.data.ai_smi (AI.md bod 5), modul ho vynucuje.
+//  2. Kredit, jeho období, rezervace i ochranná lhůta jsou věc modulu
+//     (ai.js, AI.md bod 5): produkt tabulky ai_ucty, ai_kredity ani
+//     ai_pouziti nezapisuje a vlastní počítání kreditu nevede. Modul
+//     rezervuje atomicky před voláním brány a v ochranné lhůtě dá nejvýš
+//     kredit zkušebního období. Výhrada majitele (období podle
+//     předplatného, ne kalendářního měsíce) je v SPEC.md jako připomínka
+//     k modulu — oprava patří do ai.js.
 //  3. Tempo: nejvýš AI_ZA_MINUTU návrhů za minutu na účet (převod 300
 //     řádků je osm volání po sobě).
 //  4. Hlášení návrhu (/api/ai/nahlasit) zakládá hlášení a šifrovaný issue
@@ -189,7 +184,6 @@ function objednavkaVeVyvoji(context) {
 //     společný strop jako v šabloně.
 const UKAZKOVY_UCET = "@ukazka.invalid";
 const AI_ZA_MINUTU = 12;
-const AI_REZERVACE_S = 600;
 const HLASENI_UCET_HODINA = 5;
 const HLASENI_HODINA = 30;
 const HLASENI_DEN = 200;
@@ -242,100 +236,6 @@ async function branaPomocnikaAI(context) {
   return null;
 }
 
-// Období kreditu podle PŘEDPLATNÉHO, ne podle data (výhrada majitele):
-//  - zaplaceno: měsíce zaplaceného období počítané od jeho konce
-//    (plati_do). Měsíční platba v Google Play i roční faktura tak dají
-//    200 návrhů na každý zaplacený měsíc, ať začíná kterýkoli den;
-//    kalendářní měsíc dřív dal servisu, který platí od 20., nový kredit už
-//    1. — dvakrát za jednu platbu. Každé nové zaplacené období (posunuté
-//    plati_do) začíná s novým kreditem;
-//  - zkušební období: jeden kredit na celé zkušební období (do zkusebni_do).
-//  - ochranná lhůta (recenze): šablona (functions/api/_middleware.js,
-//    ochrannaLhuta) přepíše „vyprselo“ na „aktivni“ až PO tomto
-//    middlewaru, kdo objednal obnovu před koncem období — modul pak vidí
-//    plný kredit, i když nic zaplaceno není. Proto se lhůta vyhodnotí už
-//    tady, nad stavem, který produkt spočítal sám (predplatne.js), a nad
-//    objednávkami předplatného produktu: v lhůtě nejvýš kredit zkušebního
-//    období, nikdy plný kredit bez zaplaceného plati_do.
-// null = žádný nárok: návrh se odmítne hned tady (kod predplatne, 402),
-// ne až v modulu — ten by viděl stav po úpravě šablony.
-const MESIC_S = 30 * 24 * 3600;
-const OCHRANNA_LHUTA_S = 17 * 24 * 3600; // jako OCHRANNA_LHUTA_DNI v šabloně
-
-async function narokNaKredit(env, data) {
-  const p = data.predplatne;
-  if (!p) return null;
-  const nyni = ted();
-  if (p.stav === "aktivni" && Number(p.plati_do) > nyni) {
-    const zbyvaMesicu = Math.max(1, Math.ceil((Number(p.plati_do) - nyni) / MESIC_S));
-    return { limit: KREDIT_MESIC, obdobi: `p|${p.plati_do}|${zbyvaMesicu}` };
-  }
-  if (p.stav === "zkusebni" && Number(p.zkusebni_do) > nyni) {
-    return { limit: KREDIT_ZKUSEBNI, obdobi: `z|${p.zkusebni_do}` };
-  }
-  const konecObdobi = Number(p.plati_do) || Number(p.zkusebni_do) || 0;
-  if (p.stav !== "vyprselo" || !konecObdobi) return null;
-  const radek = await env.DB.prepare(
-    "SELECT MAX(vytvoreno) AS kdy FROM objednavky_predplatneho WHERE uzivatel_id = ? " +
-    "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
-  ).bind(data.uzivatel.id, konecObdobi).first();
-  const kdy = Number(radek && radek.kdy);
-  if (!kdy || kdy + OCHRANNA_LHUTA_S <= nyni) return null;
-  return { limit: KREDIT_ZKUSEBNI, obdobi: `g|${kdy}` };
-}
-
-// Návrh s atomicky rezervovaným kreditem (bod 2 nahoře). Dva druhy řádků
-// v ai_kredity, oba jen tohoto účtu:
-//   u|<období>               — použité návrhy v období předplatného
-//   r|<období>|<blok 10 min> — rozpracované (rezervované, brána ještě běží)
-// Rezervace projde, jen když použité + rozpracované < limit; po úspěšné
-// odpovědi se rezervace přepíše na použitý návrh, po neúspěchu se vrátí.
-// Ztracená rezervace (pád procesu) se uvolní nejpozději za 20 minut.
-// Modul si vedle toho počítá svůj kalendářní měsíc (ai.js) a odmítne i on —
-// to je jeho strop navíc, ne náš počet.
-async function navrhSRezervaci(context) {
-  const { env, data } = context;
-  const narok = await narokNaKredit(env, data);
-  if (!narok) return odmitnutiAI("predplatne", 402);
-  const { limit, obdobi } = narok;
-  const pouzito = `u|${obdobi}`;
-  const blok = Math.floor(ted() / AI_REZERVACE_S);
-  const rezervace = `r|${obdobi}|${blok}`;
-  const predchozi = `r|${obdobi}|${blok - 1}`;
-  const uid = data.uzivatel.id;
-  const radek = await env.DB.prepare(
-    "INSERT INTO ai_kredity (uzivatel_id, obdobi, pocet) " +
-    "SELECT ?, ?, 1 WHERE (SELECT COALESCE(SUM(pocet), 0) FROM ai_kredity " +
-    "WHERE uzivatel_id = ? AND obdobi IN (?, ?, ?)) < ? " +
-    "ON CONFLICT(uzivatel_id, obdobi) DO UPDATE SET pocet = pocet + 1 RETURNING pocet"
-  ).bind(uid, rezervace, uid, pouzito, rezervace, predchozi, limit).first();
-  if (!radek) return odmitnutiAI("kredit", 429);
-  let odpoved = null;
-  try {
-    odpoved = await context.next();
-    return odpoved;
-  } finally {
-    // Nejdřív zapsat použitý návrh, pak uvolnit rezervaci: mezi oběma
-    // kroky se návrh krátce počítá dvakrát, nikdy ani jednou.
-    if (odpoved && odpoved.ok) {
-      await env.DB.prepare(
-        "INSERT INTO ai_kredity (uzivatel_id, obdobi, pocet) VALUES (?, ?, 1) " +
-        "ON CONFLICT(uzivatel_id, obdobi) DO UPDATE SET pocet = pocet + 1"
-      ).bind(uid, pouzito).run();
-    }
-    await env.DB.prepare(
-      "UPDATE ai_kredity SET pocet = pocet - 1 WHERE uzivatel_id = ? AND obdobi = ? AND pocet > 0"
-    ).bind(uid, rezervace).run();
-    // Úklid: prázdné a staré rezervace a použité návrhy minulých období —
-    // tabulka drží jen aktuální období účtu (recenze).
-    await env.DB.prepare(
-      "DELETE FROM ai_kredity WHERE uzivatel_id = ? AND (" +
-      "(obdobi LIKE 'r|%' AND (pocet <= 0 OR obdobi NOT IN (?, ?))) " +
-      "OR (obdobi LIKE 'u|%' AND obdobi != ?))"
-    ).bind(uid, rezervace, predchozi, pouzito).run();
-  }
-}
-
 export async function onRequest(context) {
   const jinak = nekanonickaCesta(context.request);
   if (jinak) return jinak;
@@ -344,12 +244,12 @@ export async function onRequest(context) {
   context.data.uzivatel = await nactiUzivatele(context.request, context.env);
   context.data.servis = await nactiKontext(context.env, context.data.uzivatel);
   context.data.predplatne = await stavPredplatneho(context.env, context.data.servis);
+  // Kdo smí pomocníka AI používat, je pravidlo produktu (AI.md bod 5):
+  // jen majitel provozovny. Modul pak ostatním odpoví kódem „role“ —
+  // i ve stavu pomocníka (GET) a v každé cestě modulu, nejen v bráně níž.
+  if (context.data.uzivatel) context.data.ai_smi = spravceUctu(context.data);
   const ai = await branaPomocnikaAI(context);
   if (ai) return ai;
-  if (context.data.uzivatel && context.request.method === "POST"
-      && new URL(context.request.url).pathname === "/api/ai/navrh") {
-    return navrhSRezervaci(context);
-  }
   const upraveny = (await navstevaSeZdrojem(context)) || objednavkaVeVyvoji(context);
   return upraveny ? context.next(upraveny) : context.next();
 }

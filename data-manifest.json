@@ -313,7 +313,7 @@
     },
     {
       "entita": "ai_kredity",
-      "ucel": "kolik návrhů pomocníka AI jste v období použili a kolik se jich právě zpracovává (počet za každý zaplacený měsíc předplatného, jednorázový ve zkušební době)",
+      "ucel": "kolik návrhů pomocníka AI jste použili, abychom hlídali limit z podmínek (počet za měsíc předplatného, jednorázový ve zkušební době)",
       "pole": "odkaz na účet, období, počet návrhů",
       "retence": "do smazání účtu zákazníkem",
       "play_typy": [
@@ -323,7 +323,7 @@
         "funkce"
       ],
       "en": {
-        "ucel": "how many AI helper suggestions you used in the period and how many are being processed right now (a number for each paid month of the subscription, a one-off number in the trial)",
+        "ucel": "how many AI helper suggestions you used, so we can keep to the limit in the terms (a number per month of the subscription, a one-off number in the trial)",
         "pole": "link to the account, period, number of suggestions"
       }
     },
