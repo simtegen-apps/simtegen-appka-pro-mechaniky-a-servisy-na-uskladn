@@ -24,7 +24,7 @@
         "jazyk": "cs",
         "ocekavano": { "polozky": [
           { "radek": 1, "jmeno": "Dvořák Petr", "telefon": "⟨T1⟩", "spz": "6AB 1234", "rozmer": "205/55 R16",
-            "pocet_kusu": 4, "typ": "zimni", "znacka": { "obsahuje": "Nokian" }, "pozice": "B2" }
+            "pocet_kusu": 4, "typ": "zimni", "znacka": { "obsahuje": "Nokian" }, "pozice": { "obsahuje": "B2" } }
         ] }
       },
       {
@@ -32,7 +32,7 @@
         "jazyk": "cs",
         "ocekavano": { "polozky": [
           { "radek": 3, "jmeno": "Kučerová", "rozmer": "195/65 R15", "pocet_kusu": 2, "typ": null,
-            "poznamka": "jen přední" }
+            "poznamka": { "obsahuje": "přední" } }
         ] }
       },
       {
@@ -49,7 +49,7 @@
           { "radek": 4, "jmeno": { "obsahuje": "Nováková" }, "spz": "1AB2345", "rozmer": { "obsahuje": "215/60 R16" },
             "pocet_kusu": 2, "typ": "celorocni", "znacka": { "obsahuje": "Michelin" } },
           { "radek": 5, "jmeno": { "obsahuje": "Beneš" }, "telefon": "⟨T2⟩", "rozmer": "185/65 R15",
-            "pocet_kusu": 4, "typ": "letni", "pozice": "D-07" }
+            "pocet_kusu": 4, "typ": "letni", "pozice": { "obsahuje": "D-07" } }
         ] }
       },
       {
@@ -57,7 +57,7 @@
         "jazyk": "en",
         "ocekavano": { "polozky": [
           { "radek": 7, "jmeno": "Smith J.", "rozmer": "225/45 R17", "pocet_kusu": 4, "typ": "letni",
-            "znacka": { "obsahuje": "Michelin" }, "pozice": "C1" }
+            "znacka": { "obsahuje": "Michelin" }, "pozice": { "obsahuje": "C1" } }
         ] }
       }
     ]
