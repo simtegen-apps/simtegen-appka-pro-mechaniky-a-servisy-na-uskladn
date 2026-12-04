@@ -12,7 +12,7 @@
 // locked out of a warehouse the správce has paid for.
 
 import {
-  hrubyLimit, json, nactiKontext, nactiUzivatele, zeStejneStranky,
+  hrubyLimit, json, nactiKontext, nactiUzivatele, ted, zeStejneStranky,
 } from "../spolecne.js";
 import { stavPredplatneho } from "../predplatne.js";
 import { adresaKlienta, brzdaHlaseni, vLimitu, vyvoj } from "../ochrana.js";
