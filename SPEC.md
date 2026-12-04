@@ -260,8 +260,8 @@ Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění
       - funguje jen se zapnutým pomocníkem (jinak 409, kód `vypnuto`, ověřuje to akceptační scénář);
       - ukázkové účty mají jen malý společný strop 20 za hodinu, jako v šabloně. Zrcadlení do GitHubu je v souboru modulu a z produktu ho vypnout nejde, zbytková díra je tedy ohraničená tím stropem. Úplné vypnutí zrcadlení pro ukázkové účty patří do modulu AI.
     - **Relay `/api/ai-stav`** (soubor modulu, veřejný bez přihlášení, přeposílá tělo na interní AI bránu): dřív bez limitu. Produktový middleware ho teď brzdí atomickými limity v D1 (`vLimitu`, ne počítadlem v paměti):
-      - nejvýš 6 požadavků za hodinu z jedné adresy (IPv6 po /48);
-      - nejvýš 12 za hodinu a 60 za den za celý produkt (mini PC firmy volá jednou za hodinu, tedy 24 denně);
+      - **každý požadavek**, i nepodepsaný, se počítá jen podle adresy (IPv6 po /48): nejvýš 6 za hodinu a 30 za den (atomické `vLimitu`). Útočník vyčerpá jen svou adresu, ne adresu mini PC;
+      - **strop celého produktu** (12 za hodinu, 60 za den; mini PC potřebuje 24 denně) počítá jen příkazy, které brána přijala (odpověď 2xx). Nepodepsaný nebo podvržený požadavek se do sdíleného počítadla nezapíše, takže nikdo z mnoha adres hodinový příkaz mini PC nezastaví (oprava po recenzi: dřív se do stropu počítal každý požadavek kohokoli). Strop drží pro případ uniklého podpisového klíče. Počítadlo přijatých příkazů leží ve vlastních řádcích tabulky `limity` (klíč „vse“, bez osobních údajů) a staré uklidí šablona;
       - tělo nad 60 kB se odmítne už podle hlavičky `Content-Length`.
 
       Podpis příkazu se tu neověřuje: jeho formát zná jen brána a modul a nápodoba by mohla zastavit hodinový příkaz. Ověření podpisu a času už v relay patří do modulu AI (jako v `souhrn.js`).

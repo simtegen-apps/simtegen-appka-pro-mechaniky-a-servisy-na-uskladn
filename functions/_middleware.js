@@ -70,32 +70,74 @@ function branaVerejnychZapisu(context) {
 // příkazu ověřuje až brána, takže každý nepodepsaný požadavek dřív stál
 // volání Workeru, brány a ověření podpisu — bez jakéhokoli limitu
 // (bezpečnostní recenze). Mini PC firmy volá jednou za hodinu. Limity tu
-// jsou atomické v D1 (ochrana.vLimitu), ne počítadlo v paměti izolátu,
-// které skript obejde novým spojením:
-//   - z jedné adresy (IPv6 po /48) nejvýš AI_STAV_ADRESA za hodinu,
-//   - za celý produkt nejvýš AI_STAV_HODINA za hodinu a AI_STAV_DEN za den
-//     (strop pro skript z mnoha adres; mini PC potřebuje 24 denně),
+// jsou v D1, ne počítadlo v paměti izolátu, které skript obejde novým
+// spojením:
+//   - KAŽDÝ požadavek (i nepodepsaný) se počítá jen podle adresy (IPv6
+//     po /48): nejvýš AI_STAV_ADRESA za hodinu a AI_STAV_ADRESA_DEN za den
+//     (ochrana.vLimitu, atomicky). Útočník tak vyčerpá jen svou adresu,
+//     ne adresu mini PC;
+//   - strop celého produktu (AI_STAV_HODINA za hodinu, AI_STAV_DEN za den)
+//     počítá jen příkazy, které brána PŘIJALA (odpověď 2xx). Nepodepsaný
+//     nebo podvržený požadavek brána odmítne, do sdíleného počítadla se
+//     nezapíše, a nikdo z mnoha adres tak nezastaví hodinový příkaz mini
+//     PC (recenze: dřív se do stropu počítal každý požadavek kohokoli).
+//     Strop drží jen pro případ uniklého podpisového klíče;
 //   - tělo nad 60 kB se odmítne už podle hlavičky, než se přečte.
-// Podpis tu záměrně neověřujeme: formát podepsaného příkazu zná jen brána
-// a modul, a jeho nápodoba by mohla zastavit hodinový příkaz celé firmě.
+// Podpis tu neověřujeme: formát podepsaného příkazu zná jen brána a modul
+// (relay je soubor modulu) a nápodoba by mohla zastavit hodinový příkaz celé
+// firmě. Ověření podpisu a času přímo v relay patří do modulu AI.
 const AI_STAV_ADRESA = 6;
+const AI_STAV_ADRESA_DEN = 30;
 const AI_STAV_HODINA = 12;
 const AI_STAV_DEN = 60;
 const AI_STAV_MAX_B = 60000;
 
-async function branaStavuAI(context) {
+// Počítadlo PŘIJATÝCH příkazů ve vlastních řádcích tabulky limity (klíč
+// „vse“, žádný osobní údaj). Řádky po konci okna uklidí ochrana.js sama.
+async function prijatychStavuAI(env, druh, oknoS) {
+  const okno = Math.floor(ted() / oknoS);
+  const radek = await env.DB.prepare(
+    "SELECT pocet FROM limity WHERE druh = ? AND klic = ? AND okno = ?"
+  ).bind(druh, "vse", okno).first();
+  return radek ? Number(radek.pocet) : 0;
+}
+
+async function zapisPrijatyStavAI(env, druh, oknoS) {
+  const okno = Math.floor(ted() / oknoS);
+  await env.DB.prepare(
+    "INSERT INTO limity (druh, klic, okno, pocet, vyprsi) VALUES (?, ?, ?, 1, ?) " +
+    "ON CONFLICT(druh, klic, okno) DO UPDATE SET pocet = pocet + 1"
+  ).bind(druh, "vse", okno, (okno + 1) * oknoS).run();
+}
+
+async function relayStavuAI(context) {
   const { request, env } = context;
-  if (new URL(request.url).pathname !== "/api/ai-stav") return null;
-  if (request.method !== "POST") return null; // jiné metody odmítne Pages samo (405)
   const delka = Number(request.headers.get("Content-Length") || 0);
   if (delka > AI_STAV_MAX_B) return json({}, 413);
   const moc = () => json({}, 429, { "Retry-After": "3600" });
-  if (!(await vLimitu(env, "ai_stav_ip", adresaKlienta(request, env), AI_STAV_ADRESA, 3600))) return moc();
-  if (!(await vLimitu(env, "ai_stav", "vse", AI_STAV_HODINA, 3600))
-      || !(await vLimitu(env, "ai_stav_den", "vse", AI_STAV_DEN, 86400))) {
+  const adresa = adresaKlienta(request, env);
+  if (!(await vLimitu(env, "ai_stav_ip", adresa, AI_STAV_ADRESA, 3600))
+      || !(await vLimitu(env, "ai_stav_ip_den", adresa, AI_STAV_ADRESA_DEN, 86400))) {
     return moc();
   }
-  return null;
+  try {
+    if ((await prijatychStavuAI(env, "ai_stav_prijato", 3600)) >= AI_STAV_HODINA
+        || (await prijatychStavuAI(env, "ai_stav_prijato_den", 86400)) >= AI_STAV_DEN) {
+      return moc();
+    }
+  } catch {
+    return moc(); // počítadlo nejde přečíst: zavřeno, jako ochrana.vLimitu
+  }
+  const odpoved = await context.next();
+  if (odpoved.ok) {
+    try {
+      await zapisPrijatyStavAI(env, "ai_stav_prijato", 3600);
+      await zapisPrijatyStavAI(env, "ai_stav_prijato_den", 86400);
+    } catch {
+      // Příkaz brána přijala; nezapsané počítadlo ho nesmí zpětně shodit.
+    }
+  }
+  return odpoved;
 }
 
 // A counted visit also counts its source: the template's middleware writes
@@ -239,8 +281,12 @@ async function branaPomocnikaAI(context) {
 export async function onRequest(context) {
   const jinak = nekanonickaCesta(context.request);
   if (jinak) return jinak;
-  const zastaveno = branaVerejnychZapisu(context) || (await branaStavuAI(context));
+  const zastaveno = branaVerejnychZapisu(context);
   if (zastaveno) return zastaveno;
+  // Relay modulu AI bez přihlášení: vlastní limity a počítání přijatých.
+  if (context.request.method === "POST" && new URL(context.request.url).pathname === "/api/ai-stav") {
+    return relayStavuAI(context);
+  }
   context.data.uzivatel = await nactiUzivatele(context.request, context.env);
   context.data.servis = await nactiKontext(context.env, context.data.uzivatel);
   context.data.predplatne = await stavPredplatneho(context.env, context.data.servis);

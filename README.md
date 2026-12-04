@@ -237,9 +237,11 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
     `ai_pouziti` nezapisuje (CI to hlídá). Modul počítá kalendářní měsíc;
     výhrada majitele „období podle předplatného“ čeká na opravu modulu
     (SPEC.md bod 15);
-  - veřejný relay `/api/ai-stav` (mini PC → AI brána, jednou za hodinu)
-    s atomickými limity v D1: 6/h z adresy, 12/h a 60/den za produkt,
-    tělo nad 60 kB odmítnuto podle hlavičky;
+  - veřejný relay `/api/ai-stav` (mini PC → AI brána, jednou za hodinu):
+    každý požadavek se počítá jen podle adresy (6/h, 30/den), strop
+    produktu (12/h, 60/den) počítá jen příkazy, které brána přijala (2xx),
+    takže ho nepodepsané požadavky nevyčerpají; tělo nad 60 kB odmítnuto
+    podle hlavičky;
   - `/api/ai/nahlasit` jen se zapnutým pomocníkem a s atomickými limity
     jako `/api/hlaseni` (5/h na účet, 30/h a 200/den za produkt); ukázkové
     účty mají společný strop 20/h.
