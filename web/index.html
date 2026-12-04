@@ -199,6 +199,17 @@
        se smí zalomit pod číslo. */
     #uvod-cena .cislo-radek { flex-wrap: wrap; }
 
+    /* Persony (build 23): styl.css usekne jméno v řádku seznamu na jeden
+       řádek s „…“ — „Jana Dvořáková — prodloužený název…“ pak nešlo
+       přečíst celé. Jméno se zalomí, dlouhé slovo i uprostřed. */
+    .radek .hlavni strong { white-space: normal; overflow-wrap: anywhere; }
+    /* Na telefonu drží spodní lišta s hlavní akcí a menu dole až ~10 rem.
+       Posunutí k prvku (fokus, Tab, scrollIntoView) ho tak nechá nad nimi,
+       ne schovaný pod nimi („Převést starý seznam“ zakrytý lištou). */
+    @media (max-width: 767px) {
+      html { scroll-padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
+    }
+
     /* Týdenní pás v Objednávkách (recenze buildu 23): styl.css kreslí „0“
        u dne bez objednávek barvou linky (kontrast 1,7:1). Text smí jen
        inkoust a tužka (DESIGN.md), tady tužka — pořád tišší než den
@@ -452,7 +463,8 @@
       <section id="obrazovka-sklad" class="obrazovka">
         <div class="mrizka">
         <div class="sekce s4">
-          <h2 class="sekce-titulek"><span data-t="sklad.nadpis">Sklad</span></h2>
+          <h2 class="sekce-titulek"><span data-t="sklad.nadpis">Sklad</span>
+            <a href="#import" id="sklad-import" class="jen-zapis" data-t="sklad.importovat">Převést seznam →</a></h2>
           <div class="karta vykres">
             <div class="cislo-radek">
               <span class="cislo-obri" id="sklad-cislo">—</span>
@@ -481,7 +493,6 @@
 
         <div class="lista-dole">
           <button class="tlacitko jen-zapis" id="sklad-nova-sada" type="button" data-t="sklad.nova_sada">Nová sada</button>
-          <button class="tlacitko vedlejsi jen-zapis" id="sklad-import" type="button" data-t="import.nadpis">Převést seznam</button>
           <button class="tlacitko vedlejsi" id="sklad-tisk" type="button" hidden>Tisk štítků (0)</button>
         </div>
       </section>
@@ -559,6 +570,7 @@
           </div>
           <div id="ns-novy" class="pod-sebou">
             <p class="popisek" data-t="ns.novy_zakaznik">Nebo zapište nového zákazníka:</p>
+            <span class="napoveda" data-t="ns.bez_majitele">Majitele neznáte? Pokračujte, sadu zapíšeme pod SPZ.</span>
             <div class="pole"><label for="ns-jmeno" data-t="pole.jmeno">Jméno</label>
               <input id="ns-jmeno" autocomplete="off" placeholder="Jan Novák"></div>
             <div class="pole"><label for="ns-telefon" data-t="pole.telefon">Telefon</label>
@@ -712,6 +724,7 @@
                 <button type="button" class="tlacitko vedlejsi" id="imp-vratit"
                         data-t="import.vratit">Vrátit převod</button>
               </div>
+              <span class="napoveda" data-t="import.vratit_napoveda">Vrácené sady zůstanou v návrhu a uložíte je znovu.</span>
             </div>
 
             <div id="imp-hromadne" class="pod-sebou">

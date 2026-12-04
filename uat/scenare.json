@@ -1164,6 +1164,31 @@
       ]
     },
     {
+      "nazev": "Nová sada bez známého majitele (build 23, persony): zapíše se pod SPZ a najde se ve skladu",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/sady",
+          "telo": {
+            "jmeno": "5UA 1187",
+            "spz": "5UA 1187",
+            "typ": "zimni",
+            "rozmer": "205/55 R16",
+            "pocet_kusu": 4,
+            "pozice": "UATBEZMAJ-01"
+          },
+          "ocekavam": 200,
+          "uloz": { "kod_bez": "sada.kod" }
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/sady?stav=vse&q=5UA1187",
+          "ocekavam": 200,
+          "obsahuje": ["{kod_bez}", "UATBEZMAJ-01"]
+        }
+      ]
+    },
+    {
       "nazev": "Pomocník AI (build 23, bezpečnostní recenze): hlášení návrhu jen se zapnutým pomocníkem",
       "kroky": [
         {

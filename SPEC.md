@@ -187,13 +187,19 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
 
 ## Co se při stavbě oproti specifikaci změnilo
 
-Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění, která vynutila šablona nebo modul AI.
+Prosíme majitele o potvrzení bodů 1–4 a 4a–4d. Ostatní jsou upřesnění, která vynutila šablona nebo modul AI.
+
+4c. **Nová sada jde zapsat i bez známého majitele** (persony, mimo převod; spec říkala, že `sady.js` se nemění). Úkol „Zapíšu novou sadu pro auto 5AB 1187“ dřív končil na „Vyberte zákazníka nebo zapište jméno“, protože majitele kol mechanik u pultu často nezná.
+   - **Teď:** krok „Čí jsou kola“ jde přeskočit a sada se zapíše pod SPZ (nebo vozidlo). Vede k tomu věta „Majitele neznáte? Pokračujte, sadu zapíšeme pod SPZ.“
+   - **Telefon** je při zápisu nové sady nepovinný, stejně jako u převodu (bod 1). `functions/api/sady.js` ho už nevyžaduje.
+   - **Beze změny:** v kartotéce zůstává telefon pro úpravu zákazníka povinný (`zakaznici.js`). Zákazník bez telefonu se neobjeví v obvolávání, dokud ho někdo nedoplní.
+4d. **Vstup do převodu ve Skladu je odkaz „Převést seznam →“ v nadpisu**, ne vedlejší tlačítko v dolní liště (spec). Na počítači je dolní lišta až pod celým seznamem sad a persona převod nenašla. Odkaz v nadpisu je vidět na všech zařízeních bez posouvání. Z prázdného stavu Dnes vede dál tlačítko „Převést starý seznam“.
 
 4a. **Tlačítko „Předplatit“ v převodu je bez `data-platba`** (spec ho chtěla).
    - Šablona (`otevriPlatbu` v `simtegen.js`) bere první `[data-platba]` na stránce. Kvůli skrytému tlačítku v převodu by přestala používat produktový pruh předplatného.
    - Tlačítko otevírá obrazovku Předplatné přímo (`otevriPredplatne`). V aplikaci z Google Play je na ní jen nákup přes Google Play (`[data-predplatne-play]`) a fakturační objednávku (`[data-objednavka]`) šablona skryje. Na webu vede na fakturační objednávku jako dosud.
 4b. **Snímky v obchodě (`aplikace.snimky`) se mění**, spec říkala „beze změny“. Recenze potřebuje snímky převodu s daty a kontrola fotí klepnutím z manifestu jen první čtyři snímky s `kliky`. Je jich nejvýš šest.
-   - **Nové pořadí:** Dnes · Sklad · Detail sady · Převést seznam (návrh, i na tabletu) · Štítky po převodu (výsledek) · Připravit kola. Detail sady je před výsledkem, protože snímek výsledku uloží do ukázkového účtu pět sad bez hloubek dezénu a Detail by pak otevřel jednu z nich.
+   - **Nové pořadí:** Dnes · Sklad · Detail sady · Převést seznam (návrh, i na tabletu) · Štítky po převodu (výsledek) · Připravit kola. Detail sady je před výsledkem, protože snímek výsledku uloží do ukázkového účtu devět sad bez hloubek dezénu a Detail by pak otevřel jednu z nich.
    - **Ze záznamu v obchodě vypadly Objednávky a Sezóna.** Obě obrazovky v aplikaci zůstávají a kontrola je dál fotí jako každou obrazovku. Sklad už nepotřebuje `kliky`, protože `window.ukaz` ho teď načte sám (bod 13).
    - **Snímky převodu** otevřou převod a klepnou na nové vedlejší tlačítko „Vyzkoušet na ukázce“. To vloží vymyšlený seznam (tabulka s hlavičkou, řádek volným textem a řádek bez rozměru) a rozdělí ho. Snímek výsledku navíc klepne na Uložit.
    - **Štítek pomocníka AI** na snímku není: ukázkový účet má pomocníka vypnutého (zapíná ho správce) a ukázkový režim modulu vrací jen zástupná data.
@@ -243,8 +249,8 @@ Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění
       - Žádná obrazovka nesmí mít hlášku startu.
       - Dnes, Sklad, Zákazníci, Objednávky, Připravit kola a Detail sady musí ukázat data z `play/ukazka.json` a menu má zvýrazněnou otevřenou obrazovku.
       - **Převod, krok 1:** snímek obrazovky převodu na všech šířkách.
-      - **Převod, krok 2** (snímek z manifestu „Převést seznam“, telefon a tablet: text vlevo `.s4`, návrh vpravo `.s8`): šest sad ze zdrojových řádků, jedna „Chybí rozměr“.
-      - **Výsledek** (snímek „Štítky po převodu“): „Uloženo 5 sad“, „Vytisknout štítky (5)“ a „Vrátit převod“.
+      - **Převod, krok 2** (snímek z manifestu „Převést seznam“, telefon a tablet: text vlevo `.s4`, návrh vpravo `.s8`): deset sad ze zdrojových řádků, jedna „Chybí rozměr“.
+      - **Výsledek** (snímek „Štítky po převodu“): „Uloženo 9 sad“, „Vytisknout štítky (9)“ a „Vrátit převod“.
       - **Zbývá ručně:** tabulka návrhu na notebooku (≥ 1200 px) a panel Upravit sadu. Kontrola je klepnutím z manifestu fotí jen na telefonu a tabletu. Ručně: na notebooku Převést seznam → Vyzkoušet na ukázce a klepnout na řádek.
       - Kdyby hláška startu zůstala, konzole z běhu říká přesné místo (`Pneusklad: start — …`).
 14. **Soubory modulu a šablony, ne práce stavitele:** položky `ai_ucty`, `ai_kredity`, `ai_pouziti` a služby Amazon Web Services a Mistral AI v `data-manifest.json`, `db/migrace/0990_ai.sql`, `ai.js`, `AI.md`, `web/ai.js`, `functions/api/ai/*`, `functions/api/ai-stav.js` a text o pomocníkovi AI v generátoru zásad přinesla obnova modulu AI. V PR je prosím uveďte jako obnovu modulu. Stavitel v manifestu změnil jen `aplikace.dlouhy_popis` a znění účelu `ai_kredity` (obojí cs i en, viz bod 15).
@@ -269,6 +275,12 @@ Prosíme majitele o potvrzení bodů 1–4 a 4a–4b. Ostatní jsou upřesnění
     - **Limit zkušebního období při převodu** (`import-sad.js`) se vynucuje uvnitř zápisu. Ve zkušebním období se sada zapisuje podmíněným `INSERT … SELECT … WHERE (počet uskladněných) < limit`. Když souběžný převod limit mezitím zaplnil, řádek dostane stav `limit` a zákazník založený kvůli němu se zase smaže.
     - **Doporučení pro modul a šablonu (mimo tuto stavbu):** období kreditu podle předplatného (viz výš) a limity hlášení patří přímo do `ai.js` a šablonového middlewaru, aby je měly všechny produkty. Limity hlášení a tempa do té doby drží produktový middleware, kredit jen modul.
 16. **Kontrast „0“ v týdenním pásu Objednávek** (starší vada, recenze): `styl.css` (šablona, neupravuje se) kreslí počet u dne bez objednávek barvou linky (1,7:1). `<style>` v `index.html` ho přebarví proměnnou `--barva-tuzka`. Text smí jen inkoust a tužka (DESIGN.md) a tužka splňuje kontrast 4,5:1 hlídaný v CI. Přímo zapsaná barva v HTML není.
-17. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
+17. **Persony (zákaznické úkoly):**
+    - **Ukázka převodu** má deset vymyšlených řádků. Poslední má rozměr zapsaný bez „R“ („195/65 15“), takže je „k doplnění“ a správný rozměr se opíše ze zdrojového řádku v panelu Upravit sadu. Jde tak dokončit celý úkol: rozdělit, doplnit rozměr a uložit všechny najednou.
+    - **Po tisku štítků** se ukáže věta „Otevřeli jsme tisk štítků (N). Vyberte tiskárnu štítků.“ Dřív po tisku nic nepotvrdilo, že se stal.
+    - **U „Vrátit převod“** stojí věta, že vrácené sady zůstanou v návrhu a uloží se znovu.
+    - **Dlouhá jména v řádcích seznamů** (Dnes, Sklad, Objednávky, Zákazníci) se zalomí místo useknutí s „…“ (pravidlo ze `styl.css` přepsané v `<style>` produktu).
+    - **Na telefonu** má stránka `scroll-padding-bottom`. Prvek, ke kterému se posune (fokus, Tab), tak nezůstane schovaný pod spodní lištou a menu. Dřív to bylo „Převést starý seznam“ v prázdném stavu Dnes.
+18. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
     - `python vykresli_napovedu.py`, `python vykresli_zasady.py`, `python vykresli_seo.py`, `python vykresli_aplikaci.py` (změnil se `aplikace.dlouhy_popis` a `napoveda.json`);
     - pak `python kontrola_manifestu.py` (včetně `web/ai-funkce.json` a `node --check web/import.js`), `python kontrola_jazyku.py`, `python uat_kontrola.py`, `python bezpecnostni_kontrola.py` a `python vizualni_kontrola.py --prihlasit`.

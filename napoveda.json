@@ -7,7 +7,7 @@
     },
     {
       "nadpis": "Jak uskladnit sadu a vytisknout štítek",
-      "text": "- Na obrazovce Dnes nebo Sklad klepněte na Nová sada.\n- Projděte čtyři kroky: zákazník, vozidlo a pneu, hloubka dezénu, místo a cena.\n- Po uložení dostane sada kód a tlačítkem dole vytisknete štítek.\n- Formát štítku (role 100 × 50 mm nebo archy A4) a údaje na něm nastavíte v Nastavení."
+      "text": "- Na obrazovce Dnes nebo Sklad klepněte na Nová sada.\n- Projděte čtyři kroky: zákazník, vozidlo a pneu, hloubka dezénu, místo a cena.\n- Majitele neznáte? Krok se zákazníkem přeskočte, sada se zapíše pod SPZ. Jméno a telefon doplníte později v Zákaznících.\n- Po uložení dostane sada kód a tlačítkem dole vytisknete štítek.\n- Formát štítku (role 100 × 50 mm nebo archy A4) a údaje na něm nastavíte v Nastavení."
     },
     {
       "nadpis": "Jak najít sadu",
@@ -15,7 +15,7 @@
     },
     {
       "nadpis": "Převod starého seznamu",
-      "text": "- Ve Skladu klepněte na Převést seznam.\n- Vložte buňky zkopírované z tabulky, nebo načtěte soubor CSV. Stačí i jedna sada na řádek. Jak to vypadá, ukáže tlačítko Vyzkoušet na ukázce.\n- Klepněte na Rozdělit do polí. Uvidíte návrh: zákazník, rozměr, kusy, sezóna, značka, místo.\n- Nejasné řádky může rozdělit pomocník AI, když ho správce účtu zapne v Nastavení na obrazovce Účet a data. Používá ho jen on. Telefony a e-maily mu neposíláme.\n- Klepnutím na řádek ho opravíte. Řádky bez jména, rozměru nebo sezóny a sady, které už máte, zůstanou nezaškrtnuté.\n- Chybí-li sezóna u více řádků, vyberte ji nahoře v Kde chybí sezóna.\n- Po uložení vytisknete štítky najednou. Převod do 24 hodin vrátíte tlačítkem Vrátit převod."
+      "text": "- Ve Skladu klepněte nahoře na Převést seznam →.\n- Vložte buňky zkopírované z tabulky, nebo načtěte soubor CSV. Stačí i jedna sada na řádek. Jak to vypadá, ukáže tlačítko Vyzkoušet na ukázce.\n- Klepněte na Rozdělit do polí. Uvidíte návrh: zákazník, rozměr, kusy, sezóna, značka, místo.\n- Nejasné řádky může rozdělit pomocník AI, když ho správce účtu zapne v Nastavení na obrazovce Účet a data. Používá ho jen on. Telefony a e-maily mu neposíláme.\n- Klepnutím na řádek ho opravíte. Řádky bez jména, rozměru nebo sezóny a sady, které už máte, zůstanou nezaškrtnuté.\n- Chybí-li sezóna u více řádků, vyberte ji nahoře v Kde chybí sezóna.\n- Po uložení vytisknete štítky najednou. Převod do 24 hodin vrátíte tlačítkem Vrátit převod."
     },
     {
       "nadpis": "Objednávky a příprava kol na zítřek",
@@ -60,7 +60,7 @@
       },
       {
         "nadpis": "How to store a set and print a label",
-        "text": "- On Today or Storage, tap New set.\n- Go through four steps: customer, vehicle and tyres, tread depth, rack position and price.\n- Once saved, the set gets a code and the button at the bottom prints the label.\n- Choose the label format (100 × 50 mm roll or A4 sheets) and what is on it in Settings."
+        "text": "- On Today or Storage, tap New set.\n- Go through four steps: customer, vehicle and tyres, tread depth, rack position and price.\n- Owner unknown? Skip the customer step and the set is filed under its plate. Add the name and phone later in Customers.\n- Once saved, the set gets a code and the button at the bottom prints the label.\n- Choose the label format (100 × 50 mm roll or A4 sheets) and what is on it in Settings."
       },
       {
         "nadpis": "How to find a set",
@@ -68,7 +68,7 @@
       },
       {
         "nadpis": "Importing an old list",
-        "text": "- In Storage, tap Import a list.\n- Paste cells copied from your spreadsheet or open a CSV file. One set per line works too. Try a sample list shows how it looks.\n- Tap Split into fields. You see a suggestion: customer, size, pieces, season, brand, rack spot.\n- The AI assistant can split unclear rows once the account owner turns it on in Settings, under Account and data. Only the owner uses it. We do not send it phone numbers or e-mails.\n- Tap a row to correct it. Rows without a name, size or season, and sets you already have, stay unticked.\n- If several rows lack a season, pick it at the top under Where the season is missing.\n- After saving, print all the labels at once. Within 24 hours, Undo the import takes it all back."
+        "text": "- In Storage, tap Import a list → at the top.\n- Paste cells copied from your spreadsheet or open a CSV file. One set per line works too. Try a sample list shows how it looks.\n- Tap Split into fields. You see a suggestion: customer, size, pieces, season, brand, rack spot.\n- The AI assistant can split unclear rows once the account owner turns it on in Settings, under Account and data. Only the owner uses it. We do not send it phone numbers or e-mails.\n- Tap a row to correct it. Rows without a name, size or season, and sets you already have, stay unticked.\n- If several rows lack a season, pick it at the top under Where the season is missing.\n- After saving, print all the labels at once. Within 24 hours, Undo the import takes it all back."
       },
       {
         "nadpis": "Bookings and getting wheels ready for tomorrow",

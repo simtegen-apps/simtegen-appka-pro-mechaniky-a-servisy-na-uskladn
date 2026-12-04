@@ -1134,14 +1134,12 @@
     $("ns-krok-dal").addEventListener("click", async () => {
       zprava("ns-zprava", "");
       if (stav.krok === 1) {
-        if (!stav.novaSada.zakaznik) {
-          if (!$("ns-jmeno").value.trim()) {
-            return zprava("ns-zprava", SimteGen.t("chyba.vyber_zakaznika"), true);
-          }
-          if (!$("ns-telefon").value.trim()) {
-            return zprava("ns-zprava", SimteGen.t("chyba.telefon_prezuti"), true);
-          }
-        }
+        // Build 23 (persony): majitele kol mechanik u pultu často nezná —
+        // „Zapíšu sadu pro auto 5AB 1187“ dřív skončilo na „Vyberte
+        // zákazníka nebo zapište jméno“. Bez jména se pokračuje a sada se
+        // zapíše pod SPZ (krok 2 ji vyžaduje); jméno a telefon se doplní
+        // v kartotéce, až se majitel ozve. Telefon je nepovinný jako při
+        // převodu seznamu.
         return ukazKrok(2);
       }
       if (stav.krok === 2) {
@@ -1184,7 +1182,8 @@
       if (n.zakaznik) {
         telo.zakaznik_id = n.zakaznik.id;
       } else {
-        telo.jmeno = $("ns-jmeno").value.trim();
+        // Majitel neznámý: zákazník se jmenuje podle SPZ (nebo vozidla).
+        telo.jmeno = $("ns-jmeno").value.trim() || telo.spz.toUpperCase() || telo.vozidlo;
         telo.telefon = $("ns-telefon").value.trim();
         telo.email = $("ns-email").value.trim();
       }

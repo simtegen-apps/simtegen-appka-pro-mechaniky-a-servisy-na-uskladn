@@ -104,10 +104,13 @@
   const DALSI_ZNACKY = ["GT Radial", "Nankang", "Petlas", "Debica", "BFGoodrich", "Kenda", "Linglong",
     "Sailun", "Triangle", "Westlake", "Viking", "Esa-Tecar", "Rotalla", "Imperial"];
 
-  // „Vyzkoušet na ukázce“: vymyšlený seznam, jak ho servis zkopíruje
-  // z Excelu (tabulátory a hlavička), s jedním řádkem dopsaným volným textem
-  // a jedním bez rozměru, aby bylo vidět i „k doplnění“. Žádné skutečné
-  // osoby; jména se nepřekládají, hlavička a sezóny ano.
+  // „Vyzkoušet na ukázce“: vymyšlený seznam deseti sad, jak ho servis
+  // zkopíruje z Excelu (tabulátory a hlavička), s jedním řádkem dopsaným
+  // volným textem. Poslední řádek má rozměr zapsaný bez „R“ („195/65 15“):
+  // aplikace ho sama nepřečte, řádek je „k doplnění“ a správný rozměr
+  // zákazník opíše ze zdrojového řádku v panelu Upravit sadu (persony:
+  // „rozměr jsem neměl, takže jsem ho nedoplnil“). Žádné skutečné osoby;
+  // jména se nepřekládají, hlavička, sezóny a slova ano.
   const UKAZKA = {
     cs: [
       "Zákazník\tTelefon\tSPZ\tRozměr\tKs\tSezóna\tZnačka\tMísto",
@@ -115,8 +118,12 @@
       "Radim Holub\t731 225 904\t2BE 7781\t225/45r17\t4\tzimní\tMichelin Alpin 6\tC1-02",
       "Hana Pokorná\t\t6T4 3302\t195/65 R15\t4\tletní\tBarum Bravuris 5\tC1-03",
       "Ondra Sýkora\t605 778 120\t\t215/60 R16 C\t4\tzimní\tContinental VanContact\tC2-01",
-      "Petr Malý, 185/65 R15 letní 4 ks Kleber, regál C2-02",
-      "Jitka Bendová\t604 991 220\t\t\t4\tzimní\t\tC2-03",
+      "Karel Vondra\t608 114 532\t1AK 4410\t205/60 R16\t4\tzimní\tGoodyear UltraGrip 9\tC2-02",
+      "Lucie Hrubá\t\t3SE 0921\t185/60 R15\t4\tletní\tHankook Kinergy\tC2-03",
+      "Milan Kopal\t774 302 615\t5A2 7713\t225/50 R17\t4\tcelorok\tVredestein Quatrac\tC3-01",
+      "Eva Dlouhá\t721 640 088\t2BC 5519\t175/65 R14\t4\tzimní\tSava Eskimo\tC3-02",
+      "Petr Malý, 185/65 R15 letní 4 ks Kleber, regál C3-03",
+      "Jitka Bendová, 604 991 220, zimní 4 ks, regál C3-04, rozměr ze starého štítku: 195/65 15",
     ],
     en: [
       "Customer\tPhone\tPlate\tSize\tPcs\tSeason\tBrand\tSpot",
@@ -124,8 +131,12 @@
       "Radim Holub\t731 225 904\t2BE 7781\t225/45r17\t4\twinter\tMichelin Alpin 6\tC1-02",
       "Hana Pokorná\t\t6T4 3302\t195/65 R15\t4\tsummer\tBarum Bravuris 5\tC1-03",
       "Ondra Sýkora\t605 778 120\t\t215/60 R16 C\t4\twinter\tContinental VanContact\tC2-01",
-      "Petr Malý, 185/65 R15 summer 4 pcs Kleber, rack C2-02",
-      "Jitka Bendová\t604 991 220\t\t\t4\twinter\t\tC2-03",
+      "Karel Vondra\t608 114 532\t1AK 4410\t205/60 R16\t4\twinter\tGoodyear UltraGrip 9\tC2-02",
+      "Lucie Hrubá\t\t3SE 0921\t185/60 R15\t4\tsummer\tHankook Kinergy\tC2-03",
+      "Milan Kopal\t774 302 615\t5A2 7713\t225/50 R17\t4\tall season\tVredestein Quatrac\tC3-01",
+      "Eva Dlouhá\t721 640 088\t2BC 5519\t175/65 R14\t4\twinter\tSava Eskimo\tC3-02",
+      "Petr Malý, 185/65 R15 summer 4 pcs Kleber, rack C3-03",
+      "Jitka Bendová, 604 991 220, winter 4 pcs, rack C3-04, size from the old label: 195/65 15",
     ],
   };
 
@@ -888,8 +899,12 @@
     zobrazKrok();
   }
 
+  // Tisk otevírá dialog prohlížeče; věta potvrdí, že se něco stalo
+  // (persony: „neobjevilo se žádné potvrzení“).
   function tisknoutUlozene() {
-    if (imp.ulozene.length) tiskni(imp.ulozene.map((u) => u.sada));
+    if (!imp.ulozene.length) return;
+    tiskni(imp.ulozene.map((u) => u.sada));
+    zprava("imp-vysledek-zprava", SimteGen.t("import.tisk_otevren", { n: imp.ulozene.length }));
   }
 
   // ------------------------------------------------------ panel úprav
@@ -1021,7 +1036,9 @@
     zprava("ucet-ai-zprava", SimteGen.t("obecne.ulozeno"));
   });
 
-  $("sklad-import").addEventListener("click", otevriImport);
+  // Ze Skladu je to odkaz v nadpisu (vidět i na počítači bez posouvání),
+  // z prázdného stavu Dnes tlačítko.
+  $("sklad-import").addEventListener("click", (e) => { e.preventDefault(); otevriImport(); });
   $("dnes-import").addEventListener("click", otevriImport);
   $("imp-text").addEventListener("input", () => {
     zprava("imp-text-zprava", "");

@@ -211,7 +211,8 @@ mechanik / jen čtení = admin / mechanic / read only.
 
 ## Převod seznamu (build 23)
 
-Obrazovka **Převést seznam** (ze Skladu a z prázdného stavu Dnes) převede
+Obrazovka **Převést seznam** (odkaz „Převést seznam →“ v nadpisu Skladu
+a tlačítko v prázdném stavu Dnes) převede
 starou tabulku nebo sešit do skladu. Skript je `web/import.js` (`defer`),
 server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
 
@@ -274,6 +275,12 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
   - `vratit` smaže jen vlastní sady uskladněné před méně než 24 h a bez
     objednávky a jen nové zákazníky, na kterých nic nevisí.
 - Telefon je při převodu nepovinný. Původní kód štítku jde do poznámky.
+- **Nová sada bez známého majitele** (build 23): krok „Čí jsou kola“ jde
+  přeskočit, zákazník se jmenuje podle SPZ (nebo vozidla) a telefon je
+  nepovinný i v `/api/sady`. V kartotéce zůstává telefon při úpravě
+  povinný.
+- „Vyzkoušet na ukázce“ vkládá deset vymyšlených řádků; poslední má rozměr
+  bez „R“ („195/65 15“), aby šlo vyzkoušet doplnění v panelu Upravit sadu.
   Datum příjmu je den převodu, cena je výchozí cena z Nastavení.
 - Hlášky serveru mají `kod` bez tečky (`import_chybi_jmeno` …), protože
   `SimteGen.chyba` jiný kód nepřeloží.
