@@ -199,6 +199,45 @@
        se smí zalomit pod číslo. */
     #uvod-cena .cislo-radek { flex-wrap: wrap; }
 
+    /* Persony (build 23): styl.css usekne jméno v řádku seznamu na jeden
+       řádek s „…“ — „Jana Dvořáková — prodloužený název…“ pak nešlo
+       přečíst celé. Jméno se zalomí, dlouhé slovo i uprostřed. */
+    .radek .hlavni strong { white-space: normal; overflow-wrap: anywhere; }
+    /* Na telefonu drží spodní lišta s hlavní akcí a menu dole až ~10 rem.
+       Posunutí k prvku (fokus, Tab, scrollIntoView) ho tak nechá nad nimi,
+       ne schovaný pod nimi („Převést starý seznam“ zakrytý lištou). */
+    @media (max-width: 767px) {
+      html { scroll-padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
+    }
+
+    /* Týdenní pás v Objednávkách (recenze buildu 23): styl.css kreslí „0“
+       u dne bez objednávek barvou linky (kontrast 1,7:1). Text smí jen
+       inkoust a tužka (DESIGN.md), tady tužka — pořád tišší než den
+       s objednávkami. */
+    #obj-tyden > .nula strong, #obj-tyden > .volno strong { color: var(--barva-tuzka); }
+
+    /* Převést seznam (build 23): krok řídí data-krok na sekci. Krok 1 =
+       jen vložený text přes celou šířku; krok 2 = text vlevo (na telefonu
+       schovaný, tam je jen návrh) a návrh vpravo; krok 3 = výsledek. */
+    #obrazovka-import[data-krok="1"] #imp-pravy,
+    #obrazovka-import[data-krok="3"] #imp-levy,
+    #obrazovka-import[data-krok="3"] #imp-hromadne { display: none; }
+    #obrazovka-import[data-krok="1"] #imp-souhrn-levy { display: none; }
+    @media (max-width: 767px) {
+      #obrazovka-import[data-krok="2"] #imp-levy { display: none; }
+    }
+    #imp-text { min-height: 12rem; }
+    #imp-text[readonly] { min-height: 8rem; }
+    /* Řádek návrhu: zaškrtnutí, údaje se zdrojovým řádkem pod nimi, místo. */
+    .imp-telo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--mezera-1); }
+    .imp-radek .hlavni { width: 100%; }
+    .imp-radek .hlavni span span { display: inline; }
+    .imp-zdroj { overflow-wrap: anywhere; }
+    #imp-tabulka td { overflow-wrap: anywhere; }
+    #imp-tabulka .hlavni { min-height: var(--dotyk); }
+    #imp-limit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mezera-3); }
+    #imp-limit[hidden] { display: none; }
+
     /* Schránka: odpověď a datum se zalamují i uprostřed dlouhého slova
        (adresa, kód), aby nic nevyčnívalo ze stránky. */
     #schranka-seznam .hlavni span { overflow-wrap: anywhere; }
@@ -228,6 +267,7 @@
 <body>
   <script src="simtegen.js"></script>
   <script src="texty.js"></script>
+  <script src="ai.js"></script>
   <div class="appka">
     <nav class="navigace" aria-label="Hlavní menu" data-t-aria-label="nav.menu">
       <a class="znacka" href="/" aria-label="SimteGen">
@@ -356,6 +396,10 @@
           <p data-t="dnes.prazdno">Zapište první uskladněnou sadu.</p>
           <button type="button" class="tlacitko vedlejsi jen-vlastnik jen-zapis"
                   id="dnes-ukazka" data-t="ukazka.naplnit">Naplnit ukázkovými daty</button>
+          <!-- Build 23: kdo přechází ze sešitu nebo Excelu, má převod na
+               jedno klepnutí (obrazovka Převést seznam, web/import.js). -->
+          <button type="button" class="tlacitko vedlejsi jen-zapis" id="dnes-import"
+                  data-t="dnes.importovat">Převést starý seznam</button>
           <div id="dnes-prazdno-zprava" class="zprava" aria-live="polite"></div>
         </div>
 
@@ -419,7 +463,8 @@
       <section id="obrazovka-sklad" class="obrazovka">
         <div class="mrizka">
         <div class="sekce s4">
-          <h2 class="sekce-titulek"><span data-t="sklad.nadpis">Sklad</span></h2>
+          <h2 class="sekce-titulek"><span data-t="sklad.nadpis">Sklad</span>
+            <a href="#import" id="sklad-import" class="jen-zapis" data-t="sklad.importovat">Převést seznam →</a></h2>
           <div class="karta vykres">
             <div class="cislo-radek">
               <span class="cislo-obri" id="sklad-cislo">—</span>
@@ -525,6 +570,7 @@
           </div>
           <div id="ns-novy" class="pod-sebou">
             <p class="popisek" data-t="ns.novy_zakaznik">Nebo zapište nového zákazníka:</p>
+            <span class="napoveda" data-t="ns.bez_majitele">Majitele neznáte? Pokračujte, sadu zapíšeme pod SPZ.</span>
             <div class="pole"><label for="ns-jmeno" data-t="pole.jmeno">Jméno</label>
               <input id="ns-jmeno" autocomplete="off" placeholder="Jan Novák"></div>
             <div class="pole"><label for="ns-telefon" data-t="pole.telefon">Telefon</label>
@@ -619,6 +665,117 @@
         <div class="lista-dole" id="ns-akce">
           <button class="tlacitko" id="ns-krok-dal" type="button" data-t="obecne.pokracovat">Pokračovat</button>
           <button class="tlacitko vedlejsi" id="ns-krok-zpet" type="button" hidden data-t="zpet">Zpět</button>
+        </div>
+      </section>
+
+      <!-- ------------------------- Převést seznam ------------------------- -->
+      <!-- Build 23. Dva kroky na jedné obrazovce (jako Nová sada): 1 = vložit
+           text, 2 = návrh ke kontrole, 3 = uloženo. Krok nese data-krok na
+           sekci (rozložení v <style>), obsluha je ve web/import.js. Jedno
+           černé tlačítko dole mění text podle kroku. -->
+      <section id="obrazovka-import" class="obrazovka" data-krok="1">
+        <div class="kroky" id="imp-ukazatel" aria-hidden="true">
+          <span class="hotovo"></span><span></span>
+        </div>
+
+        <div class="mrizka">
+          <div class="sekce" id="imp-levy">
+            <h2 class="sekce-titulek"><span data-t="import.vlozit">Vložit seznam</span></h2>
+            <div class="pole">
+              <label for="imp-text" data-t="import.radky">Řádky ze seznamu</label>
+              <textarea id="imp-text" rows="10" spellcheck="false" autocomplete="off"
+                        placeholder="Dvořák, 205/55 R16, zimní, 4 ks, Nokian, B2"
+                        data-t-placeholder="import.vzor"></textarea>
+              <span class="napoveda" id="imp-napoveda" data-t="import.napoveda">Zkopírujte buňky z tabulky nebo napište jednu sadu na řádek.</span>
+            </div>
+            <div id="imp-text-zprava" class="zprava" aria-live="polite"></div>
+            <!-- Vymyšlený seznam (bez skutečných osob): zákazník uvidí, jaký
+                 formát aplikace přečte, a kontrola se snímky z něj fotí návrh
+                 a výsledek převodu (aplikace.snimky v manifestu). -->
+            <button type="button" class="tlacitko vedlejsi" id="imp-ukazka"
+                    data-t="import.ukazka">Vyzkoušet na ukázce</button>
+            <input type="file" id="imp-soubor" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden
+                   aria-label="Soubor CSV" data-t-aria-label="import.soubor_popisek">
+            <label class="volba jen-vlastnik" id="imp-ai-volba" hidden>
+              <input type="checkbox" id="imp-ai" checked>
+              <span data-t="import.ai_volba">Nejasné řádky rozdělit pomocníkem AI</span>
+            </label>
+            <a href="#ucet" id="imp-ai-zapnout" class="jen-vlastnik" hidden data-t="import.ai_zapnout">Zapnout pomocníka AI v Účtu a datech</a>
+            <div id="imp-souhrn-levy" class="zprava" aria-live="polite"></div>
+          </div>
+
+          <div class="sekce s8" id="imp-pravy">
+            <h2 class="sekce-titulek"><span id="imp-pravy-titulek" data-t="import.navrh">Návrh ke kontrole</span></h2>
+            <div id="imp-souhrn" class="zprava" aria-live="polite"></div>
+            <div id="imp-ai-chyba" class="hlaska varovani" role="status" hidden></div>
+            <div id="imp-limit" class="hlaska varovani" hidden>
+              <span id="imp-limit-text"></span>
+              <button type="button" class="tlacitko vedlejsi" id="imp-predplatit"
+                      data-t="import.predplatit">Předplatit</button>
+            </div>
+
+            <div class="karta vykres" id="imp-vysledek" hidden>
+              <h3 id="imp-vysledek-titulek"></h3>
+              <div id="imp-vysledek-zprava" class="zprava" aria-live="polite"></div>
+              <div class="radka">
+                <button type="button" class="tlacitko vedlejsi" id="imp-tisk-cast" hidden></button>
+                <button type="button" class="tlacitko vedlejsi" id="imp-otevrit-sklad"
+                        data-t="import.otevrit_sklad">Otevřít sklad</button>
+                <button type="button" class="tlacitko vedlejsi" id="imp-vratit"
+                        data-t="import.vratit">Vrátit převod</button>
+              </div>
+              <span class="napoveda" data-t="import.vratit_napoveda">Vrácené sady zůstanou v návrhu a uložíte je znovu.</span>
+            </div>
+
+            <div id="imp-hromadne" class="pod-sebou">
+              <div class="pole">
+                <span class="stitek" id="imp-sezona-popis" data-t="import.kde_chybi">Kde chybí sezóna</span>
+                <div class="chipy" id="imp-sezona" role="group" aria-labelledby="imp-sezona-popis">
+                  <button data-typ="zimni" aria-pressed="false" type="button" data-t="typ.zimni">Zimní</button>
+                  <button data-typ="letni" aria-pressed="false" type="button" data-t="typ.letni">Letní</button>
+                  <button data-typ="celorocni" aria-pressed="false" type="button" data-t="typ.celorocni">Celoroční</button>
+                </div>
+              </div>
+              <label class="volba">
+                <input type="checkbox" id="imp-zaplaceno" checked>
+                <span data-t="import.zaplaceno">Uskladnění je zaplacené</span>
+              </label>
+            </div>
+
+            <div id="imp-seznam" class="seznam" aria-live="polite"></div>
+            <div class="tabulka-obal" id="imp-tabulka-obal" hidden>
+              <table class="tabulka" id="imp-tabulka">
+                <thead>
+                  <tr>
+                    <th scope="col" data-t="import.sl_ulozit">Uložit</th>
+                    <th scope="col" data-t="pole.zakaznik">Zákazník</th>
+                    <th scope="col" data-t="pole.telefon">Telefon</th>
+                    <th scope="col" data-t="import.sl_spz">SPZ</th>
+                    <th scope="col" data-t="ns.rozmer">Rozměr</th>
+                    <th scope="col" data-t="import.sl_ks">Ks</th>
+                    <th scope="col" data-t="import.sl_sezona">Sezóna</th>
+                    <th scope="col" data-t="import.sl_znacka">Značka</th>
+                    <th scope="col" data-t="import.sl_misto">Místo</th>
+                    <th scope="col" data-t="import.sl_zdroj">Zdroj</th>
+                  </tr>
+                </thead>
+                <tbody id="imp-tabulka-telo"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="imp-stav" class="zprava" aria-live="polite"></div>
+
+        <div class="lista-dole">
+          <button class="tlacitko" id="imp-dal" type="button" disabled
+                  data-t="import.rozdelit">Rozdělit do polí</button>
+          <button class="tlacitko vedlejsi" id="imp-soubor-tlacitko" type="button"
+                  data-t="import.soubor">Načíst soubor CSV</button>
+          <button class="tlacitko vedlejsi" id="imp-upravit" type="button" hidden
+                  data-t="import.upravit_text">Upravit text</button>
+          <button class="tlacitko vedlejsi" id="imp-zrusit" type="button" hidden
+                  data-t="import.zrusit">Zrušit</button>
         </div>
       </section>
 
@@ -896,6 +1053,21 @@
           <div id="ucet-zprava" class="zprava" aria-live="polite"></div>
         </div>
 
+        <!-- Pomocník AI (modul AI, AI.md bod 7): zapíná ho správce účtu
+             (majitel provozovny), jak říká zpracovatelská smlouva; server to
+             vynucuje v functions/_middleware.js. Dokud ho nezapne, nic se
+             neposílá. Vidět jen tam, kde ho modul nabízí
+             (SimteGen.ai.stav().dostupne) — web/import.js. -->
+        <div class="sekce jen-vlastnik jen-zapis" id="ucet-ai" hidden>
+          <h2 class="sekce-titulek"><span data-t="ai.nadpis">Pomocník AI</span></h2>
+          <label class="volba">
+            <input type="checkbox" id="ucet-ai-zapnuto">
+            <span data-t="ai.zapnout">Zapnout pomocníka AI</span>
+          </label>
+          <p class="napoveda" data-t="ai.veta">Rozdělí nejasné řádky starého seznamu. Text zpracuje AI u našeho zpracovatele v EU, telefony skryjeme.</p>
+          <div id="ucet-ai-zprava" class="zprava" aria-live="polite"></div>
+        </div>
+
         <!-- Schránka: zpráva pro nás a vlastní hlášení se stavem a odpovědí
              (/api/hlaseni, ze šablony). Záměrně bez .jen-zapis — napsat nám
              a přečíst odpověď jde i po vypršení předplatného. -->
@@ -1088,6 +1260,51 @@
   <datalist id="seznam-rozmery"></datalist>
 
   <div id="tisk" class="role" aria-hidden="true"></div>
+
+  <!-- Převést seznam: úprava jedné sady z návrhu (SimteGen.panel, web/import.js).
+       Hodnoty plní skript jen přes value — nic z návrhu se nevkládá jako HTML. -->
+  <div class="panel" id="imp-panel" hidden role="dialog" aria-modal="true"
+       aria-labelledby="imp-panel-titulek">
+    <h2 id="imp-panel-titulek" data-t="import.upravit_sadu">Upravit sadu</h2>
+    <div class="pod-sebou">
+      <div class="pole"><label for="imp-p-jmeno" data-t="pole.jmeno">Jméno</label>
+        <input id="imp-p-jmeno" autocomplete="off"></div>
+      <div class="pole"><label for="imp-p-telefon" data-t="import.telefon">Telefon (nepovinné)</label>
+        <input id="imp-p-telefon" type="tel" inputmode="tel" autocomplete="off"></div>
+      <div class="dvojice">
+        <div class="pole"><label for="imp-p-spz" data-t="ns.spz">Registrační značka</label>
+          <input id="imp-p-spz" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        <div class="pole"><label for="imp-p-pocet" data-t="ns.kusu">Kusů</label>
+          <input id="imp-p-pocet" type="number" inputmode="numeric" min="1" max="8"></div>
+      </div>
+      <div class="pole"><label for="imp-p-rozmer" data-t="ns.rozmer">Rozměr</label>
+        <input id="imp-p-rozmer" autocomplete="off" list="seznam-rozmery" autocapitalize="characters"
+               spellcheck="false" placeholder="205/55 R16"></div>
+      <div class="pole">
+        <span class="stitek" id="imp-p-typ-popis" data-t="ns.typ">Typ pneu</span>
+        <div class="chipy" id="imp-p-typ" role="group" aria-labelledby="imp-p-typ-popis">
+          <button data-typ="zimni" aria-pressed="false" type="button" data-t="typ.zimni">Zimní</button>
+          <button data-typ="letni" aria-pressed="false" type="button" data-t="typ.letni">Letní</button>
+          <button data-typ="celorocni" aria-pressed="false" type="button" data-t="typ.celorocni">Celoroční</button>
+        </div>
+      </div>
+      <div class="pole"><label for="imp-p-znacka" data-t="ns.dezen">Značka a dezén</label>
+        <input id="imp-p-znacka" autocomplete="off" list="seznam-znacky"></div>
+      <div class="pole"><label for="imp-p-pozice" data-t="pole.misto">Místo ve skladu</label>
+        <input id="imp-p-pozice" autocomplete="off" list="seznam-pozice" autocapitalize="characters"
+               spellcheck="false"></div>
+      <div class="pole"><label for="imp-p-poznamka" data-t="pole.poznamka">Poznámka</label>
+        <textarea id="imp-p-poznamka" rows="2"></textarea></div>
+      <label class="volba">
+        <input type="checkbox" id="imp-p-zaplaceno">
+        <span data-t="import.zaplaceno">Uskladnění je zaplacené</span>
+      </label>
+    </div>
+    <div class="radka">
+      <button class="tlacitko" id="imp-p-hotovo" type="button" data-t="import.hotovo">Hotovo</button>
+      <button class="tlacitko vedlejsi" id="imp-p-zrusit" type="button" data-t="import.zrusit">Zrušit</button>
+    </div>
+  </div>
   <div class="panel-pozadi" id="navod-pozadi" hidden></div>
   <div class="panel" id="navod" hidden role="dialog" aria-modal="true"
        aria-labelledby="navod-titulek">
@@ -1122,12 +1339,19 @@
   </script>
   <script src="pneusklad.js"></script>
   <script src="prihlaseni.js"></script>
+  <!-- Převést seznam (build 23): až po načtení stránky, první obrazovka
+       ho nepotřebuje (DESIGN.md, Rychlost). -->
+  <script src="import.js" defer></script>
   <script>
     "use strict";
     // Chybový stav Načítání: aplikace se nespustila. Nahoře nad obrazovkou,
     // aby byl vidět, ať je otevřená kterákoli; s podrobnostmi, podle kterých
     // jde příčinu najít (soubor, stav odpovědi, chyba).
+    // Build 23 (recenze): zákazník čte jen větu, co dělat. Technické
+    // podrobnosti (soubor, řádek, text chyby) jdou do konzole a počítadla
+    // chyb, ne na obrazovku.
     function ukazChybuStartu(podrobnosti) {
+      console.error(`Pneusklad: start — ${podrobnosti}`);
       const obsah = document.querySelector("main.obsah");
       if (!obsah || document.getElementById("chyba-startu")) return;
       const hlaska = document.createElement("p");
@@ -1135,7 +1359,7 @@
       hlaska.className = "hlaska chyba";
       hlaska.setAttribute("role", "alert");
       hlaska.textContent = window.SimteGen && SimteGen.t
-        ? SimteGen.t("start.chyba", { podrobnosti }) : podrobnosti;
+        ? SimteGen.t("start.chyba") : "Aplikaci se nepodařilo spustit. Zkuste to prosím znovu.";
       obsah.insertBefore(hlaska, obsah.firstChild);
     }
     // Start aplikace. Build 18: zbytek skriptu je ve web/pneusklad.js a kroky

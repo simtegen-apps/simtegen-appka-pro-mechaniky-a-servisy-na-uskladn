@@ -209,6 +209,82 @@ mechanik / jen čtení = admin / mechanic / read only.
   takže chyba v nich nezastaví první obrazovku a počítadlo ji ukáže
   se souborem a řádkem.
 
+## Převod seznamu (build 23)
+
+Obrazovka **Převést seznam** (odkaz „Převést seznam →“ v nadpisu Skladu
+a tlačítko v prázdném stavu Dnes) převede
+starou tabulku nebo sešit do skladu. Skript je `web/import.js` (`defer`),
+server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
+
+- **Rozdělení bez AI** (`rozdelBezAI`, vždy, v prohlížeči): oddělovač
+  (tabulátor z Excelu, `;`, `,`, dvě mezery, jinak volný text), hlavička
+  tabulky podle názvů sloupců, vzory rozměru, telefonu, SPZ, kusů, sezóny,
+  značky a místa. CSV z českého Excelu ve windows-1250 se přečte taky.
+- **Pomocník AI** jen na řádky bez jména nebo rozměru, nejvýš 300 řádků
+  po 40 na jedno volání, funkce `import_sad` ve `web/ai-funkce.json`.
+  Telefony a e-maily jdou do AI jako značky `⟨T1⟩` / `⟨E1⟩`. Výstup se
+  znovu ověří (rozměr, sezóna, kusy, délky) a ukáže se se štítkem modulu.
+  Zapíná a používá ho jen správce účtu — majitel provozovny — v Nastavení →
+  Účet a data (jak říká zpracovatelská smlouva); pozvaní kolegové převádějí
+  bez AI. Soubory modulu se needitují, pojistky drží produktový
+  `functions/_middleware.js` (běží před modulem a obnovu šablony přežije):
+  - `POST /api/ai/nastaveni` a `/api/ai/navrh` jen od majitele provozovny
+    (`data.servis.vlastni`), jinak 403 s kódem `vypnuto`;
+  - ostatním nastaví `context.data.ai_smi = false`, modul jim pak odpoví
+    kódem `role` (AI.md bod 5);
+  - nejvýš 12 návrhů za minutu na účet (atomické `vLimitu`);
+  - kredit, jeho období, atomickou rezervaci i ochrannou lhůtu vede jen
+    modul (`ai.js`); produkt tabulky `ai_ucty`, `ai_kredity` ani
+    `ai_pouziti` nezapisuje (CI to hlídá). Modul počítá kalendářní měsíc;
+    výhrada majitele „období podle předplatného“ čeká na opravu modulu
+    (SPEC.md bod 15);
+  - veřejný relay `/api/ai-stav` (mini PC → AI brána, jednou za hodinu):
+    každý požadavek se počítá jen podle adresy (6/h, 30/den), strop
+    produktu (12/h, 60/den) počítá jen příkazy, které brána přijala (2xx),
+    takže ho nepodepsané požadavky nevyčerpají; tělo nad 60 kB odmítnuto
+    podle hlavičky;
+  - `/api/ai/nahlasit` jen se zapnutým pomocníkem a s atomickými limity
+    jako `/api/hlaseni` (5/h na účet, 30/h a 200/den za produkt); ukázkové
+    účty mají společný strop 20/h.
+- **Limit zkušebního období při převodu** se vynucuje v samotném zápisu
+  (podmíněný `INSERT … SELECT … WHERE počet < limit`), ne čtením předem.
+- **Sezóna se nehádá:** řádek bez sezóny má „Chybí sezóna“ a zaškrtnout
+  jde až po volbě chipu „Kde chybí sezóna“ nebo sezóny u řádku. Totéž
+  řádky bez jména nebo rozměru; „Už v evidenci“ jde vědomě zaškrtnout.
+- **`ukaz` je `const`, ne `function`.** Funkce deklarovaná na nejvyšší
+  úrovni klasického skriptu je vlastnost `window`, takže `window.ukaz =
+  otevriZvenku` dřív přepsalo i vnitřní `ukaz` a `otevriZvenku` volalo
+  samo sebe (start padal na „Maximum call stack size exceeded“, obrazovky
+  otevřené zvenku zůstaly bez dat). Vnitřní přepínání je `prepniObrazovku`;
+  nové jméno, které má být i na `window`, nikdy nedeklarujte jako
+  `function` se stejným jménem.
+- **„Vyzkoušet na ukázce“** v kroku 1 vloží vymyšlený seznam a rozdělí ho;
+  z něj fotí snímky převodu (`aplikace.snimky`). Klepnutí na Uložit během
+  kontroly evidence se zařadí a uloží hned po ní.
+- **Bez zacyklení:** `window.ukaz` běží jen jednou naráz a `nactiHlavni`
+  volá obsluhy z `import.js` až v další úloze (`setTimeout`). Start volá
+  obnovu obrazovky i přepnutí na Dnes přes `zkus()`, takže chyba v nich
+  Dnes nezastaví. Hláška startu ukazuje jen větu, podrobnosti jsou
+  v konzoli (`Pneusklad: start — …`).
+- **API** `POST /api/import-sad`:
+  - `zkontrolovat` vrací jen čísla, ne údaje z kartotéky: shodu se
+    zákazníkem (číslice telefonu, jinak jediná shoda jména) a „už
+    v evidenci“ (stejný zákazník, stejný rozměr, uskladněno);
+  - `ulozit` bere nejvýš 50 řádků, výsledek je po řádcích a hlídá limit
+    zkušebního období;
+  - `vratit` smaže jen vlastní sady uskladněné před méně než 24 h a bez
+    objednávky a jen nové zákazníky, na kterých nic nevisí.
+- Telefon je při převodu nepovinný. Původní kód štítku jde do poznámky.
+- **Nová sada bez známého majitele** (build 23): krok „Čí jsou kola“ jde
+  přeskočit, zákazník se jmenuje podle SPZ (nebo vozidla) a telefon je
+  nepovinný i v `/api/sady`. V kartotéce zůstává telefon při úpravě
+  povinný.
+- „Vyzkoušet na ukázce“ vkládá deset vymyšlených řádků; poslední má rozměr
+  bez „R“ („195/65 15“), aby šlo vyzkoušet doplnění v panelu Upravit sadu.
+  Datum příjmu je den převodu, cena je výchozí cena z Nastavení.
+- Hlášky serveru mají `kod` bez tečky (`import_chybi_jmeno` …), protože
+  `SimteGen.chyba` jiný kód nepřeloží.
+
 ## Google Play
 
 Pneusklad je od buildu 10 i aplikace v Google Play (Trusted Web Activity,

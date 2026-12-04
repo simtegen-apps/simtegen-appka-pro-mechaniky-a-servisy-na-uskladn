@@ -294,6 +294,55 @@
         "komunikace"
       ],
       "play_volitelne": true
+    },
+    {
+      "entita": "ai_ucty",
+      "ucel": "zda máte zapnutého pomocníka AI (zapínáte ho sami v nastavení; dokud ho nezapnete, nic se mu neposílá)",
+      "pole": "odkaz na účet, zapnuto/vypnuto, kdy jste to změnili",
+      "retence": "do smazání účtu zákazníkem",
+      "play_typy": [
+        "id_uzivatele"
+      ],
+      "play_ucely": [
+        "funkce"
+      ],
+      "en": {
+        "ucel": "whether you have the AI helper switched on (you switch it on yourself in settings; until you do, nothing is sent to it)",
+        "pole": "link to the account, on/off, when you changed it"
+      }
+    },
+    {
+      "entita": "ai_kredity",
+      "ucel": "kolik návrhů pomocníka AI jste použili, abychom hlídali limit z podmínek (počet za měsíc předplatného, jednorázový ve zkušební době)",
+      "pole": "odkaz na účet, období, počet návrhů",
+      "retence": "do smazání účtu zákazníkem",
+      "play_typy": [
+        "id_uzivatele"
+      ],
+      "play_ucely": [
+        "funkce"
+      ],
+      "en": {
+        "ucel": "how many AI helper suggestions you used, so we can keep to the limit in the terms (a number per month of the subscription, a one-off number in the trial)",
+        "pole": "link to the account, period, number of suggestions"
+      }
+    },
+    {
+      "entita": "ai_pouziti",
+      "ucel": "zda se vám funkce pomocníka AI ukázala, zda jste ji použili a zda jste návrh přijali, upravili nebo odmítli — jen počty, bez textu; abychom poznali, jestli funkce pomáhá",
+      "pole": "odkaz na účet, název funkce, druh (ukázaná, použitá, přijatá, upravená, odmítnutá), počet, kdy naposledy",
+      "retence": "do smazání účtu zákazníkem",
+      "play_typy": [
+        "id_uzivatele"
+      ],
+      "play_ucely": [
+        "funkce",
+        "analytika"
+      ],
+      "en": {
+        "ucel": "whether an AI helper feature was shown to you, whether you used it and whether you accepted, edited or turned down its suggestion — counts only, no text; so we can tell whether the feature helps",
+        "pole": "link to the account, feature name, kind (shown, used, accepted, edited, turned down), count, last time"
+      }
     }
   ],
   "agregaty": [
@@ -323,6 +372,12 @@
       "nazev": "Google Play",
       "ucel": "prodej předplatného v aplikaci z Google Play a ověření nákupu (platbu zpracovává Google)",
       "domena": "androidpublisher.googleapis.com"
+    },
+    {
+      "nazev": "Amazon Web Services",
+      "ucel": "pomocník AI, jen když ho zapnete: jazykový model (Claude od Anthropicu) v datových centrech AWS v EU zpracuje text, který k návrhu sami vložíte, a vrátí návrh; obsah se neuchovává, nepoužívá k trénování a autor modelu k němu nemá přístup (podrobně v oddílu Pomocník AI)",
+      "domena": "",
+      "dpa": "https://d1.awsstatic.com/legal/aws-dpa/aws-dpa.pdf"
     }
   ],
   "uloziste_v_prohlizeci": [],
@@ -348,7 +403,7 @@
     ],
     "kategorie": "BUSINESS",
     "hlavni_veta": "Kde leží čí kola a co zítra sundat",
-    "dlouhy_popis": "Pneusklad je evidence uskladněných pneumatik pro malé a mobilní pneuservisy. Ke každé sadě zapíšete zákazníka, registrační značku, rozměr, dezén, hloubku dezénu všech čtyř kol a místo v regálu. Aplikace sadě přidělí kód a vytiskne štítek na vaší tiskárně štítků (role 100 × 50 mm) nebo na archy A4.\n\nObjednávkový kalendář plní mechanik: zapíše, kdo kdy přijede a co se bude dělat. Den předem aplikace ukáže seznam kol, která je potřeba připravit, i s místem ve skladu. Seznam si můžete poslat e-mailem nebo uložit jako připomínku do kalendáře v telefonu.\n\nPřed sezónou uvidíte, koho obvolat na přezutí, které sady mají méně než 4 mm dezénu a kdo nemá zaplacené uskladnění.\n\nDo servisu se mohou přihlásit i kolegové s oprávněním správce, mechanik nebo jen čtení. Přihlašujete se odkazem z e-mailu, bez hesla. Aplikaci můžete používat česky i anglicky; jazyk si každý pracovník zvolí sám. Data jsou uložena v Evropské unii a kdykoli si je v aplikaci stáhnete nebo smažete.\n\nPrvních 30 dní je zdarma. Potom předplatné Standard za celou provozovnu: 129 Kč měsíčně přes Google Play. Obnovuje se automaticky a zrušit ho můžete kdykoli v Google Play. Bez registrace si můžete vyzkoušet ukázku s vymyšlenými daty.",
+    "dlouhy_popis": "Pneusklad je evidence uskladněných pneumatik pro malé a mobilní pneuservisy. Ke každé sadě zapíšete zákazníka, registrační značku, rozměr, dezén, hloubku dezénu všech čtyř kol a místo v regálu. Aplikace sadě přidělí kód a vytiskne štítek na vaší tiskárně štítků (role 100 × 50 mm) nebo na archy A4. Starý seznam sad převedete z tabulky najednou: aplikace ho rozdělí do polí, nejasné řádky na přání pomocník AI, a vy návrh před uložením zkontrolujete.\n\nObjednávkový kalendář plní mechanik: zapíše, kdo kdy přijede a co se bude dělat. Den předem aplikace ukáže seznam kol, která je potřeba připravit, i s místem ve skladu. Seznam si můžete poslat e-mailem nebo uložit jako připomínku do kalendáře v telefonu.\n\nPřed sezónou uvidíte, koho obvolat na přezutí, které sady mají méně než 4 mm dezénu a kdo nemá zaplacené uskladnění.\n\nDo servisu se mohou přihlásit i kolegové s oprávněním správce, mechanik nebo jen čtení. Přihlašujete se odkazem z e-mailu, bez hesla. Aplikaci můžete používat česky i anglicky; jazyk si každý pracovník zvolí sám. Data jsou uložena v Evropské unii a kdykoli si je v aplikaci stáhnete nebo smažete.\n\nPrvních 30 dní je zdarma. Potom předplatné Standard za celou provozovnu: 129 Kč měsíčně přes Google Play. Obnovuje se automaticky a zrušit ho můžete kdykoli v Google Play. Bez registrace si můžete vyzkoušet ukázku s vymyšlenými daty.",
     "snimky": [
       {
         "obrazovka": "obrazovka-dnes",
@@ -358,10 +413,7 @@
       {
         "obrazovka": "obrazovka-sklad",
         "stitek": "Sklad",
-        "titulek": "Každá sada má kód a místo v regálu",
-        "kliky": [
-          "[data-obrazovka=obrazovka-sklad]"
-        ]
+        "titulek": "Každá sada má kód a místo v regálu"
       },
       {
         "obrazovka": "obrazovka-sada",
@@ -373,13 +425,22 @@
         ]
       },
       {
-        "obrazovka": "obrazovka-objednavky",
-        "stitek": "Objednávky",
-        "titulek": "Celý týden dílny na jednom místě",
+        "obrazovka": "obrazovka-import",
+        "stitek": "Převést seznam",
+        "titulek": "Starý sešit převedete najednou",
         "kliky": [
-          "[data-obrazovka=obrazovka-objednavky]"
+          "#imp-ukazka"
         ],
         "tablet": true
+      },
+      {
+        "obrazovka": "obrazovka-import",
+        "stitek": "Štítky po převodu",
+        "titulek": "Po převodu tisknete štítky najednou",
+        "kliky": [
+          "#imp-ukazka",
+          "#imp-dal"
+        ]
       },
       {
         "obrazovka": "obrazovka-priprava",
@@ -388,22 +449,13 @@
         "kliky": [
           "#dlazdice-priprava"
         ]
-      },
-      {
-        "obrazovka": "obrazovka-prehled",
-        "stitek": "Sezóna",
-        "titulek": "Koho obvolat před sezónou",
-        "kliky": [
-          "#dnes-na-prehled"
-        ],
-        "tablet": true
       }
     ],
     "en": {
       "nazev": "Pneusklad: tyre storage",
       "popis": "Stored tyre records, labels and bookings for small tyre shops.",
       "hlavni_veta": "Whose wheels are where and what to fetch tomorrow",
-      "dlouhy_popis": "Pneusklad keeps records of stored tyres for small and mobile tyre shops. For each set you record the customer, licence plate, size, tread, the tread depth of all four wheels and the position on the rack. The app gives the set a code and prints a label on your label printer (100 × 50 mm roll) or on A4 sheets.\n\nThe mechanic fills in the booking calendar: who comes when and what will be done. A day ahead the app shows the list of wheels to prepare, with their rack positions. You can send the list to your e-mail or save it as a calendar reminder on your phone.\n\nBefore the season you see whom to call for a tyre change, which sets have less than 4 mm of tread and who has not paid for storage.\n\nColleagues can sign in to the workshop as admin, mechanic or read only. You sign in with a link from your e-mail, without a password. The app speaks English and Czech and picks the language of your phone; you can change it in the app. The data is stored in the European Union and you can download or delete it in the app at any time.\n\nThe first 30 days are free. After that the Standard subscription covers the whole workshop and is paid monthly through Google Play, which shows the price before you buy. It renews automatically and you can cancel it any time in Google Play. You can try a demo with made-up data without signing up.",
+      "dlouhy_popis": "Pneusklad keeps records of stored tyres for small and mobile tyre shops. For each set you record the customer, licence plate, size, tread, the tread depth of all four wheels and the position on the rack. The app gives the set a code and prints a label on your label printer (100 × 50 mm roll) or on A4 sheets. You can bring over your old list of sets from a spreadsheet in one go: the app splits it into fields, the AI assistant handles unclear rows if you want, and you check the result before saving.\n\nThe mechanic fills in the booking calendar: who comes when and what will be done. A day ahead the app shows the list of wheels to prepare, with their rack positions. You can send the list to your e-mail or save it as a calendar reminder on your phone.\n\nBefore the season you see whom to call for a tyre change, which sets have less than 4 mm of tread and who has not paid for storage.\n\nColleagues can sign in to the workshop as admin, mechanic or read only. You sign in with a link from your e-mail, without a password. The app speaks English and Czech and picks the language of your phone; you can change it in the app. The data is stored in the European Union and you can download or delete it in the app at any time.\n\nThe first 30 days are free. After that the Standard subscription covers the whole workshop and is paid monthly through Google Play, which shows the price before you buy. It renews automatically and you can cancel it any time in Google Play. You can try a demo with made-up data without signing up.",
       "snimky": [
         {
           "stitek": "Today",
@@ -418,16 +470,16 @@
           "titulek": "Tread depth of all four wheels"
         },
         {
-          "stitek": "Bookings",
-          "titulek": "The whole workshop week in one place"
+          "stitek": "Import a list",
+          "titulek": "Bring your old list over in one go"
+        },
+        {
+          "stitek": "Labels after import",
+          "titulek": "Print all the labels in one go"
         },
         {
           "stitek": "Prepare wheels",
           "titulek": "Tomorrow's wheels with rack positions"
-        },
-        {
-          "stitek": "Season",
-          "titulek": "Whom to call before the season"
         }
       ]
     }

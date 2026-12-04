@@ -110,7 +110,9 @@ export async function onRequestPost(context) {
     const jmeno = ocisti(telo.jmeno, 80);
     const telefon = ocisti(telo.telefon, 30);
     if (!jmeno) return json({ chyba: "Zadejte prosím jméno zákazníka." }, 422);
-    if (!telefon) return json({ chyba: "Zadejte prosím telefon zákazníka." }, 422);
+    // Build 23: telefon nepovinný (majitel kol bývá u příjmu neznámý — sada
+    // se zapíše pod SPZ, viz průvodce Nová sada; stejně jako převod
+    // seznamu). Doplní se v kartotéce, kde je pro obvolání povinný.
     const novy = await env.DB.prepare(
       "INSERT INTO zakaznici (uzivatel_id, jmeno, telefon, email) " +
       "VALUES (?, ?, ?, ?) RETURNING id"

@@ -979,6 +979,232 @@
           "neobsahuje": ["uat-a@example.cz", "UAT-motorista-B18"]
         }
       ]
+    },
+    {
+      "nazev": "Převod seznamu (build 23): uložení, shoda s evidencí, oddělení účtů a vrácení převodu",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/import-sad",
+          "telo": {
+            "akce": "ulozit",
+            "zaplaceno": true,
+            "radky": [
+              { "radek": 1, "jmeno": "UAT-import-Bravo", "telefon": "602 111 222", "spz": "2UA 1111",
+                "rozmer": "205/55r16", "pocet_kusu": 4, "typ": "zimni", "znacka": "UATZNACKA-Nokian",
+                "pozice": "UATIMP-01" },
+              { "radek": 2, "jmeno": "UAT-import-Bravo", "telefon": "+420602111222",
+                "rozmer": "195/65 R15", "pocet_kusu": 2, "typ": "letni", "znacka": "UATZNACKA-Barum",
+                "pozice": "UATIMP-02" },
+              { "radek": 3, "jmeno": "UAT-import-Charlie", "rozmer": "225/45 R17", "pocet_kusu": 4,
+                "typ": "celorocni", "znacka": "UATZNACKA-Michelin", "pozice": "UATIMP-03" }
+            ]
+          },
+          "ocekavam": 200,
+          "obsahuje": ["\"stav\":\"ulozeno\"", "205/55 R16"],
+          "neobsahuje": ["\"stav\":\"chyba\"", "\"stav\":\"limit\""],
+          "uloz": {
+            "s1": "radky.0.sada.id", "s2": "radky.1.sada.id", "s3": "radky.2.sada.id",
+            "kod1": "radky.0.kod", "kod3": "radky.2.kod",
+            "z1": "radky.0.zakaznik_id", "z3": "radky.2.zakaznik_id"
+          }
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/sady?stav=vse&q=UATIMP",
+          "ocekavam": 200,
+          "obsahuje": ["{kod1}", "{kod3}", "205/55 R16", "195/65 R15", "\"pocet_kusu\":2",
+                       "celorocni", "UATZNACKA-Nokian", "UATZNACKA-Michelin"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/zakaznici?q=UAT-import-Bravo",
+          "ocekavam": 200,
+          "obsahuje": ["\"sad_celkem\":2", "\"celkem\":1"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/zakaznici?q=UAT-import",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-import-Bravo", "UAT-import-Charlie", "\"celkem\":2"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/import-sad",
+          "telo": {
+            "akce": "zkontrolovat",
+            "radky": [
+              { "radek": 1, "jmeno": "UAT-import-Bravo", "telefon": "602111222", "rozmer": "205/55 R16" }
+            ]
+          },
+          "ocekavam": 200,
+          "obsahuje": ["\"duplicita\":true", "\"zakaznik_id\":{z1}"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/zakaznici?q=UAT-import-Bravo",
+          "ocekavam": 200,
+          "obsahuje": ["\"sad_celkem\":2"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/import-sad",
+          "telo": { "akce": "vratit", "sady": ["{s1}", "{s2}", "{s3}"], "zakaznici": ["{z1}", "{z3}"] },
+          "ocekavam": 200,
+          "obsahuje": ["\"sady\":0", "\"zakaznici\":0"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/import-sad",
+          "telo": {
+            "akce": "zkontrolovat",
+            "radky": [
+              { "radek": 1, "jmeno": "UAT-import-Bravo", "telefon": "602111222", "rozmer": "205/55 R16" },
+              { "radek": 2, "jmeno": "UAT-import-Charlie", "rozmer": "225/45 R17" }
+            ]
+          },
+          "ocekavam": 200,
+          "obsahuje": ["\"zakaznik_id\":null"],
+          "neobsahuje": ["\"duplicita\":true", "\"zakaznik_id\":{z1}", "\"zakaznik_id\":{z3}"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/sady?stav=vse&q=UATIMP",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-import-Bravo", "UAT-import-Charlie", "UATZNACKA-Nokian"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/sady?stav=vse&q=UATIMP",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-import-Bravo", "UAT-import-Charlie", "{kod1}", "{kod3}"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/import-sad",
+          "telo": { "akce": "vratit", "sady": ["{s1}", "{s2}", "{s3}"], "zakaznici": ["{z1}", "{z3}"] },
+          "ocekavam": 200,
+          "obsahuje": ["\"sady\":3", "\"zakaznici\":2"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/sady?stav=vse&q=UATIMP",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-import-Bravo", "UAT-import-Charlie", "UATZNACKA-Nokian"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/zakaznici?q=UAT-import",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-import-Bravo", "UAT-import-Charlie"]
+        }
+      ]
+    },
+    {
+      "nazev": "Převod seznamu (build 23): řádek bez jména a bez rozměru neshodí platný řádek",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/import-sad",
+          "telo": {
+            "akce": "ulozit",
+            "radky": [
+              { "radek": 1, "jmeno": "", "rozmer": "205/55 R16", "typ": "zimni" },
+              { "radek": 2, "jmeno": "UAT-chyba-Delta", "rozmer": "", "typ": "zimni" },
+              { "radek": 3, "jmeno": "UAT-chyba-Echo", "telefon": "603333444", "rozmer": "175/65 R14",
+                "typ": "letni", "pozice": "UATCHYBA-01" }
+            ]
+          },
+          "ocekavam": 200,
+          "obsahuje": ["\"stav\":\"chyba\"", "import_chybi_jmeno", "import_chybi_rozmer", "\"stav\":\"ulozeno\""],
+          "uloz": { "kod_echo": "radky.2.kod" }
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/sady?stav=vse&q=UATCHYBA",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-chyba-Echo", "{kod_echo}", "175/65 R14"],
+          "neobsahuje": ["UAT-chyba-Delta"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/zakaznici?q=UAT-chyba-Delta",
+          "ocekavam": 200,
+          "obsahuje": ["\"celkem\":0"]
+        }
+      ]
+    },
+    {
+      "nazev": "Převod seznamu (build 23): skript obrazovky a funkce pomocníka AI jsou veřejné soubory",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /import.js",
+          "ocekavam": 200,
+          "obsahuje": ["rozdelBezAI", "SimteGen.ai", "/api/import-sad"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /ai-funkce.json",
+          "ocekavam": 200,
+          "obsahuje": ["import_sad", "\"hodnoceni\"", "\"jazyk\": \"en\""]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "POST /api/import-sad",
+          "telo": { "akce": "ulozit", "radky": [{ "radek": 1, "jmeno": "UAT-nikdo", "rozmer": "205/55 R16" }] },
+          "ocekavam": 401
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["src=\"import.js\"", "src=\"ai.js\"", "/api/navsteva", "obrazovka-import"]
+        }
+      ]
+    },
+    {
+      "nazev": "Nová sada bez známého majitele (build 23, persony): zapíše se pod SPZ a najde se ve skladu",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/sady",
+          "telo": {
+            "jmeno": "5UA 1187",
+            "spz": "5UA 1187",
+            "typ": "zimni",
+            "rozmer": "205/55 R16",
+            "pocet_kusu": 4,
+            "pozice": "UATBEZMAJ-01"
+          },
+          "ocekavam": 200,
+          "uloz": { "kod_bez": "sada.kod" }
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/sady?stav=vse&q=5UA1187",
+          "ocekavam": 200,
+          "obsahuje": ["{kod_bez}", "UATBEZMAJ-01"]
+        }
+      ]
+    },
+    {
+      "nazev": "Pomocník AI (build 23, bezpečnostní recenze): hlášení návrhu jen se zapnutým pomocníkem",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/ai/nahlasit",
+          "telo": { "pouziti": "import_sad", "navrh": { "polozky": [] }, "poznamka": "UAT-nahlaseni-AI" },
+          "ocekavam": 409,
+          "obsahuje": ["vypnuto"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/hlaseni",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-nahlaseni-AI"]
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,65 @@
+{
+  "import_sad": {
+    "nazev": "Převést seznam",
+    "nazev_en": "Import a list",
+    "ucel": "Rozděl očíslované řádky starého seznamu uskladněných pneu do polí sady; radek = číslo před dvojtečkou. Rozměr piš jako 205/55 R16, typ podle sezóny. Nic nevymýšlej, chybějící pole vynech. Značky ⟨T1⟩ jsou skryté telefony, opiš je beze změny. Hlavička tabulky říká, co je ve sloupcích.",
+    "schema": {
+      "pole": {
+        "radek": { "typ": "cele", "min": 1, "max": 500, "povinne": true },
+        "jmeno": { "typ": "text", "max": 80 },
+        "telefon": { "typ": "text", "max": 30 },
+        "spz": { "typ": "text", "max": 15 },
+        "rozmer": { "typ": "text", "max": 30 },
+        "pocet_kusu": { "typ": "cele", "min": 1, "max": 8 },
+        "typ": { "typ": "vyber", "hodnoty": ["zimni", "letni", "celorocni"] },
+        "znacka": { "typ": "text", "max": 60 },
+        "pozice": { "typ": "text", "max": 40 },
+        "poznamka": { "typ": "text", "max": 300 }
+      },
+      "seznam": 40
+    },
+    "hodnoceni": [
+      {
+        "text": "1: Dvořák Petr, 6AB 1234, 205/55 R16 zimní Nokian WR 4ks regál B2 ⟨T1⟩",
+        "jazyk": "cs",
+        "ocekavano": { "polozky": [
+          { "radek": 1, "jmeno": "Dvořák Petr", "telefon": "⟨T1⟩", "spz": "6AB 1234", "rozmer": "205/55 R16",
+            "pocet_kusu": 4, "typ": "zimni", "znacka": { "obsahuje": "Nokian" }, "pozice": "B2" }
+        ] }
+      },
+      {
+        "text": "Hlavička: Zákazník\tRozměr\tKs\tPozn.\n3: Kučerová\t195/65r15\t2\tjen přední",
+        "jazyk": "cs",
+        "ocekavano": { "polozky": [
+          { "radek": 3, "jmeno": "Kučerová", "rozmer": "195/65 R15", "pocet_kusu": 2, "typ": null,
+            "poznamka": "jen přední" }
+        ] }
+      },
+      {
+        "text": "12: Horák – zimní kola, ještě nedodal",
+        "jazyk": "cs",
+        "ocekavano": { "polozky": [
+          { "radek": 12, "jmeno": "Horák", "rozmer": "", "typ": "zimni", "poznamka": { "obsahuje": "nedodal" } }
+        ] }
+      },
+      {
+        "text": "4: Nováková Jana 1AB2345 celoročky 215/60 R16 C (2 ks) Michelin CrossClimate\n5: p. Beneš — letní 185/65 R15, 4×, místo D-07, ⟨T2⟩",
+        "jazyk": "cs",
+        "ocekavano": { "polozky": [
+          { "radek": 4, "jmeno": { "obsahuje": "Nováková" }, "spz": "1AB2345", "rozmer": { "obsahuje": "215/60 R16" },
+            "pocet_kusu": 2, "typ": "celorocni", "znacka": { "obsahuje": "Michelin" } },
+          { "radek": 5, "jmeno": { "obsahuje": "Beneš" }, "telefon": "⟨T2⟩", "rozmer": "185/65 R15",
+            "pocet_kusu": 4, "typ": "letni", "pozice": "D-07" }
+        ] }
+      },
+      {
+        "text": "7: Smith J. – 225/45R17 summer x4 Michelin Primacy, rack C1",
+        "jazyk": "en",
+        "ocekavano": { "polozky": [
+          { "radek": 7, "jmeno": "Smith J.", "rozmer": "225/45 R17", "pocet_kusu": 4, "typ": "letni",
+            "znacka": { "obsahuje": "Michelin" }, "pozice": "C1" }
+        ] }
+      }
+    ]
+  }
+}

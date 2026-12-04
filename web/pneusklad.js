@@ -17,6 +17,18 @@
 "use strict";
     const $ = (id) => document.getElementById(id);
 
+    // Build 23, příčina „Maximum call stack size exceeded“ a obrazovek, které
+    // se zvenku neotevřely ani nenačetly (recenze buildu 18 i 23): dřív tu
+    // byla deklarace `function ukaz`. Funkce deklarovaná na nejvyšší úrovni
+    // klasického skriptu JE vlastnost window.ukaz — řádek
+    // `window.ukaz = otevriZvenku` níž proto přepsal i samotné ukaz a
+    // otevriZvenku pak volalo samo sebe do nekonečna (start spadl, kontrola
+    // se snímky otevírala obrazovky bez dat a menu zůstalo na Dnes).
+    // Teď je vnitřní přepínání prepniObrazovku a `ukaz` je const: globální
+    // lexikální jméno, které sdílí prihlaseni.js i start v index.html, ale
+    // které window.ukaz (vstup pro šablonu a kontrolu) nepřepíše.
+    const ukaz = prepniObrazovku;
+
     // Navigace hned na začátku (recenze buildu 18): window.ukaz (volá ho
     // šablona při otevření platby a vizuální kontrola se snímky obchodu),
     // menu a šipka Zpět. Funkce jsou deklarace (hoisting), takže tu už
@@ -47,6 +59,7 @@
       "obrazovka-zakaznici": { klic: "titulek.zakaznici", zpet: true },
       "obrazovka-zakaznik": { klic: "pole.zakaznik", zpet: true },
       "obrazovka-nova-sada": { klic: "sklad.nova_sada", zpet: true },
+      "obrazovka-import": { klic: "import.nadpis", zpet: true },
       "obrazovka-sada": { klic: "pole.sada", zpet: true },
       "obrazovka-objednavky": { klic: "nav.objednavky" },
       "obrazovka-nova-objednavka": { klic: "obj.nova", zpet: true },
@@ -158,6 +171,12 @@
       "Za poslední hodinu jste poslali hodně zpráv — zkuste to prosím později.": "schranka.limit",
       "Teď přijímáme hodně hlášení — zkuste to prosím za hodinu.": "schranka.limit_vse",
       "Předplatné skončilo. Evidenci máte dál k nahlédnutí, zapisovat půjde po obnovení předplatného.": "chyba.predplatne",
+      // Převést seznam (build 23, /api/import-sad)
+      "Chybí jméno zákazníka.": "chyba.import_chybi_jmeno",
+      "Chybí rozměr pneu.": "chyba.import_chybi_rozmer",
+      "Najednou převedete nejvýš 500 řádků. Rozdělte seznam na části.": "chyba.import_moc_radku",
+      "Najednou uložíte nejvýš 50 sad.": "chyba.import_moc_radku",
+      "V seznamu není žádná sada k uložení.": "chyba.import_prazdne",
     };
     // Hlášky s číslem nebo časem uvnitř: vzor, klíč a jména proměnných.
     const HLASKY_VZORY = [
@@ -297,7 +316,7 @@
     }
 
     // ----------------------------------------------------------- navigation
-    function ukaz(id) {
+    function prepniObrazovku(id) {
       document.querySelectorAll(".obrazovka").forEach((o) => {
         const aktivni = o.id === id;
         o.classList.toggle("aktivni", aktivni);
@@ -328,10 +347,30 @@
     // Zákazníci a Objednávky by zůstaly bez seznamu, kostry i prázdného
     // stavu (recenze buildu 18). Uvnitř aplikace načítají obsluhy samy
     // (jdi + nactiHlavni), proto se ukaz() nemění a nic se nenačte dvakrát.
+    // Build 23 (recenze: „Maximum call stack size exceeded“ při startu):
+    // window.ukaz smí běžet jen jednou naráz. Kdyby cokoli během otevírání
+    // obrazovky zavolalo window.ukaz znovu (šablona při otevření platby,
+    // kontrola se snímky, obsluha obrazovky), druhé volání jen přepne
+    // obrazovku a nic dalšího nespustí — zacyklení nemůže vzniknout.
+    // var, ne let: window.ukaz je zaregistrované už nahoře v souboru.
+    var otevriZvenkuBezi = false;
     function otevriZvenku(id) {
       // Detail sady bez vybrané sady by byla prázdná plocha: otevře se Sklad,
       // ze kterého se sada vybírá.
       if (id === "obrazovka-sada" && !stav.sada) id = "obrazovka-sklad";
+      if (otevriZvenkuBezi) {
+        ukaz(id);
+        return;
+      }
+      otevriZvenkuBezi = true;
+      try {
+        otevriZvenkuNacti(id);
+      } finally {
+        otevriZvenkuBezi = false;
+      }
+    }
+
+    function otevriZvenkuNacti(id) {
       ukaz(id);
       // Nenačítá se jen tomu, o kom start už ví, že je odhlášený nebo bez
       // spojení. Dokud start běží (obnovBezi v index.html), načítá se hned:
@@ -363,6 +402,7 @@
     const NADRAZENE = {
       "obrazovka-sada": "obrazovka-sklad",
       "obrazovka-zakaznik": "obrazovka-zakaznici",
+      "obrazovka-import": "obrazovka-sklad",
       "obrazovka-nova-objednavka": "obrazovka-objednavky",
       "obrazovka-predplatne": "obrazovka-nastaveni",
       "obrazovka-tym": "obrazovka-nastaveni",
@@ -384,6 +424,16 @@
       if (cil === "obrazovka-nastaveni") vykresliNastaveni();
       if (cil === "obrazovka-tym") nactiTym();
       if (cil === "obrazovka-ucet") nactiSchranku();
+      // Build 23: Převést seznam a přepínač pomocníka AI v Účtu jsou ve
+      // web/import.js. Volá se až v další úloze (setTimeout), ne uvnitř
+      // tohoto volání: mezi oběma soubory tak nikdy nevznikne synchronní
+      // kruh volání, a chyba v import.js nezastaví start ani menu.
+      if (cil === "obrazovka-ucet" || cil === "obrazovka-import") {
+        setTimeout(() => {
+          const obsluha = cil === "obrazovka-ucet" ? window.nactiAiUctu : window.importObnov;
+          if (typeof obsluha === "function") obsluha();
+        }, 0);
+      }
     }
 
     // Po Vrátit (a po každé změně, která se dá vzít zpět) se překreslí
@@ -1084,14 +1134,12 @@
     $("ns-krok-dal").addEventListener("click", async () => {
       zprava("ns-zprava", "");
       if (stav.krok === 1) {
-        if (!stav.novaSada.zakaznik) {
-          if (!$("ns-jmeno").value.trim()) {
-            return zprava("ns-zprava", SimteGen.t("chyba.vyber_zakaznika"), true);
-          }
-          if (!$("ns-telefon").value.trim()) {
-            return zprava("ns-zprava", SimteGen.t("chyba.telefon_prezuti"), true);
-          }
-        }
+        // Build 23 (persony): majitele kol mechanik u pultu často nezná —
+        // „Zapíšu sadu pro auto 5AB 1187“ dřív skončilo na „Vyberte
+        // zákazníka nebo zapište jméno“. Bez jména se pokračuje a sada se
+        // zapíše pod SPZ (krok 2 ji vyžaduje); jméno a telefon se doplní
+        // v kartotéce, až se majitel ozve. Telefon je nepovinný jako při
+        // převodu seznamu.
         return ukazKrok(2);
       }
       if (stav.krok === 2) {
@@ -1134,7 +1182,8 @@
       if (n.zakaznik) {
         telo.zakaznik_id = n.zakaznik.id;
       } else {
-        telo.jmeno = $("ns-jmeno").value.trim();
+        // Majitel neznámý: zákazník se jmenuje podle SPZ (nebo vozidla).
+        telo.jmeno = $("ns-jmeno").value.trim() || telo.spz.toUpperCase() || telo.vozidlo;
         telo.telefon = $("ns-telefon").value.trim();
         telo.email = $("ns-email").value.trim();
       }

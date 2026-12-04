@@ -66,6 +66,9 @@
       <tr><td>na vaše přání naplnit prázdný účet vymyšlenými ukázkovými záznamy a jedním klepnutím je zase odstranit</td><td>odkaz na účet, čísla ukázkových záznamů, čas nahrání (ukázková data sama jsou vymyšlená)</td><td>plnění smlouvy</td><td>do odstranění ukázkových dat nebo smazání účtu zákazníkem</td></tr>
       <tr><td>jazyk aplikace, který si pracovník servisu sám zvolil (čeština nebo angličtina), aby se aplikace otevřela v jeho jazyce na každém zařízení</td><td>odkaz na účet, zvolený jazyk aplikace, čas poslední změny</td><td>plnění smlouvy</td><td>do smazání účtu zákazníkem</td></tr>
       <tr><td>hlášení a dotazy zákazníka a naše odpovědi; o odpovědi vás upozorníme e-mailem (s textem odpovědi, nejvýš jednou za odpověď)</td><td>odkaz na účet, text hlášení, stav, odpověď, číslo záznamu v systému podpory, čas vytvoření a poslední změny</td><td>plnění smlouvy</td><td>do smazání účtu zákazníkem</td></tr>
+      <tr><td>zda máte zapnutého pomocníka AI (zapínáte ho sami v nastavení; dokud ho nezapnete, nic se mu neposílá)</td><td>odkaz na účet, zapnuto/vypnuto, kdy jste to změnili</td><td>plnění smlouvy</td><td>do smazání účtu zákazníkem</td></tr>
+      <tr><td>kolik návrhů pomocníka AI jste použili, abychom hlídali limit z podmínek (počet za měsíc předplatného, jednorázový ve zkušební době)</td><td>odkaz na účet, období, počet návrhů</td><td>plnění smlouvy</td><td>do smazání účtu zákazníkem</td></tr>
+      <tr><td>zda se vám funkce pomocníka AI ukázala, zda jste ji použili a zda jste návrh přijali, upravili nebo odmítli — jen počty, bez textu; abychom poznali, jestli funkce pomáhá</td><td>odkaz na účet, název funkce, druh (ukázaná, použitá, přijatá, upravená, odmítnutá), počet, kdy naposledy</td><td>plnění smlouvy</td><td>do smazání účtu zákazníkem</td></tr>
       <tr><td>zjistit, která naše propagace (reklama, katalog) přivádí zákazníky</td><td>název zdroje a kampaně z odkazu, kterým jste přišli (např. „sklik“, „jarni-akce“), u účtu; souhrnné počty návštěv podle zdroje bez vazby na osobu. Nic se neukládá do vašeho prohlížeče.</td><td>oprávněný zájem — vyhodnocení účinnosti propagace</td><td>u účtu do jeho smazání; souhrnné počty bez osobních údajů</td></tr>
       <tr><td>najít a opravit chyby, na které v aplikaci narazíte, i když nám je nenahlásíte</td><td>souhrnné počty chyb skriptu podle dne, obrazovky a místa v našem kódu — bez textu chyby, bez vazby na osobu nebo zařízení. Nic se neukládá do vašeho prohlížeče.</td><td>oprávněný zájem — funkční a bezpečná služba</td><td>souhrnné počty bez osobních údajů</td></tr>
       <tr><td>zjistit, proč zákazníci po zkušební době nebo předplatném nepokračují, a podle toho produkt zlepšit</td><td>souhrnné počty důvodů podle dne a cesty — vaše odpověď na nepovinnou otázku po konci zkušebního nebo předplaceného období a důvod zrušení předplatného, který zaznamená Google Play — bez vazby na osobu. U účtu si pamatujeme jen to, že jste na otázku za dané období odpověděli (aby se neopakovala), ne co jste odpověděli.</td><td>oprávněný zájem — zlepšování služby</td><td>souhrnné počty bez osobních údajů</td></tr>
@@ -85,10 +88,11 @@
   Kategoriemi příjemců jsou dále v nezbytném
   rozsahu orgány veřejné moci, ukládá-li nám to zákon.</p>
   <ul>
-    <li><strong>Cloudflare, Inc.</strong> — hosting aplikace a databáze (primární instance v EU) (<a href="https://www.cloudflare.com/cloudflare-customer-dpa/">zpracovatelská smlouva</a>)</li>
+    <li><strong>Cloudflare, Inc.</strong> — hosting aplikace a databáze (primární instance v EU); také AI brána pomocníka AI (<a href="https://www.cloudflare.com/cloudflare-customer-dpa/">zpracovatelská smlouva</a>)</li>
     <li><strong>Resend (Plus Five Five, Inc.)</strong> — odeslání přihlašovacího odkazu, odeslání seznamu přípravy na následující den na e-mail servisu a odeslání objednávky předplatného provozovateli i jejího potvrzení zákazníkovi; upozornění na konec zkušebního období; upozornění na konec předplaceného období a odpovědi na hlášení (USA / EU) (<a href="https://resend.com/legal/dpa">zpracovatelská smlouva</a>)</li>
     <li><strong>GitHub, Inc. (Microsoft)</strong> — evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní otisk účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí jen nečitelný blok; bez e-mailu a jména) (USA / EU) (<a href="https://github.com/customer-terms/github-data-protection-agreement">zpracovatelská smlouva</a>)</li>
     <li><strong>Google Ireland Limited / Google Commerce Limited</strong> — prodej předplatného v aplikaci z Google Play a ověření nákupu (platbu zpracovává Google) (EU)</li>
+    <li><strong>Amazon Web Services EMEA SARL</strong> — pomocník AI, jen když ho zapnete: jazykový model (Claude od Anthropicu) v datových centrech AWS v EU zpracuje text, který k návrhu sami vložíte, a vrátí návrh; obsah se neuchovává, nepoužívá k trénování a autor modelu k němu nemá přístup (podrobně v oddílu Pomocník AI) (<a href="https://d1.awsstatic.com/legal/aws-dpa/aws-dpa.pdf">zpracovatelská smlouva</a>)</li>
     <li><strong>Anthropic, PBC</strong> — automatické třídění hlášení a dotazů zaslaných podpoře a odpovědi na běžné dotazy pomocí umělé inteligence (text hlášení a technické údaje o stránce, bez e-mailu a jména, pokud je sami do textu nenapíšete); data se nepoužívají k trénování modelů; složitější a právní věci vyřizuje člověk (USA) (<a href="https://www.anthropic.com/legal/data-processing-addendum">zpracovatelská smlouva</a>)</li>
   </ul>
 
@@ -100,6 +104,20 @@
   ani o vašem účtu. Asistent vidí text hlášení a technické údaje o stránce, ne váš e-mail ani jméno —
   pokud je sami do textu nenapíšete; nepište proto do hlášení osobní údaje svých zákazníků.</p>
 
+  <h2>Pomocník AI</h2>
+  <p>Pomocník AI (pouze pokud je zapnutý). <strong>Účel:</strong> rozdělení vložených dat do formuláře
+  a návrh textů. <strong>Údaje:</strong> text vložený do pomocníka, a to výhradně v okamžiku jeho použití.
+  <strong>Zpracovatelé:</strong> Amazon Web Services EMEA SARL (Lucembursko) a Cloudflare, Inc. (USA)
+  jako poskytovatel AI brány. Jazykový model zpracovává data v datových centrech AWS v EU; AI brána běží
+  na síti Cloudflare. S ohledem na americkou mateřskou společnost poskytovatele AWS a společnost
+  Cloudflare je případný přístup ze třetích zemí chráněn certifikací EU–US Data Privacy Framework
+  a standardními smluvními doložkami (SCC). <strong>Uchování:</strong> obsah neukládáme a u AWS máme
+  nastavené nulové uchování obsahu. Váš obsah se nepoužívá k trénování modelů AI a autor modelu k němu
+  nemá přístup. <strong>Právní základ:</strong> u spotřebitelských aplikací plnění smlouvy (čl. 6
+  odst. 1 písm. b) GDPR), u firemních aplikací jednáme jako zpracovatel na pokyn zákazníka (správce).
+  Nahlášený návrh uchováváme 12 měsíců na základě našeho oprávněného zájmu (čl. 6 odst. 1 písm. f)
+  GDPR) k prověření hlášení a zajištění bezpečnosti služby. Pomocníka můžete kdykoli vypnout
+  v nastavení.</p>
   <h2>Předávání mimo Evropskou unii</h2>
   <p>Uvedení zpracovatelé jsou společnosti se sídlem ve Spojených státech. Přestože primární
   instance databáze je v EU, může při provozu (zejména při podpoře, ochraně provozu
