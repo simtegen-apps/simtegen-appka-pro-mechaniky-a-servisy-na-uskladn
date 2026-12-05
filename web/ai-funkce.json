@@ -2,7 +2,7 @@
   "import_sad": {
     "nazev": "Převést seznam",
     "nazev_en": "Import a list",
-    "ucel": "Rozděl řádky seznamu pneu do polí; radek = číslo před dvojtečkou. Rozměr vždy přepiš na tvar 205/55 R16 (i z 205/55r16), typ podle sezóny. Hlavička říká, co je ve sloupcích. Zbylý text řádku (sloupec Pozn., „bez disků“) vždy opiš do poznamka. Nic nevymýšlej. ⟨T1⟩ jsou skryté telefony, opiš je.",
+    "ucel": "Rozděl řádky seznamu pneu do polí; radek = číslo před dvojtečkou. Rozměr vždy přepiš na tvar 205/55 R16 (i z 205/55r16), typ podle sezóny. Hlavička říká, co je ve sloupcích. Zbylý text řádku (sloupec Pozn., „bez disků“) vždy opiš do poznamka. Telefony ⟨T1⟩, ⟨T2⟩… opiš do telefon. Nic nevymýšlej.",
     "schema": {
       "pole": {
         "radek": { "typ": "cele", "min": 1, "max": 500, "povinne": true },
