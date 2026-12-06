@@ -703,6 +703,11 @@ def _zkontroluj_ai_funkce() -> list[str]:
             chyby.append(f"ai-funkce {jmeno}: produkt mluví anglicky — chybí nazev_en")
         if not isinstance(f.get("ucel"), str) or not f["ucel"].strip() or len(f["ucel"]) > 300:
             chyby.append(f"ai-funkce {jmeno}: ucel 1 až 300 znaků")
+        # A photo use cannot be evaluated yet (the evaluation sends only
+        # text cases), so it would reach customers unchecked; the gateway
+        # and the module already handle photos, the evaluation comes next.
+        if f.get("vstup", "text") != "text":
+            chyby.append(f"ai-funkce {jmeno}: vstup smí být zatím jen text — fotky přijdou s hodnocením fotek")
         schema_chyby = _ai_schema(jmeno, f.get("schema"))
         chyby += schema_chyby
         pripady = f.get("hodnoceni") if isinstance(f.get("hodnoceni"), list) else []
