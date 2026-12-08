@@ -608,6 +608,48 @@ def _zkontroluj_jazyky() -> list[str]:
 _AI_JMENO = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 _AI_TYPY = ("text", "cislo", "cele", "ano_ne", "vyber")
 _AI_MIN_PRIPADU = 3
+# SimteGen names each evaluation case "<repo>:<use>:<case>:<model>" and the
+# gateway takes ids up to 80 characters (ai_worker/src/index.js) — a longer
+# one it skips without a word, so the use is never evaluated and runs on the
+# default models with no warning. The repo name is known only on GitHub
+# Actions (GITHUB_REPOSITORY), which is where this check has the last word;
+# a local run without it measures nothing. _AI_MODEL_MAX is the longest
+# model id SimteGen evaluates (ai_hodnoceni.modely — a test keeps them in
+# step).
+_AI_ID_MAX = 80
+_AI_MODEL_MAX = 16
+
+
+def _ai_jmeno_max(pocet_pripadu: int) -> int | None:
+    """The longest use name whose case ids fit the gateway in this repo;
+    None when the repo is not known (not on GitHub Actions)."""
+    import os
+
+    repo = os.environ.get("GITHUB_REPOSITORY", "").rsplit("/", 1)[-1]
+    if not repo:
+        return None
+    return _AI_ID_MAX - len(repo) - len(str(max(pocet_pripadu - 1, 0))) - _AI_MODEL_MAX - 3
+# A photo use's case describes its made-up picture and SimteGen draws it
+# (ai_snimky.py — the same limits): a label or a document as lines of
+# text. Short on purpose: the picture travels inside a signed order whose
+# size the product's own relay limits.
+_AI_SNIMEK_DRUHY = ("stitek", "doklad")
+_AI_SNIMEK_RADKU = 10
+_AI_SNIMEK_RADEK = 100
+_AI_SNIMEK_CELKEM = 600
+
+
+def _ai_snimek(kde: str, snimek) -> list[str]:
+    if (not isinstance(snimek, dict) or snimek.get("druh") not in _AI_SNIMEK_DRUHY
+            or set(snimek) - {"druh", "radky"}):
+        return [f"{kde}: snimek = {{\"druh\": \"stitek\" nebo \"doklad\", \"radky\": [...]}}"]
+    radky = snimek.get("radky")
+    if (not isinstance(radky, list) or not 1 <= len(radky) <= _AI_SNIMEK_RADKU
+            or any(not isinstance(r, str) or not r.strip() or len(r) > _AI_SNIMEK_RADEK for r in radky)):
+        return [f"{kde}: snimek.radky — 1 až {_AI_SNIMEK_RADKU} neprázdných řádků po nejvýš {_AI_SNIMEK_RADEK} znacích"]
+    if sum(len(r) for r in radky) > _AI_SNIMEK_CELKEM:
+        return [f"{kde}: snimek má nejvýš {_AI_SNIMEK_CELKEM} znaků textu"]
+    return []
 
 
 def _ai_hodnota_sedi(p: dict, v) -> bool:
@@ -651,11 +693,19 @@ def _ai_schema(jmeno: str, schema) -> list[str]:
     return chyby
 
 
-def _ai_pripad(jmeno: str, i: int, schema: dict, pripad) -> list[str]:
+def _ai_pripad(jmeno: str, i: int, schema: dict, pripad, foto: bool = False) -> list[str]:
     kde = f"ai-funkce {jmeno}: hodnoceni[{i}]"
-    if not isinstance(pripad, dict) or not isinstance(pripad.get("text"), str) or not pripad["text"].strip():
+    if foto:
+        if not isinstance(pripad, dict):
+            return [f"{kde} potřebuje snimek"]
+        chyby = _ai_snimek(kde, pripad.get("snimek"))
+        if chyby:
+            return chyby
+        if not isinstance(pripad.get("text", ""), str):
+            return [f"{kde}: text je řetězec"]
+    elif not isinstance(pripad, dict) or not isinstance(pripad.get("text"), str) or not pripad["text"].strip():
         return [f"{kde} potřebuje text"]
-    if len(pripad["text"]) > 4000:
+    if len(pripad.get("text", "")) > 4000:
         return [f"{kde}: text nejvýš 4000 znaků"]
     cekano = pripad.get("ocekavano")
     if not isinstance(cekano, dict):
@@ -703,9 +753,16 @@ def _zkontroluj_ai_funkce() -> list[str]:
             chyby.append(f"ai-funkce {jmeno}: produkt mluví anglicky — chybí nazev_en")
         if not isinstance(f.get("ucel"), str) or not f["ucel"].strip() or len(f["ucel"]) > 300:
             chyby.append(f"ai-funkce {jmeno}: ucel 1 až 300 znaků")
+        foto = f.get("vstup", "text") == "foto"
+        if f.get("vstup", "text") not in ("text", "foto"):
+            chyby.append(f"ai-funkce {jmeno}: vstup je text nebo foto")
         schema_chyby = _ai_schema(jmeno, f.get("schema"))
         chyby += schema_chyby
         pripady = f.get("hodnoceni") if isinstance(f.get("hodnoceni"), list) else []
+        nejvic = _ai_jmeno_max(len(pripady))
+        if nejvic is not None and len(jmeno) > nejvic:
+            chyby.append(f"ai-funkce {jmeno}: jméno funkce je v tomhle repu moc dlouhé — nejvýš {nejvic} znaků "
+                         "(firma by ji jinak nevyhodnotila); zkrať ho")
         if len(pripady) < _AI_MIN_PRIPADU:
             chyby.append(f"ai-funkce {jmeno}: hodnoceni potřebuje aspoň {_AI_MIN_PRIPADU} vymyšlené případy "
                          "se známým výsledkem (bez skutečných osob a firem)")
@@ -713,7 +770,7 @@ def _zkontroluj_ai_funkce() -> list[str]:
             chyby.append(f"ai-funkce {jmeno}: produkt mluví anglicky — hodnoceni potřebuje i případ s jazyk en")
         if not schema_chyby:
             for i, p in enumerate(pripady):
-                chyby += _ai_pripad(jmeno, i, f["schema"], p)
+                chyby += _ai_pripad(jmeno, i, f["schema"], p, foto)
     return chyby
 
 

@@ -298,7 +298,7 @@
     {
       "entita": "ai_ucty",
       "ucel": "zda máte zapnutého pomocníka AI (zapínáte ho sami v nastavení; dokud ho nezapnete, nic se mu neposílá)",
-      "pole": "odkaz na účet, zapnuto/vypnuto, kdy jste to změnili",
+      "pole": "odkaz na účet, zapnuto/vypnuto, kdy jste to změnili, kdy a s jakou verzí podmínek jste pomocníka zapnuli",
       "retence": "do smazání účtu zákazníkem",
       "play_typy": [
         "id_uzivatele"
@@ -308,12 +308,12 @@
       ],
       "en": {
         "ucel": "whether you have the AI helper switched on (you switch it on yourself in settings; until you do, nothing is sent to it)",
-        "pole": "link to the account, on/off, when you changed it"
+        "pole": "link to the account, on/off, when you changed it, when and with which version of the terms you turned the assistant on"
       }
     },
     {
       "entita": "ai_kredity",
-      "ucel": "kolik návrhů pomocníka AI jste použili, abychom hlídali limit z podmínek (počet za měsíc předplatného, jednorázový ve zkušební době)",
+      "ucel": "kolik návrhů pomocníka AI jste v období použili (měsíční počet v předplatném, jednorázový ve zkušební době)",
       "pole": "odkaz na účet, období, počet návrhů",
       "retence": "do smazání účtu zákazníkem",
       "play_typy": [
@@ -323,7 +323,7 @@
         "funkce"
       ],
       "en": {
-        "ucel": "how many AI helper suggestions you used, so we can keep to the limit in the terms (a number per month of the subscription, a one-off number in the trial)",
+        "ucel": "how many AI helper suggestions you used in the period (a monthly number with the subscription, a one-off number in the trial)",
         "pole": "link to the account, period, number of suggestions"
       }
     },

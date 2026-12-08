@@ -143,6 +143,123 @@ def _ai(manifest: dict) -> bool:
     return any(isinstance(u, dict) and u.get("entita") == "ai_ucty" for u in manifest.get("ukladame") or [])
 
 
+def _foto(manifest: dict) -> bool:
+    """Does the product have an AI use that reads a photo ("vstup": "foto"
+    in web/ai-funkce.json)? Only then do the photo addenda (texts D, E, F)
+    belong in its policy, terms and DPA — the lawyer's condition of
+    6. 12. 2026: inserted only where the feature really exists."""
+    if not _ai(manifest):
+        return False
+    try:
+        funkce = json.loads((WEB / "ai-funkce.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(funkce, dict) and any(isinstance(f, dict) and f.get("vstup") == "foto" for f in funkce.values())
+
+
+# The AI helper in the English DPA — a translation of _DPA_AI, which the
+# English agreement lacked (the Czech one prevails, vykresli_dpa_en).
+_DPA_AI_EN = """
+  <p><strong>AI assistant.</strong> If the controller (the account administrator) enables it, the assistant
+  processes only the text that a user enters or selects for a suggestion, and only to create a suggestion that
+  the user confirms; the text is not stored after processing, except where the user expressly reports the
+  suggestion — in that case we keep it for 12 months to investigate the error and keep the service secure. The
+  controller does not enter special categories of data under Article 9 GDPR or data under Article 10 GDPR into
+  the AI assistant — the assistant is not intended for them and the controller is responsible for entering
+  them.</p>"""
+
+# Photos in the AI helper: texts D (policy), E (terms) and F (DPA), the
+# lawyer's wording of 6. 12. 2026, with the English translations he cleared.
+# Change them only with his approval; the photo flow behind them is
+# moduly/ai (B2, redrawn ≤ 1600 px) and ai_worker/src/obrazek.js.
+_FOTO_ZASADY_CS = """  <h3>Fotky a videa</h3>
+  <p>Některé funkce pomocníka AI umí místo vloženého textu přečíst fotku nebo krátké video, například štítek,
+  dokument nebo regál se zbožím. Fotku před odesláním zmenšíme a odstraníme z ní údaje o místě a čase
+  pořízení. Z videa odešleme nejvýš 8 snímků, zvuk nikdy.</p>
+  <p>Fotku a snímky zpracuje stejný zpracovatel jako text, za stejných podmínek: jen pro vytvoření návrhu, bez
+  uchování a bez trénování modelů. My fotky ani videa neukládáme. Když návrh nahlásíte jako chybný, uložíme na
+  12 měsíců jen návrh a vaši poznámku, ne fotku.</p>
+  <p>Pomocník AI neslouží ke zpracování podobizen lidí. Nerozpoznává obličeje, neurčuje totožnost, věk, pohlaví
+  ani emoce a nepopisuje osoby zachycené na snímku (vyjma textových údajů obsažených přímo na focených
+  obchodních dokumentech, jako jsou faktury či dodací listy). Pokud se člověk na snímek dostane náhodou, model
+  ho nepopisuje a jeho podobu nikde neukládáme.</p>
+"""
+
+_FOTO_ZASADY_EN = """  <h3>Photos and videos</h3>
+  <p>Some AI assistant features can read a photo or a short video instead of pasted text, for example a label,
+  a document or a shelf of goods. Before sending, we downscale the photo and remove information about where and
+  when it was taken. From a video we send at most 8 frames, never the sound.</p>
+  <p>Photos and frames are processed by the same processor as text, on the same terms: only to create the
+  suggestion, without retention and without training models. We do not store photos or videos. If you report a
+  suggestion as wrong, we keep only the suggestion and your note for 12 months, not the photo.</p>
+  <p>The AI assistant is not intended for processing images of people. It does not recognise faces, determine
+  identity, age, gender or emotions, and does not describe people captured in the image (except for text data
+  contained directly in photographed business documents, such as invoices or delivery notes). If a person ends
+  up in the image by accident, the model does not describe them and we do not store their likeness
+  anywhere.</p>
+"""
+
+_FOTO_PODMINKY_CS = """  <h4>Fotky a videa v pomocníkovi AI</h4>
+  <p>Do funkcí, které přijímají fotku nebo video, nahrávejte jen snímky věcí a dokumentů potřebných pro daný
+  úkon. Nesmíte nahrávat snímky zachycující osoby, jejich obličeje, doklady totožnosti, poznávací značky,
+  platební karty ani zdravotní záznamy. Pokud se na snímek dostane jiný člověk, snímek neodesílejte.</p>
+  <p>Pokud snímek přesto obsahuje údaje jiné osoby, odpovídáte za to, že k jejich zpracování máte právní důvod.
+  Údaje osob, které se na snímek dostanou náhodou, nejsou cíleně zpracovávány pro tvorbu návrhu, model z nich
+  nevytváří žádný výstup a nikde se neukládají.</p>
+  <p>Pomocník AI z fotky nebo videa vytváří pouze nezávazný návrh vyplněných polí. Snímek může být nečitelný
+  nebo neúplný a návrh pak může být chybný. Před uložením ho vždy zkontrolujte.</p>
+  <p>Jedna fotka nebo jedno video se do měsíčního limitu počítá podle počtu odeslaných snímků. Kolik kreditů
+  funkce spotřebuje, uvidíte před odesláním.</p>
+"""
+
+_FOTO_PODMINKY_EN = """  <h4>Photos and videos in the AI assistant</h4>
+  <p>In features that accept a photo or video, upload only images of items and documents needed for the task.
+  You must not upload images showing people, their faces, identity documents, licence plates, payment cards or
+  medical records. If another person ends up in the image, do not send it.</p>
+  <p>If an image nevertheless contains data of another person, you are responsible for having a legal basis for
+  processing it. Data of persons who end up in the image by accident are not purposefully processed to create
+  the suggestion, the model produces no output from them and they are not stored anywhere.</p>
+  <p>From a photo or video, the AI assistant creates only a non-binding suggestion of filled-in fields. The
+  image may be illegible or incomplete, and the suggestion may then be wrong. Always review it before
+  saving.</p>
+  <p>One photo or one video counts towards the monthly limit by the number of frames sent. You will see how
+  many credits the feature uses before sending.</p>
+"""
+
+_FOTO_DPA_CS = """
+  <p><strong>Zpracování fotek a videí.</strong> Je-li pomocník AI zapnutý, mohou oprávnění uživatelé správce do
+  funkcí, které to umožňují, nahrát fotku nebo krátké video. Zpracovatel z nich před předáním dalšímu
+  zpracovateli odstraní metadata, sníží rozlišení a z videa předá nejvýše 8 snímků bez zvuku. Fotky ani snímky
+  zpracovatel ani další zpracovatel neuchovávají déle, než trvá vytvoření návrhu.</p>
+  <p>Předmětem zpracování nejsou podobizny ani jiné údaje o osobách zachycených na snímku, s výjimkou textových
+  údajů obsažených přímo na focených obchodních dokumentech, jako jsou faktury či dodací listy. Zpracovatel
+  neprovádí rozpoznávání obličejů, biometrickou identifikaci ani kategorizaci osob ani rozpoznávání emocí.
+  Údaje osob, které se na snímek dostanou náhodou, nejsou cíleně zpracovávány pro tvorbu návrhu, model z nich
+  nevytváří žádný výstup a nikde se neukládají.</p>
+  <p>Správce zajistí, aby jeho uživatelé nahrávali jen snímky v rozsahu potřebném pro účel funkce a aby
+  nenahrávali údaje podle čl. 9 a 10 GDPR. Za pokyn ke zpracování se považuje nahrání snímku oprávněným
+  uživatelem.</p>
+  <p>Při nahlášení chybného návrhu zpracovatel uchová po dobu 12 měsíců návrh a poznámku uživatele, nikdy
+  snímek.</p>"""
+
+_FOTO_DPA_EN = """
+  <p><strong>Processing of photos and videos.</strong> If the AI assistant is enabled, the controller's
+  authorised users may upload a photo or a short video to features that allow it. Before passing them to a
+  sub-processor, the processor removes metadata, reduces the resolution and passes on at most 8 frames from a
+  video, without sound. Neither the processor nor the sub-processor retains photos or frames longer than it
+  takes to create the suggestion.</p>
+  <p>The subject of processing is neither likenesses nor other data of persons captured in the image, except for
+  text data contained directly in photographed business documents, such as invoices or delivery notes. The
+  processor does not perform facial recognition, biometric identification, categorisation of persons or emotion
+  recognition. Data of persons who end up in the image by accident are not purposefully processed to create the
+  suggestion, the model produces no output from them and they are not stored anywhere.</p>
+  <p>The controller shall ensure that its users upload only images to the extent necessary for the purpose of
+  the feature and do not upload data under Articles 9 and 10 GDPR. Uploading an image by an authorised user is
+  deemed an instruction to process.</p>
+  <p>When an incorrect suggestion is reported, the processor retains the suggestion and the user's note for 12
+  months, never the image.</p>"""
+
+
 def _play(manifest: dict) -> bool:
     """Does the product sell in the Google Play app (module play)? The
     entity is what the product stores about such purchases, so the
@@ -627,7 +744,7 @@ def vykresli_zasady(manifest: dict) -> str:
   </ul>
 
 {_PODPORA_AI_CS}
-{_POMOCNIK_AI_CS if _ai(manifest) else ""}  <h2>Předávání mimo Evropskou unii</h2>
+{_POMOCNIK_AI_CS if _ai(manifest) else ""}{_FOTO_ZASADY_CS if _foto(manifest) else ""}  <h2>Předávání mimo Evropskou unii</h2>
   <p>Uvedení zpracovatelé jsou společnosti se sídlem ve Spojených státech. Přestože primární
   instance databáze je v EU, může při provozu (zejména při podpoře, ochraně provozu
   a doručování e-mailů) dojít k přístupu k údajům ze Spojených států. Takové předání
@@ -871,7 +988,7 @@ def vykresli_podminky(manifest: dict) -> str:
   práva spotřebitele z vadného plnění ani na náhradu újmy nejsou nijak omezena
   (§ 1814 občanského zákoníku).</p>
   </div>
-{_POMOCNIK_AI_PODMINKY_CS if _ai(manifest) else ""}
+{_POMOCNIK_AI_PODMINKY_CS if _ai(manifest) else ""}{_FOTO_PODMINKY_CS if _foto(manifest) else ""}
   <h2>9. Ukončení smlouvy</h2>
   <p>Zákazník může smlouvu ukončit kdykoli a bez sankce smazáním účtu v aplikaci. Smazání
   je nevratné: před jeho dokončením aplikace nabídne stažení dat a vyžádá si potvrzení.
@@ -1026,7 +1143,7 @@ def vykresli_dpa(manifest: dict) -> str:
   čl. 9 GDPR (údaje o zdravotním stavu, biometrické údaje apod.) ani údajů o rozsudcích
   v trestních věcech podle čl. 10 GDPR. Vloží-li je správce přesto, činí tak na vlastní
   odpovědnost a je povinen o tom zpracovatele předem informovat, aby bylo možné posoudit
-  přiměřenost zabezpečení.</p>{_DPA_AI if _ai(manifest) else ""}
+  přiměřenost zabezpečení.</p>{_DPA_AI if _ai(manifest) else ""}{_FOTO_DPA_CS if _foto(manifest) else ""}
 
   <h2>3. Pokyny správce</h2>
   <p>Zpracovatel zpracovává údaje jen na doložené pokyny správce; pokynem je užívání služby
@@ -1817,7 +1934,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
   </ul>
 
 {_PODPORA_AI_EN}
-{_POMOCNIK_AI_EN if _ai(manifest) else ""}  <h2>Transfers outside the European Union</h2>
+{_POMOCNIK_AI_EN if _ai(manifest) else ""}{_FOTO_ZASADY_EN if _foto(manifest) else ""}  <h2>Transfers outside the European Union</h2>
   <p>The processors listed are companies based in the United States. Although the primary database instance
   is in the EU, the data may be accessed from the United States during operation (in particular for support,
   protecting the service and delivering e-mail). Such a transfer is covered by the European Commission's
@@ -2028,7 +2145,7 @@ def vykresli_terms(manifest: dict) -> str | None:
   apply</strong>. A consumer is compensated in full under the law; the consumer's rights for defective
   performance and to compensation are not limited in any way (Section 1814 of the Civil Code).</p>
   </div>
-{_POMOCNIK_AI_PODMINKY_EN if _ai(manifest) else ""}
+{_POMOCNIK_AI_PODMINKY_EN if _ai(manifest) else ""}{_FOTO_PODMINKY_EN if _foto(manifest) else ""}
   <h2>9. Ending the contract</h2>
   <p>The customer may end the contract at any time without penalty by deleting the account in the app.
   Deletion is irreversible: before it completes, the app offers to download the data and asks for
@@ -2156,7 +2273,7 @@ def vykresli_dpa_en(manifest: dict) -> str | None:
   <p>The service is <strong>not intended</strong> for special categories of data under Article 9 GDPR (data
   concerning health, biometric data and the like) or for data relating to criminal convictions under
   Article 10 GDPR. If the controller puts them in nevertheless, it does so at its own responsibility and
-  must tell the processor in advance so that the adequacy of security can be assessed.</p>
+  must tell the processor in advance so that the adequacy of security can be assessed.</p>{_DPA_AI_EN if _ai(manifest) else ""}{_FOTO_DPA_EN if _foto(manifest) else ""}
 
   <h2>3. The controller's instructions</h2>
   <p>The processor processes the data only on documented instructions from the controller; using the service

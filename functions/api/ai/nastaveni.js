@@ -1,8 +1,11 @@
 // simtegen-ai — z modulu AI SimteGenu, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
 // GET  /api/ai/nastaveni            → is the helper available, on, how many actions are left
-// POST /api/ai/nastaveni {zapnuto}  → the customer switches it on or off
+// POST /api/ai/nastaveni {zapnuto, souhlas} → the customer switches it on or off;
+//      on needs souhlas = the version of text B0 the page showed (ai.js
+//      SOUHLAS_VERZE) unless the account accepted it before — else 409 "souhlas"
 // POST /api/ai/nastaveni {poucen: true} → the first-use notice was confirmed
+// POST /api/ai/nastaveni {poucen_foto: true} → the notice before the first photo (text B2)
 //
 // Off until the customer switches it on (owner 29. 11. 2026; in a firm's app
 // only its admin may — the template has one account per user, so the
@@ -25,6 +28,8 @@ export async function onRequestPost(context) {
     return json({ ok: false, kod: "neplatne" }, 400);
   }
   if (telo && telo.poucen === true) return json(await potvrdPouceni(context));
+  if (telo && telo.poucen_foto === true) return json(await potvrdPouceni(context, true));
   if (!telo || typeof telo.zapnuto !== "boolean") return json({ ok: false, kod: "neplatne" }, 400);
-  return json(await prepni(context, telo.zapnuto));
+  const v = await prepni(context, telo.zapnuto, telo.souhlas);
+  return json(v, v.ok === false ? 409 : 200);
 }
