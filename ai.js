@@ -273,7 +273,11 @@ export async function nahlasit(context, pouziti, navrhData, poznamka) {
     .bind(data.uzivatel.id, text).first();
   let kontext = null;
   try { kontext = ocistiKontext({ adresa: new URL(request.url).pathname }); } catch { kontext = null; }
-  const cislo = await zrcadliHlaseni(env, `Hlášení #${vlozeno.id}`, { zdroj: "ucet", id: vlozeno.id, text, kontext });
+  // `ai` is how SimteGen knows this came from "Nahlásit" (schranka.ai_pouziti):
+  // set here, inside the cipher, where an ordinary report cannot put it —
+  // the first sentence alone anyone could type into the report form.
+  const cislo = await zrcadliHlaseni(env, `Hlášení #${vlozeno.id}`, { zdroj: "ucet", id: vlozeno.id, text, kontext,
+    ai: pouziti });
   if (cislo) {
     await env.DB.prepare("UPDATE hlaseni SET issue_cislo = ? WHERE id = ? AND uzivatel_id = ?")
       .bind(cislo, vlozeno.id, data.uzivatel.id).run();
@@ -282,11 +286,23 @@ export async function nahlasit(context, pouziti, navrhData, poznamka) {
   return { ok: true, id: vlozeno.id };
 }
 
+// The start of the current calendar month (UTC), in unix seconds.
+export function zacatekMesice(nyni = new Date()) {
+  return Math.floor(Date.UTC(nyni.getUTCFullYear(), nyni.getUTCMonth(), 1) / 1000);
+}
+
+// pocet counts THIS calendar month: the first event of a new month starts
+// it again at 1. A lifetime count made the review's "views" (souhrn.js)
+// grow for ever — an account active a year ago still added every view it
+// ever had, and a feature nobody looks at any more read as well seen. A
+// month needs no new column (and stores nothing new about the account);
+// souhrn.js counts only rows of this month.
 async function zapisMereni(env, uzivatel, pouziti, druh) {
   await env.DB.prepare(
     "INSERT INTO ai_pouziti (uzivatel_id, pouziti, druh, pocet, posledni) VALUES (?, ?, ?, 1, unixepoch()) " +
-    "ON CONFLICT(uzivatel_id, pouziti, druh) DO UPDATE SET pocet = pocet + 1, posledni = excluded.posledni",
-  ).bind(uzivatel.id, pouziti, druh).run();
+    "ON CONFLICT(uzivatel_id, pouziti, druh) DO UPDATE SET " +
+    "pocet = CASE WHEN posledni >= ? THEN pocet + 1 ELSE 1 END, posledni = excluded.posledni",
+  ).bind(uzivatel.id, pouziti, druh, zacatekMesice()).run();
 }
 
 export async function mereni(context, pouziti, druh) {

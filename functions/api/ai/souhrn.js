@@ -19,6 +19,7 @@
 
 import * as klice from "../../../schranka_klic.js";
 import { json, ted } from "../../../spolecne.js";
+import { zacatekMesice } from "../../../ai.js";
 
 const PLATNOST_S = 120;
 const BUDOUCNOST_S = 30;
@@ -74,11 +75,15 @@ export async function onRequestPost(context) {
     "WHERE r.expirace > ? AND u.email NOT LIKE ?",
   ).bind(t, FIRMA).first();
   // mimo-uzivatele: counts per feature over all accounts for the firm's review — no row leaves
+  // ucty: accounts with the event in the last 30 days. pocet: events THIS
+  // calendar month (ai.js starts each row's count again with a new month),
+  // so only rows touched this month add theirs — never a lifetime total.
   const radky = await env.DB.prepare(
-    "SELECT a.pouziti AS pouziti, a.druh AS druh, COUNT(DISTINCT a.uzivatel_id) AS ucty, SUM(a.pocet) AS pocet " +
+    "SELECT a.pouziti AS pouziti, a.druh AS druh, COUNT(DISTINCT a.uzivatel_id) AS ucty, " +
+    "SUM(CASE WHEN a.posledni >= ? THEN a.pocet ELSE 0 END) AS pocet " +
     "FROM ai_pouziti a JOIN uzivatele u ON u.id = a.uzivatel_id " +
     "WHERE a.posledni > ? AND u.email NOT LIKE ? GROUP BY a.pouziti, a.druh",
-  ).bind(t - OKNO_S, FIRMA).all();
+  ).bind(zacatekMesice(new Date(t * 1000)), t - OKNO_S, FIRMA).all();
   const funkce = {};
   for (const r of radky.results || []) {
     if (!DRUHY.includes(r.druh) || !/^[a-z][a-z0-9_]{0,39}$/.test(String(r.pouziti))) continue;
