@@ -127,9 +127,60 @@ def _zkontroluj_sit(manifest: dict) -> list[str]:
     return chyby
 
 
+ULOZISTE_TYPY = ("localStorage", "sessionStorage", "indexedDB", "cookie")
+
+
+def _tvar_uloziste(manifest: dict) -> list[str]:
+    """Each browser item is a line of the privacy policy now (name, purpose,
+    how long — vykresli_zasady._uloziste). A declaration used to be enough
+    by merely existing: `[{}]` would have silenced the scan below and told
+    the reader nothing."""
+    polozky = manifest.get("uloziste_v_prohlizeci")
+    if polozky in (None, []):
+        return []
+    if not isinstance(polozky, list):
+        return ["data-manifest.json: uloziste_v_prohlizeci musí být seznam položek "
+                "{nazev, typ, ucel, trvani}."]
+    chyby: list[str] = []
+    videno: set[str] = set()
+    for i, p in enumerate(polozky):
+        kde = f"data-manifest.json: uloziste_v_prohlizeci[{i}]"
+        if not isinstance(p, dict):
+            chyby.append(f"{kde} není objekt {{nazev, typ, ucel, trvani}}.")
+            continue
+        chybi = [k for k in ("nazev", "typ", "ucel", "trvani")
+                 if not isinstance(p.get(k), str) or not p[k].strip()]
+        if chybi:
+            chyby.append(f"{kde} ({p.get('nazev') or '?'}): chybí {', '.join(chybi)} — zásady z položky "
+                         "píšou název, účel a jak dlouho se drží.")
+        if isinstance(p.get("typ"), str) and p["typ"].strip() and p["typ"] not in ULOZISTE_TYPY:
+            chyby.append(f"{kde}: typ {p['typ']!r} — povolené jsou {', '.join(ULOZISTE_TYPY)}.")
+        nazev = p.get("nazev") if isinstance(p.get("nazev"), str) else ""
+        if nazev and nazev in videno:
+            chyby.append(f"{kde}: položka {nazev} je v manifestu dvakrát.")
+        videno.add(nazev)
+        if "en" in p and not (isinstance(p["en"], dict)
+                              and all(isinstance(v, str) for v in p["en"].values())):
+            chyby.append(f"{kde}: \"en\" musí být {{\"ucel\", \"trvani\"}} anglicky (texty).")
+    return chyby
+
+
+def _upozorni_na_anglictinu(manifest: dict) -> None:
+    """vykresli_zasady.en_chybi: what the English policy and DPA would show
+    in Czech, or in the template's narrower words. Printed, not failed —
+    stavitel's gate returns a build with it; an older bilingual product's
+    template refresh must still go through (and the refresh is what brings
+    it the fixed generator)."""
+    import vykresli_zasady as generator
+
+    if generator._anglicky():
+        for radek in generator.en_chybi(manifest):
+            print("Upozornění: anglické zásady:", radek)
+
+
 def _zkontroluj_uloziste(manifest: dict) -> list[str]:
     if manifest.get("uloziste_v_prohlizeci"):
-        return []
+        return _tvar_uloziste(manifest)
     chyby: list[str] = []
     for path in _soubory(WEB, (".html", ".htm", ".js", ".mjs")):
         # simtegen.js (template infra) stores only the drafts a product asks
@@ -794,6 +845,7 @@ def main() -> int:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     _PRESKOCIT.update(_generovane(manifest))
     _upozorni_na_inline()
+    _upozorni_na_anglictinu(manifest)
 
     chyby = (_zkontroluj_sit(manifest) + _zkontroluj_uloziste(manifest)
              + _zkontroluj_zasady(manifest) + _zkontroluj_tabulky(manifest)
