@@ -1232,7 +1232,7 @@
           "pozadavek": "GET /",
           "ocekavam": 200,
           "obsahuje": ["id=\"nast-kontakt\" href=\"kontakt.html\"", "<a href=\"kontakt.html\" data-t=\"pat.kontakt\">",
-                       "/api/navsteva", "data-ukazka", "data-ukazkova-data"]
+                       "/api/navsteva", "data-ukazka", "id=\"dnes-ukazka\""]
         },
         {
           "jako": "nikdo",

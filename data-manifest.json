@@ -359,6 +359,7 @@
     {
       "nazev": "Resend",
       "ucel": "odeslání přihlašovacího odkazu, odeslání seznamu přípravy na následující den na e-mail servisu a odeslání objednávky předplatného provozovateli i jejího potvrzení zákazníkovi; upozornění na konec zkušebního období; upozornění na konec předplaceného období a odpovědi na hlášení",
+      "ucel_en": "sending the sign-in link, sending the list of wheels to prepare for the next day to the workshop's e-mail, and sending a subscription order to the operator together with its confirmation to the customer; notice of the end of the trial period; notice of the end of the paid period and replies to reports",
       "domena": "api.resend.com",
       "dpa": "https://resend.com/legal/dpa"
     },

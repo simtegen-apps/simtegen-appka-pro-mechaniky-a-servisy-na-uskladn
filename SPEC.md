@@ -141,5 +141,8 @@ _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
 7. **E-mail oznamovatele má nejvýš 200 znaků** (spec délku neurčila), aby se `mailto:` vešlo do limitu pošty.
 8. **Nápověda (`napoveda.json`)** se v seznamu souborů spec neobjevila, pravidla stavby ji ale chtějí podle změn. Nové téma nepřibylo. Téma „Jak nám napsat“ dostalo dva body o nahlášení obsahu (česky i anglicky).
 9. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
-   - `python vykresli_napovedu.py` (změnil se `napoveda.json`) a `python vykresli_zasady.py` (podle pravidel vždy, manifest se ale nemění);
+   - `python vykresli_napovedu.py` (změnil se `napoveda.json`) a `python vykresli_zasady.py` (manifest dostal `ucel_en` u Resendu, viz bod 10);
    - pak `python kontrola_manifestu.py`, `python kontrola_jazyku.py`, `python uat_kontrola.py`, `python bezpecnostni_kontrola.py` a `python vizualni_kontrola.py --prihlasit`.
+10. **Opravné kolo po kontrole manifestu:**
+   - `data-manifest.json`: služba Resend dostala `ucel_en`, tedy týž účel anglicky. Vyžádala si ho kontrola anglických zásad. Český účel ani nic jiného se nemění.
+   - Akceptace „GET /index.html … data-ukazkova-data“: Pneusklad atribut `data-ukazkova-data` nikdy neměl. Ukázková data plní vlastní tlačítko „Naplnit ukázkovými daty“ (`#dnes-ukazka`) přes `/api/ukazkova-data`. Kdyby tlačítko atribut dostalo, převzal by ho šablonový `simtegen.js`: data by se nahrávala dvakrát a `styl.css` by tlačítko schovával. Scénář proto v technickém zápisu hledá `id="dnes-ukazka"`. Smysl kroku zůstává: tlačítko ukázkových dat je v aplikaci dál.
