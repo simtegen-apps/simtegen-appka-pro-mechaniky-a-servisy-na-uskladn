@@ -496,5 +496,27 @@
   "odpovedna_osoba": "jednatel společnosti",
   "zastup": "nestanoven",
   "ucetni": "účetnictví vede správce sám",
-  "sdileci_obrazek": "og.png"
+  "sdileci_obrazek": "og.png",
+  "pravni_vydani": {
+    "zasady": {
+      "verze": "2.3",
+      "od": "2027-01-09"
+    },
+    "podminky": {
+      "verze": "2.3",
+      "od": "2027-01-09"
+    },
+    "dpa": {
+      "verze": "2.3",
+      "od": "2027-01-09"
+    },
+    "smazani": {
+      "verze": "2.3",
+      "od": "2026-12-10"
+    },
+    "zaznam": {
+      "verze": "2.3",
+      "od": "2026-12-10"
+    }
+  }
 }

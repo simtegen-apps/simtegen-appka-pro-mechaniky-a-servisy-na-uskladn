@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="application-name" content="Pneusklad">
+  <meta name="simtegen-verze" content="1.0">
+  <meta name="simtegen-jazyky" content="cs en">
+  <title data-t="kontakt.titulek">Kontakt a nahlášení obsahu | Pneusklad</title>
+  <link rel="stylesheet" href="styl.css">
+  <link rel="stylesheet" href="produkt.css">
+  <style>
+    /* Hlavní akce nad menu, ne pod ním (jako v index.html): .navigace je na
+       telefonu přilepená k dolní hraně (58 px + bezpečný okraj). */
+    @media (max-width: 767px) {
+      .lista-dole { bottom: calc(58px + env(safe-area-inset-bottom)); }
+    }
+    .sekce { display: flex; flex-direction: column; gap: var(--mezera-4); }
+    #kontakt-formular { display: flex; flex-direction: column; gap: var(--mezera-4); }
+    /* Řádky klíč – hodnota jako v Nastavení (index.html). */
+    .radky { display: flex; flex-direction: column; }
+    .radky > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--mezera-4); padding: var(--mezera-2) 0; border-bottom: 1px solid var(--barva-linka); }
+    .radky > div:last-child { border-bottom: 0; }
+    .radky .klic { font-size: var(--velikost-4); color: var(--barva-tuzka); }
+    .radky .hodnota { text-align: right; color: var(--barva-inkoust); overflow-wrap: anywhere; }
+    /* Text oznámení: popisek nad hodnotou, zdůvodnění se zalomí. */
+    #kontakt-text > div { flex-direction: column; gap: var(--mezera-1); }
+    #kontakt-text .hodnota { text-align: left; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <script src="simtegen.js"></script>
+  <script src="texty.js"></script>
+  <!-- Kontaktní místo a nahlášení nezákonného obsahu (podnět právníka).
+       Veřejná stránka bez přihlášení: nic nenačítá z /api ani nic neukládá.
+       Oznámení se složí do e-mailu (mailto:) a odejde z pošty oznamovatele;
+       přijetí potvrzuje člověk ze SimteGen. Adresa je opsaná
+       z data-manifest.json (kontakt_email) — při její změně ji přepište tady. -->
+  <div class="appka">
+    <nav class="navigace" aria-label="Hlavní menu" data-t-aria-label="nav.menu">
+      <a class="znacka" href="/" aria-label="SimteGen"><span class="znacka-ctverec"></span><span class="znacka-slovo">SimteGen</span></a>
+      <a href="/" data-t="sg.napoveda.zpet">Zpět do aplikace</a>
+      <a href="kontakt.html" aria-current="page" data-t="pat.kontakt">Kontakt a nahlášení obsahu</a>
+      <span class="mezera"></span>
+      <button class="nahlasit-chybu" type="button" data-t="nahlasit">Nahlásit chybu</button>
+    </nav>
+    <header class="hlavicka">
+      <h1 data-t="kontakt.nadpis">Kontakt a nahlášení obsahu</h1>
+      <button type="button" class="nahlasit-chybu jen-telefon" aria-label="Nahlásit chybu" data-t-aria-label="nahlasit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>
+      </button>
+    </header>
+    <main class="obsah">
+      <div class="mrizka">
+        <section class="sekce s4">
+          <h2 class="sekce-titulek"><span data-t="kontakt.misto">Kontaktní místo</span></h2>
+          <div class="karta">
+            <div class="radky">
+              <div><span class="klic" data-t="kontakt.email_mista">E-mail</span>
+                <span class="hodnota"><a id="kontakt-email" href="mailto:support@simtegen.com">support@simtegen.com</a></span></div>
+              <div><span class="klic" data-t="kontakt.jazyky_klic">Jazyky</span>
+                <span class="hodnota" data-t="kontakt.jazyky">Čeština, angličtina</span></div>
+            </div>
+          </div>
+          <p data-t="kontakt.clovek">Odpovídá člověk ze SimteGen, ne automat.</p>
+        </section>
+
+        <section class="sekce s8">
+          <h2 class="sekce-titulek"><span data-t="kontakt.nahlasit">Nahlásit nezákonný obsah</span></h2>
+          <form id="kontakt-formular" data-formular>
+            <div class="pole">
+              <label for="kontakt-odkaz" data-t="kontakt.odkaz">Odkaz nebo ID záznamu</label>
+              <input id="kontakt-odkaz" name="odkaz" required maxlength="300" autocomplete="off"
+                     placeholder="např. kód sady 26-0001 nebo adresa stránky" data-t-placeholder="kontakt.odkaz_vzor">
+            </div>
+            <div class="pole">
+              <label for="kontakt-duvod" data-t="kontakt.duvod">Proč je obsah nezákonný</label>
+              <textarea id="kontakt-duvod" name="duvod" rows="5" required minlength="20" maxlength="1500"></textarea>
+            </div>
+            <div class="pole">
+              <label for="kontakt-jmeno" data-t="kontakt.jmeno">Vaše jméno</label>
+              <input id="kontakt-jmeno" name="jmeno" required maxlength="100" autocomplete="name">
+            </div>
+            <div class="pole">
+              <label for="kontakt-email-oznamovatele" data-t="kontakt.email">Váš e-mail</label>
+              <input id="kontakt-email-oznamovatele" name="email" type="email" inputmode="email" required
+                     maxlength="200" autocomplete="email">
+            </div>
+            <label class="volba">
+              <input type="checkbox" id="kontakt-dobra-vira" name="dobra_vira" required>
+              <span data-t="kontakt.dobra_vira">Prohlašuji v dobré víře, že údaje v oznámení jsou přesné a úplné.</span>
+            </label>
+            <p class="napoveda" data-t="kontakt.napoveda">Oznámení se otevře ve vašem e-mailu, odešlete ho tam.</p>
+          </form>
+
+          <div id="kontakt-hotovo" class="sekce" hidden>
+            <p class="hlaska uspech" role="status" data-t="kontakt.pripraveno">Oznámení je připravené ve vašem e-mailu. Po odeslání vám přijetí potvrdíme e-mailem.</p>
+            <p class="hlaska chyba" id="kontakt-neotevreno" role="alert" hidden></p>
+            <div class="karta"><div class="radky" id="kontakt-text"></div></div>
+            <div class="radka">
+              <button type="button" class="tlacitko vedlejsi" id="kontakt-zkopirovat" data-t="kontakt.zkopirovat">Zkopírovat text oznámení</button>
+              <button type="button" class="tlacitko vedlejsi" id="kontakt-upravit" data-t="kontakt.upravit">Upravit oznámení</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="lista-dole" id="kontakt-akce">
+        <button type="submit" form="kontakt-formular" class="tlacitko" id="kontakt-odeslat" data-t="kontakt.odeslat">Odeslat oznámení e-mailem</button>
+      </div>
+    </main>
+    <!-- Bez Podmínek a Odstoupení (placení fakturou): v aplikaci z Google
+         Play nesmí nic vést k placení mimo Google Play. -->
+    <footer class="paticka">
+      <div class="popisek">
+        <a href="napoveda.html" data-t="sg.napoveda">Nápověda</a>
+        <span aria-hidden="true">·</span> <a href="zasady.html" data-t="sg.napoveda.zasady">Zásady zpracování údajů</a>
+        <span aria-hidden="true">·</span> <button class="nahlasit-chybu" type="button" data-t="nahlasit">Nahlásit chybu</button>
+      </div>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      var t = SimteGen.t;
+      var $ = function (id) { return document.getElementById(id); };
+      var form = $("kontakt-formular");
+      var adresa = $("kontakt-email").getAttribute("href").replace(/^mailto:/, "");
+      var text = "";
+      $("kontakt-duvod").setAttribute("data-chyba", t("kontakt.chyba_duvod"));
+      $("kontakt-dobra-vira").setAttribute("data-chyba", t("kontakt.chyba_dobra_vira"));
+
+      function ukazFormular(ano) {
+        form.hidden = !ano;
+        $("kontakt-akce").hidden = !ano;
+        $("kontakt-hotovo").hidden = ano;
+      }
+
+      // SimteGen.formular (data-formular) pustí submit sem jen s platnými poli.
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var radky = [
+          [t("kontakt.odkaz"), form.elements.odkaz.value.trim()],
+          [t("kontakt.duvod"), form.elements.duvod.value.trim()],
+          [t("kontakt.telo_jmeno"), form.elements.jmeno.value.trim()],
+          [t("kontakt.telo_email"), form.elements.email.value.trim()],
+          [t("kontakt.telo_cas"), SimteGen.datum(new Date(), { cas: true, rok: true })],
+          [t("kontakt.telo_jazyk"), SimteGen.jazyk()],
+        ];
+        text = radky.map(function (r) { return r[0] + ": " + r[1]; }).join("\n") + "\n\n" + t("kontakt.dobra_vira");
+        var vypis = $("kontakt-text");
+        vypis.textContent = "";
+        radky.concat([[t("kontakt.telo_prohlaseni"), t("kontakt.dobra_vira")]]).forEach(function (r) {
+          var radek = document.createElement("div");
+          var klic = document.createElement("span");
+          var hodnota = document.createElement("span");
+          klic.className = "klic";
+          hodnota.className = "hodnota";
+          klic.textContent = r[0];
+          hodnota.textContent = r[1];
+          radek.appendChild(klic);
+          radek.appendChild(hodnota);
+          vypis.appendChild(radek);
+        });
+
+        var tlacitko = $("kontakt-odeslat");
+        var odesel = false;
+        var opustil = function () { odesel = true; };
+        window.addEventListener("blur", opustil, { once: true });
+        tlacitko.setAttribute("aria-busy", "true");
+        location.href = "mailto:" + adresa + "?subject=" + encodeURIComponent(t("kontakt.predmet"))
+          + "&body=" + encodeURIComponent(text);
+        $("kontakt-neotevreno").hidden = true;
+        ukazFormular(false);
+        setTimeout(function () {
+          tlacitko.removeAttribute("aria-busy");
+          window.removeEventListener("blur", opustil);
+          if (odesel || document.hidden) return;
+          $("kontakt-neotevreno").textContent = t("kontakt.neotevreno", { email: adresa });
+          $("kontakt-neotevreno").hidden = false;
+        }, 2000);
+      });
+
+      $("kontakt-upravit").addEventListener("click", function () {
+        ukazFormular(true);
+        form.elements.odkaz.focus();
+      });
+
+      $("kontakt-zkopirovat").addEventListener("click", function () {
+        var nahradni = function () {
+          SimteGen.zeptej(t("kontakt.zkopirovat"), { popisek: t("kontakt.nahlasit"), hodnota: text });
+        };
+        if (!navigator.clipboard || !navigator.clipboard.writeText) return nahradni();
+        navigator.clipboard.writeText(text).then(function () {
+          var toast = document.createElement("div");
+          toast.className = "toast";
+          toast.setAttribute("role", "status");
+          toast.textContent = t("kontakt.zkopirovano");
+          document.body.appendChild(toast);
+          setTimeout(function () { toast.remove(); }, 4000);
+        }, nahradni);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -32,7 +32,8 @@
           "stitek": "Prepare wheels",
           "titulek": "Tomorrow's wheels with rack positions"
         }
-      ]
+      ],
+      "video": ""
     }
   },
   "nazev": "Pneusklad: uskladnění pneu",
@@ -88,6 +89,7 @@
       ]
     }
   ],
+  "video": "",
   "zasady_cesta": "/privacy.html",
   "ucty": true,
   "smazani_uctu_cesta": "/smazani-uctu.html",

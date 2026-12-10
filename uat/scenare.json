@@ -1205,6 +1205,81 @@
           "neobsahuje": ["UAT-nahlaseni-AI"]
         }
       ]
+    },
+    {
+      "nazev": "Kontakt a nahlášení obsahu (build 24): veřejná stránka s kontaktním místem a formulářem, odkazy z Nastavení a patičky",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /kontakt",
+          "ocekavam": 200,
+          "obsahuje": ["mailto:support@simtegen.com", "Čeština, angličtina", "Odpovídá člověk ze SimteGen, ne automat."]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /kontakt",
+          "ocekavam": 200,
+          "obsahuje": ["Nahlásit nezákonný obsah", "id=\"kontakt-odkaz\" name=\"odkaz\" required",
+                       "id=\"kontakt-duvod\" name=\"duvod\" rows=\"5\" required",
+                       "id=\"kontakt-jmeno\" name=\"jmeno\" required",
+                       "id=\"kontakt-email-oznamovatele\" name=\"email\" type=\"email\"",
+                       "id=\"kontakt-dobra-vira\" name=\"dobra_vira\" required",
+                       "Odeslat oznámení e-mailem", "\"mailto:\" + adresa"],
+          "neobsahuje": ["/api/", "data-objednavka", "podminky.html"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["id=\"nast-kontakt\" href=\"kontakt.html\"", "<a href=\"kontakt.html\" data-t=\"pat.kontakt\">",
+                       "/api/navsteva", "data-ukazka", "data-ukazkova-data"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /texty.js",
+          "ocekavam": 200,
+          "obsahuje": ["\"kontakt.nadpis\": \"Kontakt a nahlášení obsahu\"", "\"kontakt.nadpis\": \"Contact and content reporting\"",
+                       "\"kontakt.odeslat\": \"Odeslat oznámení e-mailem\"", "\"kontakt.odeslat\": \"Send the report by e-mail\""]
+        }
+      ]
+    },
+    {
+      "nazev": "Kontakt a nahlášení obsahu (build 24): evidence sad funguje dál a účet B nevidí sadu účtu A",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/sady",
+          "telo": {
+            "jmeno": "UAT-kontakt-Alfa",
+            "telefon": "601000924",
+            "spz": "UAT2424",
+            "typ": "letni",
+            "rozmer": "195/65 R15",
+            "pocet_kusu": 4,
+            "pozice": "UATKONTAKT-01"
+          },
+          "ocekavam": 200,
+          "uloz": { "kod_kontakt": "sada.kod" }
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/sady?stav=vse&q=UATKONTAKT",
+          "ocekavam": 200,
+          "obsahuje": ["{kod_kontakt}", "195/65 R15", "UAT-kontakt-Alfa"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/sady?stav=vse&q=UATKONTAKT",
+          "ocekavam": 200,
+          "neobsahuje": ["{kod_kontakt}", "UAT-kontakt-Alfa", "UATKONTAKT-01"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/sady?stav=vse",
+          "ocekavam": 200,
+          "obsahuje": ["{kod_kontakt}"]
+        }
+      ]
     }
   ]
 }

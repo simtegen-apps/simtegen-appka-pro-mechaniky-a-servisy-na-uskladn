@@ -285,6 +285,29 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
 - Hlášky serveru mají `kod` bez tečky (`import_chybi_jmeno` …), protože
   `SimteGen.chyba` jiný kód nepřeloží.
 
+## Kontakt a nahlášení obsahu (build 24)
+
+Veřejná stránka `web/kontakt.html` (adresa `/kontakt`, bez přihlášení).
+Vede na ni řádek „Kontakt a nahlášení obsahu“ v Nastavení (všechny role,
+i po konci předplatného) a odkaz v patičce úvodu a Účtu a dat.
+
+- **Kontaktní místo:** e-mail `support@simtegen.com`, jazyky čeština
+  a angličtina, odpovídá člověk. Adresa je **opsaná** z `data-manifest.json`
+  (`kontakt_email`) do jediného prvku `#kontakt-email`. Když se v manifestu
+  změní, přepište ji i tady (hlídá to scénář v `uat/scenare.json`).
+- **Nahlásit nezákonný obsah:** formulář (odkaz nebo ID záznamu,
+  zdůvodnění, jméno, e-mail, prohlášení o dobré víře) se neposílá na
+  server. Inline skript stránky složí `mailto:` na kontaktní adresu
+  a otevře poštu oznamovatele, stránka pak ukáže text oznámení
+  a „Zkopírovat text oznámení“. Když se pošta do 2 s neotevře, ukáže
+  hlášku s adresou. Přijetí potvrzuje e-mailem člověk ze SimteGen.
+- Nic se neukládá a nic nového se nevolá ven: manifest, migrace, zásady
+  ani `functions/` se nemění. Automatické odeslání a potvrzení serverem
+  by potřebovaly veřejný zapisující endpoint a změnu zásad. Jsou
+  ve specifikaci ve „vynechano“ a vrací se majiteli.
+- Patička stránky nemá Podmínky ani Odstoupení (placení fakturou), takže
+  v aplikaci z Google Play z ní nic nevede k placení mimo Google Play.
+
 ## Google Play
 
 Pneusklad je od buildu 10 i aplikace v Google Play (Trusted Web Activity,

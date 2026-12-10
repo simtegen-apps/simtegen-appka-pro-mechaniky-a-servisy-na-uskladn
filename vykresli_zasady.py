@@ -23,7 +23,10 @@ comparison is a plain string equality. Stdlib only.
 
 from __future__ import annotations
 
+import ast
+import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -71,11 +74,230 @@ _STYL = """    body { font-family: system-ui, sans-serif; max-width: 40rem; marg
 # file, so their version belongs to the template, not to a product: a
 # manifest's old "verze_dokumentu"/"ucinnost_od" (Kusovník carried "2.0"
 # and an empty date) would otherwise stamp new clauses with a stale version
-# or a red "(doplnit …)". Version 2.1 = the review of 23. 11. 2026: AI in
-# support (Anthropic, AI Act art. 50), customers' clients' data out of the
-# controller's table, English DPA, firm's registry in English.
-VERZE = "2.1"
-UCINNOST = "24. 11. 2026"
+# or a red "(doplnit …)".
+#
+# Every versioned document has its own version, moved only by its own
+# wording (the directors' decision of 9. 12. 2026): the texts changed
+# between 2.–8. 12. 2026 (the AI helper) while every page kept saying
+# "2.1 · 24. 11. 2026", and the firm's lawyer read that as the page lying
+# about its own date. A row of VERZE_DOKUMENTU = (version, the template's
+# date, kind, otisk_dokumentu()). A change of a document's wording without
+# a new row fails tests/test_zasady_pravnik.py, which prints the row to
+# add; the person adding it chooses only the kind:
+#   "vecna"    — a substantive change: the terms and the policy promise
+#                30 days' notice, so a product that already showed an
+#                earlier version becomes bound on the day of publication
+#                + 30 days (and shows that date from the day it publishes);
+#   "redakcni" — wording, a correction, a translation: in force at once.
+# The date a product shows is its own (pravni_vydani in its manifest,
+# stamped by SimteGen when it runs the generator over the product — see
+# vydani()): a product that gets a refresh a week later must not claim the
+# text was in force a week before it was published. The template's date
+# shows only where nothing has been stamped yet (the template's own sample,
+# an older product before its next refresh). Rows are history: never edit
+# an old one; the old text is regenerated from git by its fingerprint.
+#   2.2 = the state of 9. 12. 2026 (the AI helper, texts D/E/F; browser
+#         storage item by item; English processors from ucel_en).
+#   2.3 = the corrections of 9. 12. 2026 after the review: the template's
+#         own draft keys, a version per document, the deletion page dated.
+VERZE_DOKUMENTU = {
+    "zasady": (("2.2", "9. 12. 2026", "vecna", "b110fd9ae3f2a224ecf8a811a812c8ad412b10650205db05e2715d11c0845b1b"),
+               ("2.3", "9. 12. 2026", "redakcni", "81d2fc8c35bf1c195c153f8e26cbbe4aba86f558240cdcf29354cb639af0df8e")),
+    "podminky": (("2.2", "9. 12. 2026", "vecna", "718bf5ac276a40f70df1ddaaf5a4317ccfdfb0667d81d77eb62e9b7e2e5ceece"),
+                 ("2.3", "9. 12. 2026", "redakcni", "2b8e7cb595de4c36f6280b4a6b7e0b513e3f1dc75b5922b9d12ccc84263a971e")),
+    "dpa": (("2.2", "9. 12. 2026", "vecna", "ca35f108c92aa952b0deff53ee399363852da19beec4bd78bacb55631e590a74"),
+            ("2.3", "9. 12. 2026", "redakcni", "8b55a5281d8f55e3ca844050e120920f1c37e40a2d4ecf958b04a5e962aa21b3")),
+    "smazani": (("2.3", "9. 12. 2026", "redakcni", "48dcd4a4a5b87438d1c5ea33dfd80ecb21336ba25047ded7c357319be2d72f9e"),),
+    "zaznam": (("2.2", "9. 12. 2026", "vecna", "8df0733980a13b0094a888fb8a37ce9aafa0f99206109720b46a1e3b09e93c0c"),
+               ("2.3", "9. 12. 2026", "redakcni", "aed6d3729d8001db12a02aa7a675bbdcc027847287a100359e1abac916c6970d")),
+}
+# The renderers behind each document: its fingerprint covers them and
+# everything they reach in this file (otisk_dokumentu).
+_DOKUMENTY = {
+    "zasady": ("vykresli_zasady", "vykresli_privacy"),
+    "podminky": ("vykresli_podminky", "vykresli_terms", "vykresli_podminky_js"),
+    "dpa": ("vykresli_dpa", "vykresli_dpa_en"),
+    "smazani": ("vykresli_smazani",),
+    "zaznam": ("vykresli_zaznam",),
+}
+# Texts D/E/F of the AI helper (approved by the lawyer 1. 12. 2026, photos
+# 6. 12.): an account consents to them, so a change of their wording is a
+# new SOUHLAS_VERZE in moduly/ai/ai.js and web/ai.js (CLAUDE.md) — every
+# account then consents again. SOUHLAS_TEXTU pairs that consent version
+# with the fingerprint of the texts; the test holds the three together.
+_AI_TEXTY = ("_POMOCNIK_AI_CS", "_POMOCNIK_AI_EN", "_POMOCNIK_AI_PODMINKY_CS", "_POMOCNIK_AI_PODMINKY_EN",
+             "_DPA_AI", "_DPA_AI_EN", "_FOTO_ZASADY_CS", "_FOTO_ZASADY_EN", "_FOTO_PODMINKY_CS",
+             "_FOTO_PODMINKY_EN", "_FOTO_DPA_CS", "_FOTO_DPA_EN")
+SOUHLAS_TEXTU = (("2026-12-06", "b18eb1eadc0e642934f0c36546d6930f37c0a0e5651bb9d5e7d9f86091c2f878"),)
+# Out of every fingerprint: the version machinery itself (a new row would
+# chase its own tail; the 2.1-era names are here so a fingerprint of an
+# old revision is computed the same way), and the page's CSS and script,
+# which carry no words a reader agrees to.
+_MIMO_OTISK = {"VERZE_DOKUMENTU", "SOUHLAS_TEXTU", "_verze", "VERZE_TEXTU", "VERZE", "UCINNOST",
+               "_STYL", "_APLIKACE_STYL", "_APLIKACE_BEZ_JS"}
+_VYDANI = "pravni_vydani"
+_OZNAMENI_DNI = 30  # the notice the terms (§ 10) and the policy promise
+# The documents that notice binds: what the customer agrees to. The record
+# of processing is our own register and the deletion page an instruction —
+# their new wording holds from the day it is published.
+_S_OZNAMENIM = ("zasady", "podminky", "dpa")
+
+
+def _otisk(koreny, zdroj: str | None = None) -> str:
+    """SHA-256 over every string literal reachable from `koreny` (top-level
+    names of this file): their own literals and those of every top-level
+    function and constant they name, transitively. Without docstrings, the
+    messages printed to the console and _MIMO_OTISK. Each literal with its
+    whitespace collapsed (a wrapped line or a double space in the HTML is
+    not a new text), the list sorted (no dependence on how a given Python
+    walks the tree — 3.11 on the mini PC, newer on the dev machine).
+
+    All literals, not only words: "USA" → "EU" in _ZPRACOVATELE_SIDLO is a
+    transfer to a third country, and a needless new version is the safe
+    direction of error (the review of 9. 12. 2026). Literals, not rendered
+    pages: a page shows only the branches its manifest turns on (AI,
+    photos, Play, English), and a sample product would miss the others.
+    Known limit: a change of LOGIC alone (a condition that now prints an
+    existing sentence in another case) keeps the fingerprint — such a
+    change needs its row added by hand, and the reviewer has to ask."""
+    if zdroj is None:
+        zdroj = Path(__file__).read_text(encoding="utf-8")
+    strom = ast.parse(zdroj)
+    jmena: dict[str, list[ast.AST]] = {}
+    for uzel in strom.body:
+        if isinstance(uzel, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            jmena.setdefault(uzel.name, []).append(uzel)
+        elif isinstance(uzel, (ast.Assign, ast.AnnAssign)):
+            for cil in (uzel.targets if isinstance(uzel, ast.Assign) else [uzel.target]):
+                for pod in ast.walk(cil):
+                    if isinstance(pod, ast.Name):
+                        jmena.setdefault(pod.id, []).append(uzel)
+    vynechat: set[int] = set()
+    for uzel in ast.walk(strom):
+        if isinstance(uzel, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and uzel.body:
+            prvni = uzel.body[0]
+            if isinstance(prvni, ast.Expr) and isinstance(prvni.value, ast.Constant):
+                vynechat.add(id(prvni.value))
+        if isinstance(uzel, ast.Call) and isinstance(uzel.func, ast.Name) and uzel.func.id == "print":
+            vynechat.update(id(pod) for pod in ast.walk(uzel))
+    videno: set[str] = set()
+    fronta = [k for k in koreny if k not in _MIMO_OTISK]
+    texty: list[str] = []
+    while fronta:
+        jmeno = fronta.pop()
+        if jmeno in videno or jmeno not in jmena:
+            continue
+        videno.add(jmeno)
+        for uzel in jmena[jmeno]:
+            for pod in ast.walk(uzel):
+                if isinstance(pod, ast.Name) and pod.id not in videno and pod.id not in _MIMO_OTISK:
+                    fronta.append(pod.id)
+                elif (isinstance(pod, ast.Constant) and isinstance(pod.value, str)
+                      and id(pod) not in vynechat):
+                    texty.append(" ".join(pod.value.split()))
+    return hashlib.sha256("\x00".join(sorted(texty)).encode("utf-8")).hexdigest()
+
+
+def otisk_dokumentu(dokument: str, zdroj: str | None = None) -> str:
+    return _otisk(_DOKUMENTY[dokument], zdroj)
+
+
+def otisk_ai(zdroj: str | None = None) -> str:
+    return _otisk(_AI_TEXTY, zdroj)
+
+
+def _datum_cs(iso: str) -> str:
+    rok, mesic, den = (int(x) for x in iso.split("-"))
+    return f"{den}. {mesic}. {rok}"
+
+
+def _verze(manifest: dict, dokument: str) -> tuple[str, str]:
+    """(version, effective date "D. M. RRRR") the page of `dokument` shows:
+    the template's current version, dated by the product's own stamp when
+    it matches that version, else by the template's row (nothing stamped
+    yet). A stamp for another version is stale — kontrola_manifestu
+    (vydani_nesedi) fails CI on it, the page still renders."""
+    verze, den = VERZE_DOKUMENTU[dokument][-1][:2]
+    zaznam = manifest.get(_VYDANI) if isinstance(manifest.get(_VYDANI), dict) else {}
+    zaznam = zaznam.get(dokument) if isinstance(zaznam.get(dokument), dict) else {}
+    if zaznam.get("verze") == verze and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(zaznam.get("od") or "")):
+        den = _datum_cs(zaznam["od"])
+    return verze, den
+
+
+def vydani(manifest: dict, dnes, predchozi: dict | None = None) -> dict:
+    """The product's pravni_vydani after publishing today: a document whose
+    stamp names the current version keeps it; any other gets today — or
+    today + 30 days when the product had already shown an earlier version
+    and some version since then is substantive ("vecna"). Never earlier
+    than a date already announced: a wording fix landing inside the 30 days
+    of a substantive change must not bring that change forward.
+
+    What the product showed comes from its stamp, else from `predchozi`
+    (dokument → version read off its current page, _verze_na_strankach):
+    the products live before 9. 12. 2026 carry no stamp, yet their pages
+    said 2.1 — their first refresh is a change of a text already shown. A
+    new product's page is the template's sample at the current version,
+    so it starts at once. Run only by SimteGen over a product
+    (SIMTEGEN_VYDANI, repo.spust_skript), never by hand in the template."""
+    from datetime import date, timedelta
+
+    stare = manifest.get(_VYDANI) if isinstance(manifest.get(_VYDANI), dict) else {}
+    nove = {}
+    for dokument, radky in VERZE_DOKUMENTU.items():
+        zaznam = stare.get(dokument) if isinstance(stare.get(dokument), dict) else {}
+        verze = radky[-1][0]
+        platne_od = str(zaznam.get("od") or "")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", platne_od):
+            zaznam, platne_od = {}, ""
+        if zaznam.get("verze") == verze:
+            nove[dokument] = {"verze": verze, "od": platne_od}
+            continue
+        drive = zaznam.get("verze") or (predchozi or {}).get(dokument)
+        if drive == verze:  # the template's sample at the current version
+            drive = None
+        verze_radku = [r[0] for r in radky]
+        od_radku = verze_radku.index(drive) + 1 if drive in verze_radku else 0
+        vecna = (dokument in _S_OZNAMENIM and bool(drive)
+                 and any(r[2] == "vecna" for r in radky[od_radku:]))
+        od = dnes + timedelta(days=_OZNAMENI_DNI) if vecna else dnes
+        if platne_od and date.fromisoformat(platne_od) > od:
+            od = date.fromisoformat(platne_od)
+        nove[dokument] = {"verze": verze, "od": od.isoformat()}
+    return nove
+
+
+def _verze_na_strankach() -> dict:
+    """dokument → the version its page in this product shows now (the
+    "Verze X" line the generator wrote last time), for vydani()."""
+    stranky = {"zasady": ZASADY, "podminky": PODMINKY, "dpa": DPA, "smazani": SMAZANI, "zaznam": ZAZNAM}
+    verze = {}
+    for dokument, path in stranky.items():
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        nalez = re.search(r"Verze:?\**\s+(\d+(?:\.\d+)+)", text)
+        if nalez:
+            verze[dokument] = nalez.group(1)
+    return verze
+
+
+def vydani_nesedi(manifest: dict) -> list[str]:
+    """CI (kontrola_manifestu): a stamp naming another version than the
+    template's — the generator was run without SimteGen's stamp, or by
+    hand. No stamp at all is fine (an older product before its refresh,
+    the template's sample)."""
+    if _VYDANI not in manifest:
+        return []
+    zaznam = manifest[_VYDANI] if isinstance(manifest[_VYDANI], dict) else {}
+    spatne = [d for d, radky in VERZE_DOKUMENTU.items()
+              if not isinstance(zaznam.get(d), dict) or zaznam[d].get("verze") != radky[-1][0]
+              or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(zaznam[d].get("od") or ""))]
+    if not spatne:
+        return []
+    return [f"data-manifest.json: {_VYDANI} neodpovídá verzím právních textů šablony ({', '.join(spatne)}) — "
+            "razítko vydání píše SimteGen, když generátor spouští nad produktem; needituj ho ručně."]
 # Retention the review confirmed (23. 11. 2026) for the two rows the
 # template itself adds; a manifest may still say otherwise for its product.
 RETENCE_LOGY = "30 dní"
@@ -316,9 +538,10 @@ def _identita_html(manifest: dict, *, plna: bool) -> str:
     return ", ".join(parts)
 
 
-def _meta(manifest: dict, *, cinna: bool = False) -> str:
+def _meta(manifest: dict, dokument: str, *, cinna: bool = False) -> str:
     slovo = "účinná od" if cinna else "účinné od"
-    return (f'  <p class="meta">Verze {VERZE} · {slovo} {UCINNOST} · '
+    verze, den = _verze(manifest, dokument)
+    return (f'  <p class="meta">Verze {verze} · {slovo} {den} · '
             "předchozí verze poskytneme na vyžádání.</p>")
 
 
@@ -413,6 +636,12 @@ def vykresli_podminky_js(manifest: dict) -> str | None:
 """
 
 
+def _obsahuje(text: str, fraze: str) -> bool:
+    """`fraze` as whole words in `text`: a plain `in` found "EU" in "EUR"
+    and left the location out of a line that never named it."""
+    return re.search(r"(?<!\w)" + re.escape(fraze) + r"(?!\w)", text) is not None
+
+
 def _zpracovatel_radek(s: dict) -> tuple[str, str, str, str]:
     """(full legal name, country, location text, DPA url) for a declared service."""
     nazev = s.get("nazev") or ""
@@ -429,7 +658,8 @@ def _radky_sluzby(manifest: dict) -> str:
         # template's own Cloudflare purpose names the EU instance, and the
         # policy printed it twice (lawyer's review 29. 11. 2026).
         ucel = str(s.get("ucel", ""))
-        uz_tam = kde and (kde in ucel or ("primární instance" in kde and "primární instance" in ucel))
+        uz_tam = kde and (_obsahuje(ucel, kde)
+                          or (_obsahuje(kde, "primární instance") and _obsahuje(ucel, "primární instance")))
         kde_txt = f" ({_esc(kde)})" if kde and not uz_tam else ""
         # With the AI module Cloudflare also runs the AI gateway — the legal
         # review of 1. 12. 2026 asked for it among the processors; the
@@ -445,6 +675,140 @@ def _radky_cookies(manifest: dict) -> str:
         rows.append(f"    <li><code>{_esc(c.get('nazev', ''))}</code> — "
                     f"{_esc(c.get('ucel', ''))}; platnost {_esc(c.get('trvani', ''))}.</li>")
     return "\n".join(rows)
+
+
+# The template's own browser item (simtegen.js): language and currency the
+# customer switched by hand. It has its own paragraph in every policy, so a
+# product that declares it too (Kusovník did) is not listed twice.
+_VOLBA = "sg-volba"
+# The template's form drafts (simtegen.js, SimteGen.formular): a form with
+# data-koncept="X" keeps its draft under sg-koncept:<account mark>:<page>:X
+# and the last signed-in account's mark under sg-koncept-ucet. The keys
+# are the template's, so the template names them — the policy used to
+# print whatever label the manifest gave (Gatelog: "koncept-servis", a key
+# that exists nowhere) and missed the account mark altogether (the review
+# of 9. 12. 2026). A product may still give a draft its own purpose by
+# declaring "sg-koncept:X"; the duration is the template's code, not a
+# declaration: KONCEPT_DNI and the wipe on logout and account deletion.
+_KONCEPT = "sg-koncept:"
+_KONCEPT_UCET = "sg-koncept-ucet"
+_KONCEPT_ATRIBUT = re.compile(r"""data-koncept\s*=\s*["']([^"']+)["']""")
+_KONCEPT_UCEL_CS = ("rozepsaný formulář „{x}“ se drží v tomto zařízení, aby ho nesmazalo zavření aplikace ani "
+                    "výpadek signálu; klíč nese pseudonymní otisk vašeho účtu (ne e-mail), takže ho jiný účet "
+                    "na stejném zařízení neuvidí")
+_KONCEPT_UCEL_EN = ("the form “{x}” you are filling in is kept on this device so that closing the app or a lost "
+                    "signal does not lose it; the key carries a pseudonymous fingerprint of your account (not the "
+                    "e-mail), so another account on the same device does not see it")
+_KONCEPT_TRVANI_CS = ("do odeslání formuláře, odhlášení nebo smazání účtu; po 30 dnech se už nevrátí a smaže se "
+                      "při dalším otevření stránky")
+_KONCEPT_TRVANI_EN = ("until the form is sent, you sign out or delete the account; after 30 days it no longer comes "
+                      "back and is removed the next time the page opens")
+_KONCEPT_UCET_CS = ("pseudonymní otisk posledního přihlášeného účtu (ne e-mail), aby se rozepsaný formulář vrátil "
+                    "i bez signálu; uchovává se do odhlášení nebo smazání účtu.")
+_KONCEPT_UCET_EN = ("a pseudonymous fingerprint of the last signed-in account (not the e-mail), so that a form "
+                    "being filled in comes back even without a signal; kept until you sign out or delete the "
+                    "account.")
+
+
+def _polozky(manifest: dict) -> list:
+    """uloziste_v_prohlizeci as a list whatever the manifest holds — a
+    string or a number there crashed every renderer with a traceback;
+    kontrola_manifestu reports the shape in words."""
+    polozky = manifest.get("uloziste_v_prohlizeci")
+    return polozky if isinstance(polozky, list) else []
+
+
+def koncepty() -> list[str]:
+    """The draft names the product's pages ask for (data-koncept="X" in
+    web/, the template's own simtegen.js aside)."""
+    jmena: set[str] = set()
+    if WEB.is_dir():
+        for path in sorted(WEB.rglob("*")):
+            if path.suffix.lower() in (".html", ".htm", ".js", ".mjs") and path.name != "simtegen.js":
+                jmena.update(_KONCEPT_ATRIBUT.findall(path.read_text(encoding="utf-8", errors="replace")))
+    return sorted(jmena)
+
+
+def koncept_deklarace(nazev: str, jmena: list[str]) -> str | None:
+    """The draft a declared item describes: "sg-koncept:X", or the older
+    label "koncept-X" (DESIGN.md's example until 9. 12. 2026) — kept so a
+    product that has it is not blocked; kontrola_manifestu asks to rename."""
+    for x in jmena:
+        if nazev in (_KONCEPT + x, "koncept-" + x):
+            return x
+    return None
+
+
+def _uloziste(manifest: dict) -> list[dict]:
+    """The product's own browser-storage items (manifest
+    uloziste_v_prohlizeci), without sg-volba and the drafts, which the
+    template names itself. The policy used to know only sg-volba — a
+    product's draft kept for 30 days was declared and checked by CI, yet
+    never reached the reader (the lawyer, 9. 12. 2026). kontrola_manifestu
+    checks the shape; here a malformed item is skipped rather than printed
+    half-empty."""
+    jmena = koncepty()
+    return [p for p in _polozky(manifest)
+            if isinstance(p, dict) and isinstance(p.get("nazev"), str) and p["nazev"].strip()
+            and p["nazev"] != _VOLBA and koncept_deklarace(p["nazev"], jmena) is None]
+
+
+def _koncepty_radky(manifest: dict) -> list[tuple[str, dict, str]]:
+    """(name, its declaration or {}, key as printed) for each draft."""
+    deklarace: dict[str, dict] = {}
+    jmena = koncepty()
+    for p in _polozky(manifest):
+        if isinstance(p, dict) and isinstance(p.get("nazev"), str):
+            x = koncept_deklarace(p["nazev"], jmena)
+            if x is not None:
+                deklarace.setdefault(x, p)
+    return [(x, deklarace.get(x, {}), f"{_KONCEPT}…:…:{x}") for x in jmena]
+
+
+def _odstavec_uloziste(manifest: dict) -> str:
+    radky = []
+    drafty = _koncepty_radky(manifest)
+    for x, p, klic in drafty:
+        ucel = str(p.get("ucel") or "").strip() or _KONCEPT_UCEL_CS.format(x=x)
+        radky.append(f"    <li><code>{_esc(klic)}</code> — {_esc(ucel)}; uchovává se {_KONCEPT_TRVANI_CS}.</li>")
+    if drafty:
+        radky.append(f"    <li><code>{_KONCEPT_UCET}</code> — {_KONCEPT_UCET_CS}</li>")
+    for p in _uloziste(manifest):
+        radky.append(f"    <li><code>{_esc(p['nazev'])}</code> — {_esc(p.get('ucel', ''))}; "
+                     f"uchovává se {_esc(p.get('trvani', ''))}.</li>")
+    if not radky:
+        return ""
+    return ("  <p>V úložišti prohlížeče si aplikace pamatuje ještě tyto položky; smažete je také "
+            "vymazáním dat stránky v prohlížeči:</p>\n  <ul>\n" + "\n".join(radky) + "\n  </ul>\n")
+
+
+def _odstavec_uloziste_en(manifest: dict) -> str:
+    radky = []
+    drafty = _koncepty_radky(manifest)
+    for x, p, klic in drafty:
+        en = p.get("en") if isinstance(p.get("en"), dict) else {}
+        if str(en.get("ucel") or "").strip():
+            ucel = en["ucel"]
+        elif str(p.get("ucel") or "").strip():
+            ucel = _en_text(p["ucel"])
+        else:
+            ucel = _KONCEPT_UCEL_EN.format(x=x)
+        radky.append(f"    <li><code>{_esc(klic)}</code> — {_esc(ucel)}; kept {_KONCEPT_TRVANI_EN}.</li>")
+    if drafty:
+        radky.append(f"    <li><code>{_KONCEPT_UCET}</code> — {_KONCEPT_UCET_EN}</li>")
+    for p in _uloziste(manifest):
+        en = p.get("en") if isinstance(p.get("en"), dict) else {}
+        if str(en.get("ucel") or "").strip() and str(en.get("trvani") or "").strip():
+            popis = f"{_esc(en['ucel'])}; kept {_esc(en['trvani'])}."
+        else:
+            # Without its English, the Czech line whole and marked — not
+            # "kept do uložení zakázky", half one language, half the other.
+            popis = f"{_esc(p.get('ucel', ''))}; uchovává se {_esc(p.get('trvani', ''))}{_V_CESTINE}."
+        radky.append(f"    <li><code>{_esc(p['nazev'])}</code> — {popis}</li>")
+    if not radky:
+        return ""
+    return ("  <p>The app also keeps these items in your browser's storage; you remove them, too, by clearing "
+            "the site's data in your browser:</p>\n  <ul>\n" + "\n".join(radky) + "\n  </ul>\n")
 
 
 def _ukladame(manifest: dict) -> list[dict]:
@@ -705,7 +1069,7 @@ def vykresli_zasady(manifest: dict) -> str:
     )
     return f"""{_hlava(f"Zásady zpracování údajů — {produkt}")}
   <h1>Zásady zpracování údajů</h1>
-{_meta(manifest)}
+{_meta(manifest, "zasady")}
 
   <p>Služba <strong>{_esc(produkt)}</strong>, provozovatel a správce údajů
   {_identita_html(manifest, plna=False)}. S dotazy k údajům nás kontaktujte na uvedeném e-mailu.</p>
@@ -766,7 +1130,7 @@ def vykresli_zasady(manifest: dict) -> str:
   jiného v ní není a nikam se neodesílá; smažete ji vymazáním dat stránky v prohlížeči.
   Výchozí měnu volíme podle země, ze které se připojujete — tu zná náš poskytovatel
   hostingu z připojení a nikde ji neukládáme.</p>
-
+{_odstavec_uloziste(manifest)}
   <h2>Vaše práva</h2>
   <ul>
     <li><strong>Přístup k údajům a jejich výpis</strong> si kdykoli stáhnete přímo v aplikaci
@@ -871,7 +1235,7 @@ def vykresli_podminky(manifest: dict) -> str:
     zkusebni = manifest.get("zkusebni_dni") or 30
     return f"""{_hlava(f"Obchodní podmínky — {produkt}", aplikace=_play(manifest))}
   <h1>Obchodní podmínky služby {_esc(produkt)}</h1>
-{_meta(manifest)}
+{_meta(manifest, "podminky")}
 
   <p>Poskytovatel: {_identita_html(manifest, plna=True)}.</p>
 
@@ -1114,7 +1478,7 @@ def vykresli_dpa(manifest: dict) -> str:
     produkt = _produkt(manifest)
     return f"""{_hlava(f"Zpracovatelská smlouva — {produkt}")}
   <h1>Smlouva o zpracování osobních údajů</h1>
-{_meta(manifest, cinna=True)}
+{_meta(manifest, "dpa", cinna=True)}
 
   <p>Uzavřená podle čl. 28 nařízení (EU) 2016/679 (GDPR) mezi <strong>zákazníkem</strong>
   služby {_esc(produkt)} jako <strong>správcem</strong> a {_identita_html(manifest, plna=False)}
@@ -1283,7 +1647,7 @@ Entity, ve kterých jsou údaje vložené zákazníkem:
     return f"""<!-- {_HLAVICKA} -->
 # Záznam o činnostech zpracování — {produkt}
 
-**Verze:** {VERZE} · **poslední aktualizace:** {UCINNOST} · **zpracoval:** {_m(manifest, 'odpovedna_osoba', 'doplnit jméno')}
+**Verze:** {_verze(manifest, 'zaznam')[0]} · **poslední aktualizace:** {_verze(manifest, 'zaznam')[1]} · **zpracoval:** {_m(manifest, 'odpovedna_osoba', 'doplnit jméno')}
 **Přezkoumat:** nejméně 1× ročně a při každé změně zpracování, zpracovatelů nebo účelů.
 
 **Správce:** {provozovatel}, IČO {_m(manifest, 'ico', 'doplnit')}, se sídlem {_m(manifest, 'sidlo', 'doplnit')},
@@ -1510,6 +1874,7 @@ def vykresli_smazani(manifest: dict) -> str:
 """
     return f"""{_hlava(f"Smazání účtu a údajů — {_produkt(manifest)}")}
   <h1>Smazání účtu a údajů — {produkt}</h1>
+{_meta(manifest, "smazani")}
   <p>Službu {produkt} provozuje {provozovatel}, kontakt {kontakt}.</p>
 
   <h2>V aplikaci</h2>
@@ -1538,6 +1903,7 @@ def vykresli_smazani(manifest: dict) -> str:
 
   <section lang="en">
   <h2>Deleting your account and data — {produkt}</h2>
+  <p class="meta">Version {_verze(manifest, "smazani")[0]} · effective from {_en_datum(_verze(manifest, "smazani")[1])}.</p>
   <p>{produkt} is run by {provozovatel}, contact {kontakt}.</p>
   <h3>In the app</h3>
   <ol>
@@ -1724,6 +2090,140 @@ _EN_SLUZBY = {
                   "data is not used to train models; more complex and legal matters are handled by a person",
                   "USA"),
 }
+# The Czech purposes _EN_SLUZBY translates: the template's manifest
+# (sablona_pamet/data-manifest.json, also its earlier wordings that older
+# products still carry), the Play module (stavitel's prompt), the AI module
+# (moduly/ai/manifest.json) and _ANTHROPIC. Any other wording is the
+# product's own — Pneusklad's Resend also sends the next day's preparation
+# list, Gatelog's reminders to the customer's clients — and the template's
+# English said nothing of it (the lawyer, 9. 12. 2026).
+_CS_SLUZBY_SABLONY = {
+    "Cloudflare": ("hosting aplikace a databáze (primární instance v EU)",),
+    "Resend": (
+        "odeslání přihlašovacího odkazu na e-mail",
+        "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního "
+        "období",
+        "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního "
+        "a předplaceného období",
+        "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního "
+        "a předplaceného období a odpovědi na hlášení",
+    ),
+    "GitHub": (
+        "evidence hlášení zákazníků pro podporu (jen text hlášení, bez údajů o účtu)",
+        "evidence hlášení zákazníků pro podporu (text hlášení a technické údaje o stránce, šifrovaně — "
+        "GitHub vidí jen nečitelný blok; bez údajů o účtu)",
+        "evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní otisk "
+        "účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí jen nečitelný "
+        "blok; bez e-mailu a jména)",
+    ),
+    "Google Play": ("prodej předplatného v aplikaci z Google Play a ověření nákupu (platbu zpracovává Google)",),
+    "Amazon Web Services": (
+        "pomocník AI, jen když ho zapnete: jazykový model (Claude od Anthropicu) v datových centrech AWS "
+        "v EU zpracuje text, který k návrhu sami vložíte, a vrátí návrh; obsah se neuchovává, nepoužívá "
+        "k trénování a autor modelu k němu nemá přístup (podrobně v oddílu Pomocník AI)",
+    ),
+    "Anthropic": (_ANTHROPIC["ucel"],),
+}
+
+
+def _sluzba_vlastni(s: dict) -> bool:
+    """Does the product describe this processor in its own words (a purpose
+    _EN_SLUZBY does not translate)? Whitespace aside: the manifest is
+    hand-written JSON, a wrapped line is not a new purpose."""
+    ucel = " ".join(str(s.get("ucel") or "").split())
+    return bool(ucel) and ucel not in _CS_SLUZBY_SABLONY.get(s.get("nazev") or "", ())
+
+
+def _sluzba_en(s: dict) -> tuple[str, str, str]:
+    """(full name, purpose, location) of a processor in English. The
+    product's own ucel_en first — it translates the purpose the Czech page
+    prints; the template's fixed text only for a purpose it translates;
+    else the Czech purpose, marked "(in Czech)": a reader who is told the
+    page is Czech there is not misled, one given the template's narrower
+    English is (Pneusklad's Resend, Gatelog's reminders)."""
+    nazev = s.get("nazev") or ""
+    plny, ucel_sablony, kde = _EN_SLUZBY.get(nazev, (_ZPRACOVATELE_SIDLO.get(nazev, (nazev,))[0], "", ""))
+    vlastni = " ".join(str(s.get("ucel_en") or "").split())
+    if vlastni:
+        ucel = vlastni
+    elif ucel_sablony and not _sluzba_vlastni(s):
+        ucel = ucel_sablony
+    else:
+        ucel = _en_text(str(s.get("ucel") or ""))
+    # The location only when the purpose does not say it already (as in the
+    # Czech list: Cloudflare's purpose names the EU instance itself).
+    if kde and (_obsahuje(ucel, kde) or (_obsahuje(kde, "primary") and _obsahuje(ucel, "primary"))):
+        kde = ""
+    return plny, ucel, kde
+
+
+def en_chybi(manifest: dict) -> list[str]:
+    """What the English pages (privacy.html, the English DPA) cannot say in
+    English from this manifest: a processor with its own purpose and no
+    ucel_en, a browser item without en.ucel/en.trvani. For a product that
+    speaks English. kontrola_manifestu.py prints it, stavitel's gate returns
+    the build with it — not a CI failure, so an older bilingual product's
+    template refresh is not blocked until its next build writes them."""
+    chybi = []
+    for s in manifest.get("sluzby_treti_strany") or []:
+        if not isinstance(s, dict) or str(s.get("ucel_en") or "").strip():
+            continue
+        if _sluzba_vlastni(s):
+            chybi.append(f"data-manifest.json: služba {s.get('nazev') or '?'} má vlastní účel, ale ne "
+                         "\"ucel_en\" — anglické zásady a zpracovatelská smlouva ji popíšou česky nebo slovy "
+                         "šablony, které s jejím účelem nesouhlasí; doplň \"ucel_en\" (týž účel anglicky).")
+    for p in _uloziste(manifest):
+        en = p.get("en") if isinstance(p.get("en"), dict) else {}
+        if not (str(en.get("ucel") or "").strip() and str(en.get("trvani") or "").strip()):
+            chybi.append(f"data-manifest.json: položka prohlížeče {p.get('nazev')} (uloziste_v_prohlizeci) "
+                         "nemá anglický popis — doplň \"en\": {\"ucel\", \"trvani\"} anglicky.")
+    # A draft with its own Czech purpose: the template's English would not
+    # say what the product's Czech says.
+    for x, p, _ in _koncepty_radky(manifest):
+        en = p.get("en") if isinstance(p.get("en"), dict) else {}
+        if str(p.get("ucel") or "").strip() and not str(en.get("ucel") or "").strip():
+            chybi.append(f"data-manifest.json: koncept {x} (uloziste_v_prohlizeci {p.get('nazev')}) má vlastní "
+                         "účel, ale ne \"en\": {\"ucel\"} — doplň ho anglicky.")
+    return chybi
+
+
+def _normalni(text) -> str:
+    return " ".join(str(text or "").split())
+
+
+def en_zastarale(stary: dict, novy: dict) -> list[str]:
+    """The English that stayed behind: against `stary` (the manifest on
+    main), a processor whose ucel changed while its ucel_en did not, a
+    browser item whose ucel or trvani changed while its en did not.
+    en_chybi sees only a missing translation — a stale one printed the old
+    purpose in English next to the new one in Czech (the review of
+    9. 12. 2026). For stavitel's gate, which knows main."""
+    def podle(manifest: dict, klic: str) -> dict:
+        polozky = manifest.get(klic) if isinstance(manifest.get(klic), list) else []
+        return {p.get("nazev"): p for p in polozky if isinstance(p, dict) and isinstance(p.get("nazev"), str)}
+
+    zastarale = []
+    drive = podle(stary, "sluzby_treti_strany")
+    for nazev, s in podle(novy, "sluzby_treti_strany").items():
+        d = drive.get(nazev)
+        if (d and _normalni(s.get("ucel_en")) and _normalni(d.get("ucel")) != _normalni(s.get("ucel"))
+                and _normalni(d.get("ucel_en")) == _normalni(s.get("ucel_en"))):
+            zastarale.append(f"data-manifest.json: služba {nazev} má nový \"ucel\", ale starý \"ucel_en\" — "
+                             "přelož do \"ucel_en\" nový účel (anglické zásady a smlouva by tvrdily starý).")
+    drive = podle(stary, "uloziste_v_prohlizeci")
+    for nazev, p in podle(novy, "uloziste_v_prohlizeci").items():
+        d = drive.get(nazev)
+        en = p.get("en") if isinstance(p.get("en"), dict) else {}
+        en_d = d.get("en") if d and isinstance(d.get("en"), dict) else {}
+        if d and en and ((_normalni(d.get("ucel")) != _normalni(p.get("ucel"))
+                          and _normalni(en_d.get("ucel")) == _normalni(en.get("ucel")))
+                         or (_normalni(d.get("trvani")) != _normalni(p.get("trvani"))
+                             and _normalni(en_d.get("trvani")) == _normalni(en.get("trvani")))):
+            zastarale.append(f"data-manifest.json: položka prohlížeče {nazev} má nový český popis, ale starý "
+                             "\"en\" — přelož ho znovu.")
+    return zastarale
+
+
 _EN_COOKIES = {
     "__Host-relace": ("keeping you signed in (technical, HttpOnly)",
                       "30 days from the last use, at most 90 days"),
@@ -1857,8 +2357,9 @@ def _en_datum(datum: str) -> str:
     return f"{int(m.group(1))} {_MESICE_EN[int(m.group(2)) - 1]} {m.group(3)}" if m else datum
 
 
-def _meta_en(manifest: dict, ceska: str) -> str:
-    return (f'  <p class="meta">Version {VERZE} · effective from {_en_datum(UCINNOST)} · earlier versions on '
+def _meta_en(manifest: dict, dokument: str, ceska: str) -> str:
+    verze, den = _verze(manifest, dokument)
+    return (f'  <p class="meta">Version {verze} · effective from {_en_datum(den)} · earlier versions on '
             f'request. This is a translation of the <a href="{ceska}">Czech version</a>, which prevails in case of '
             "doubt.</p>")
 
@@ -1887,7 +2388,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
         for r in _ukladame_en(manifest))
     sluzby = []
     for s in _sluzby(manifest):
-        plny, ucel, kde = _EN_SLUZBY.get(s.get("nazev") or "", (s.get("nazev") or "", _en_text(s.get("ucel") or ""), ""))
+        plny, ucel, kde = _sluzba_en(s)
         odkaz = f' (<a href="{_esc(s["dpa"])}">data processing agreement</a>)' if s.get("dpa") else ""
         sluzby.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{f' ({_esc(kde)})' if kde else ''}{odkaz}</li>")
     cookies = []
@@ -1896,7 +2397,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
         cookies.append(f"    <li><code>{_esc(c.get('nazev', ''))}</code> — {_esc(ucel)}; valid for {_esc(trvani)}.</li>")
     return f"""{_hlava_en(f"Privacy policy — {produkt}")}
   <h1>Privacy policy</h1>
-{_meta_en(manifest, "zasady.html")}
+{_meta_en(manifest, "zasady", "zasady.html")}
 
   <p>The service <strong>{_esc(produkt)}</strong> is operated by, and your data is controlled by,
   {_identita_en(manifest, plna=False)}. Contact us at that e-mail with any question about your data.</p>
@@ -1955,7 +2456,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
   never sent anywhere; you remove it by clearing the site's data in your browser. The default currency
   follows the country you connect from — our hosting provider knows it from the connection and we do not
   store it anywhere.</p>
-
+{_odstavec_uloziste_en(manifest)}
   <h2>Your rights</h2>
   <ul>
     <li><strong>Access to your data and a copy of it</strong>: download it in the app at any time
@@ -2029,7 +2530,7 @@ def vykresli_terms(manifest: dict) -> str | None:
     zkusebni = manifest.get("zkusebni_dni") or 30
     return f"""{_hlava_en(f"Terms of service — {produkt}", aplikace=_play(manifest))}
   <h1>Terms of service of {_esc(produkt)}</h1>
-{_meta_en(manifest, "podminky.html")}
+{_meta_en(manifest, "podminky", "podminky.html")}
 
   <p>Provider: {_identita_en(manifest, plna=True)}.</p>
 
@@ -2205,7 +2706,7 @@ def vykresli_terms(manifest: dict) -> str | None:
 def _radky_sluzby_en(manifest: dict) -> str:
     rows = []
     for s in _sluzby(manifest):
-        plny, ucel, kde = _EN_SLUZBY.get(s.get("nazev") or "", (s.get("nazev") or "", _en_text(s.get("ucel") or ""), ""))
+        plny, ucel, kde = _sluzba_en(s)
         odkaz = f' (<a href="{_esc(s["dpa"])}">data processing agreement</a>)' if s.get("dpa") else ""
         ai_txt = "; also the AI assistant's gateway" if s.get("nazev") == "Cloudflare" and _ai(manifest) else ""
         rows.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{ai_txt}{f' ({_esc(kde)})' if kde else ''}{odkaz}</li>")
@@ -2245,7 +2746,7 @@ def vykresli_dpa_en(manifest: dict) -> str | None:
     produkt = _produkt(manifest)
     return f"""{_hlava_en(f"Data processing agreement — {produkt}")}
   <h1>Data processing agreement</h1>
-{_meta_en(manifest, "zpracovatelska-smlouva.html")}
+{_meta_en(manifest, "dpa", "zpracovatelska-smlouva.html")}
 
   <p>Concluded under Article 28 of Regulation (EU) 2016/679 (GDPR) between the <strong>customer</strong> of
   the service {_esc(produkt)} as the <strong>controller</strong> and {_identita_en(manifest, plna=False)}
@@ -2409,6 +2910,18 @@ def main() -> int:
         print("CHYBA: chybí data-manifest.json.")
         return 1
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    # SimteGen's run over a product passes today's date (repo.spust_skript):
+    # the day the product publishes these texts. A run by hand (the
+    # builder, the template's own sample) stamps nothing.
+    dnes = os.environ.get("SIMTEGEN_VYDANI", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", dnes):
+        from datetime import date
+
+        nove = vydani(manifest, date.fromisoformat(dnes), _verze_na_strankach())
+        if manifest.get(_VYDANI) != nove:
+            manifest[_VYDANI] = nove
+            MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+                                encoding="utf-8", newline="\n")
     WEB.mkdir(parents=True, exist_ok=True)
     hotovo = []
     for path, render in VYSTUPY:

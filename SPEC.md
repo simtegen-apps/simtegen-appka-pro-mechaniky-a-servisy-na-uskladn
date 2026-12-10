@@ -125,3 +125,21 @@ Tělo e-mailu je v jazyce stránky. Chyby API nepřibývají, stránka žádné 
 - Účet B pošle GET /api/sady a nesmí vidět žádnou sadu účtu A, zatímco účet A je dál vidí všechny.
 
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
+
+## Co se při stavbě oproti specifikaci změnilo
+
+0. **Odchylka od podnětu (k vrácení majiteli, viz vynechano).** Oznámení odchází z pošty oznamovatele (`mailto:`). Stránka potvrzuje jen, že je oznámení připravené v e-mailu. Přijetí oznamovateli potvrzuje e-mailem člověk ze SimteGen. Automatické odeslání ani automatické potvrzení serverem tu není, protože by potřebovaly veřejný zapisující endpoint a změnu zásad.
+1. **Navigace místo samotného odkazu „← Pneusklad“ v hlavičce.** Kostra z DESIGN.md a pravidla stavby chtějí na každé stránce `.navigace` s „Nahlásit chybu“. Stránka proto má stejné menu jako Nápověda:
+   - „Zpět do aplikace“, „Kontakt a nahlášení obsahu“ (aktivní) a Nahlásit chybu;
+   - na telefonu je to spodní pás. `.lista-dole` s hlavní akcí stojí nad ním (stejné pravidlo jako v `index.html`).
+   - Krok 5 v „Jak ověřit“ tedy platí pro „Zpět do aplikace“ místo „← Pneusklad“.
+2. **Patička stránky je Nápověda · Zásady · Nahlásit chybu, bez „Smlouvy o zpracování“.** Smlouva je pro servisy, ne pro oznamovatele, a v angličtině by vedla na český dokument. Podmínky a Odstoupení tam nejsou, jak chce spec. Odkaz na Zásady se v angličtině přepne na `privacy.html` (`simtegen.js`).
+3. **Akceptační scénáře volají `GET /kontakt` a `GET /`**, ne `/kontakt.html` a `/index.html`. Cloudflare Pages adresy s `.html` přesměrovává (308) a `uat_kontrola.py` přesměrování nesleduje. Odkazy v aplikaci zůstávají `kontakt.html`.
+4. **Neotevřená pošta se pozná i podle ztráty fokusu okna.** Kromě `document.hidden` se sleduje i `blur`, protože poštovní program na počítači stránku neskryje, jen jí vezme fokus.
+5. **Vlastní hlášky polí** (zdůvodnění, prohlášení o dobré víře) nastaví skript z `texty.js`, aby byly v obou jazycích. Atribut `data-chyba` se nepřekládá. Ostatní pole mají přeložené obecné hlášky šablony.
+6. **Kopírování bez schránky prohlížeče** ukáže text v dialogu `SimteGen.zeptej` (stejný vzor jako Doporučit kolegovi), ne v poli jen ke čtení. Úspěšné kopírování potvrdí `.toast`.
+7. **E-mail oznamovatele má nejvýš 200 znaků** (spec délku neurčila), aby se `mailto:` vešlo do limitu pošty.
+8. **Nápověda (`napoveda.json`)** se v seznamu souborů spec neobjevila, pravidla stavby ji ale chtějí podle změn. Nové téma nepřibylo. Téma „Jak nám napsat“ dostalo dva body o nahlášení obsahu (česky i anglicky).
+9. **Generátory ani kontroly stavitel nespustil** (Python ani node tu neběží). Před CI je musí pustit člověk:
+   - `python vykresli_napovedu.py` (změnil se `napoveda.json`) a `python vykresli_zasady.py` (podle pravidel vždy, manifest se ale nemění);
+   - pak `python kontrola_manifestu.py`, `python kontrola_jazyku.py`, `python uat_kontrola.py`, `python bezpecnostni_kontrola.py` a `python vizualni_kontrola.py --prihlasit`.

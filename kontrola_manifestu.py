@@ -80,9 +80,9 @@ ULOZISTE_VZORY = (
     "sessionStorage",
     "indexedDB",
     "document.cookie",
-    # A form draft simtegen.js keeps in the browser (SimteGen.formular):
-    # the product asks for it with this attribute, so the product declares it.
-    "data-koncept",
+    # Not data-koncept (a form draft simtegen.js keeps): since 9. 12. 2026
+    # the template names the draft's real keys in the policy itself
+    # (vykresli_zasady.koncepty), so the product owes no declaration.
 )
 
 _CREATE_TABLE = re.compile(
@@ -127,9 +127,118 @@ def _zkontroluj_sit(manifest: dict) -> list[str]:
     return chyby
 
 
+# A cookie set by script is a cookie: it belongs in cookies[], where the
+# policy lists it under its validity, not among the storage items.
+ULOZISTE_TYPY = ("localStorage", "sessionStorage", "indexedDB")
+
+
+def _kod_webu() -> str:
+    """The product's own front-end code, to find a declared key in: not the
+    generated legal pages (they print every declared name) and not the
+    template's simtegen.js."""
+    import vykresli_zasady as generator
+
+    generovane = {path.resolve() for path, _ in generator.VYSTUPY}
+    casti = []
+    for path in _soubory(WEB, (".html", ".htm", ".js", ".mjs")):
+        if path.name != "simtegen.js" and path.resolve() not in generovane:
+            casti.append(path.read_text(encoding="utf-8", errors="replace"))
+    return "\n".join(casti)
+
+
+def _tvar_uloziste(manifest: dict, upozorneni: list[str] | None = None) -> list[str]:
+    """Each browser item is a line of the privacy policy now (name, purpose,
+    how long — vykresli_zasady._uloziste). A declaration used to be enough
+    by merely existing: `[{}]` would have silenced the scan below and told
+    the reader nothing. And the name must be the real key: the policy
+    printed Gatelog's "koncept-servis", which no code ever wrote (review of
+    9. 12. 2026). Real = in the product's code as written (a key built from
+    a prefix may be declared as "prefix…"), or "sg-koncept:X" for a draft
+    the page asks for, or the template's sg-volba. The older draft label
+    "koncept-X" goes to `upozorneni`, not to errors: a product carrying it
+    must still get the template refresh that renders the real keys."""
+    import vykresli_zasady as generator
+
+    polozky = manifest.get("uloziste_v_prohlizeci")
+    if polozky in (None, []):
+        return []
+    if not isinstance(polozky, list):
+        return ["data-manifest.json: uloziste_v_prohlizeci musí být seznam položek "
+                "{nazev, typ, ucel, trvani}."]
+    chyby: list[str] = []
+    videno: set[str] = set()
+    koncepty = generator.koncepty()
+    kod = None
+    for i, p in enumerate(polozky):
+        kde = f"data-manifest.json: uloziste_v_prohlizeci[{i}]"
+        if not isinstance(p, dict):
+            chyby.append(f"{kde} není objekt {{nazev, typ, ucel, trvani}}.")
+            continue
+        nazev = p.get("nazev") if isinstance(p.get("nazev"), str) else ""
+        koncept = generator.koncept_deklarace(nazev, koncepty) if nazev else None
+        # A draft's duration is the template's code, not the declaration.
+        povinne = ("nazev", "typ", "ucel") if koncept is not None else ("nazev", "typ", "ucel", "trvani")
+        chybi = [k for k in povinne if not isinstance(p.get(k), str) or not p[k].strip()]
+        if chybi:
+            chyby.append(f"{kde} ({p.get('nazev') or '?'}): chybí {', '.join(chybi)} — zásady z položky "
+                         "píšou název, účel a jak dlouho se drží.")
+        if isinstance(p.get("typ"), str) and p["typ"].strip() and p["typ"] not in ULOZISTE_TYPY:
+            chyby.append(f"{kde}: typ {p['typ']!r} — povolené jsou {', '.join(ULOZISTE_TYPY)}.")
+        if koncept is not None and nazev != "sg-koncept:" + koncept and upozorneni is not None:
+            upozorneni.append(f"{kde}: {nazev} přejmenuj na \"sg-koncept:{koncept}\" (skutečný klíč konceptu; "
+                              "zásady ho už vypisují správně).")
+        elif koncept is None and nazev and nazev != "sg-volba":
+            if nazev.startswith("sg-koncept"):
+                chyby.append(f"{kde}: {nazev} — žádná stránka nemá data-koncept=\"{nazev.split(':', 1)[-1]}\"; "
+                             "koncepty a sg-koncept-ucet vypisuje šablona sama.")
+            else:
+                if kod is None:
+                    kod = _kod_webu()
+                if nazev.rstrip("…*").strip() not in kod:
+                    chyby.append(f"{kde}: {nazev} není klíč, který kód produktu ve web/ píše — zásady musí "
+                                 "jmenovat skutečný klíč (klíč skládaný z předpony deklaruj jako \"předpona…\").")
+        if nazev and nazev in videno:
+            chyby.append(f"{kde}: položka {nazev} je v manifestu dvakrát.")
+        videno.add(nazev)
+        if "en" in p and not (isinstance(p["en"], dict)
+                              and all(isinstance(v, str) for v in p["en"].values())):
+            chyby.append(f"{kde}: \"en\" musí být {{\"ucel\", \"trvani\"}} anglicky (texty).")
+    return chyby
+
+
+def _upozorni_na_uloziste(manifest: dict) -> None:
+    upozorneni: list[str] = []
+    if isinstance(manifest.get("uloziste_v_prohlizeci"), list):
+        _tvar_uloziste(manifest, upozorneni)
+    for radek in upozorneni:
+        print("Upozornění: úložiště prohlížeče:", radek)
+
+
+def _zkontroluj_vydani(manifest: dict) -> list[str]:
+    """The publication stamp (pravni_vydani) names the template's current
+    version of every document — else the page shows a date that belongs
+    to another text (vykresli_zasady.vydani_nesedi)."""
+    import vykresli_zasady as generator
+
+    return generator.vydani_nesedi(manifest)
+
+
+def _upozorni_na_anglictinu(manifest: dict) -> None:
+    """vykresli_zasady.en_chybi: what the English policy and DPA would show
+    in Czech, or in the template's narrower words. Printed, not failed —
+    stavitel's gate returns a build with it; an older bilingual product's
+    template refresh must still go through (and the refresh is what brings
+    it the fixed generator)."""
+    import vykresli_zasady as generator
+
+    if generator._anglicky():
+        for radek in generator.en_chybi(manifest):
+            print("Upozornění: anglické zásady:", radek)
+
+
 def _zkontroluj_uloziste(manifest: dict) -> list[str]:
     if manifest.get("uloziste_v_prohlizeci"):
-        return []
+        return _tvar_uloziste(manifest)
     chyby: list[str] = []
     for path in _soubory(WEB, (".html", ".htm", ".js", ".mjs")):
         # simtegen.js (template infra) stores only the drafts a product asks
@@ -794,9 +903,11 @@ def main() -> int:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     _PRESKOCIT.update(_generovane(manifest))
     _upozorni_na_inline()
+    _upozorni_na_anglictinu(manifest)
+    _upozorni_na_uloziste(manifest)
 
     chyby = (_zkontroluj_sit(manifest) + _zkontroluj_uloziste(manifest)
-             + _zkontroluj_zasady(manifest) + _zkontroluj_tabulky(manifest)
+             + _zkontroluj_zasady(manifest) + _zkontroluj_vydani(manifest) + _zkontroluj_tabulky(manifest)
              + _zkontroluj_design() + _zkontroluj_aplikaci(manifest) + _zkontroluj_seo(manifest)
              + _zkontroluj_napovedu() + _zkontroluj_jazyky() + _zkontroluj_ai_funkce()
              + _zkontroluj_bezpecnost(manifest, _PRESKOCIT) + _zkontroluj_migrace()
