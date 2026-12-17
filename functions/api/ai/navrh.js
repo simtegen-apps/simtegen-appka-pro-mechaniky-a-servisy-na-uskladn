@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // simtegen-ai — z modulu AI SimteGenu, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
 // POST /api/ai/navrh {pouziti, text, jazyk} → {ok, data, zbyva} | {ok: false, kod}
@@ -7,11 +8,12 @@
 // The answer is DATA shaped by the use's schema; the page shows it as a
 // suggestion the customer confirms, always as text, never as HTML.
 
+import { uzivatelSablony } from "../../../d1_hranice.js";
 import { json } from "../../../spolecne.js";
 import { navrh } from "../../../ai.js";
 
 export async function onRequestPost(context) {
-  if (!context.data.uzivatel) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
+  if (!uzivatelSablony(context)) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
   let telo;
   try {
     telo = await context.request.json();

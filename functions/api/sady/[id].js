@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // GET  /api/sady/:id — one set with its movement history.
 // POST /api/sady/:id {akce} — vydat | vratit | presunout | zaplaceno | upravit
 //

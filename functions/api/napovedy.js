@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET /api/napovedy — what this shop has typed before.
 //
 // Feeds the datalists in the new-set wizard: tyre brands it has already

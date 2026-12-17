@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET  /api/objednavky?od=YYYY-MM-DD&do=YYYY-MM-DD — the shop's day book.
 // POST /api/objednavky — the mechanic books a slot.
 //

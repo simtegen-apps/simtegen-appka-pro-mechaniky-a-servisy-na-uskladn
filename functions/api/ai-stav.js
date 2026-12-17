@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // simtegen-ai — z modulu AI SimteGenu, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
 // POST /api/ai-stav — the mini PC's hourly signed order to the AI gateway

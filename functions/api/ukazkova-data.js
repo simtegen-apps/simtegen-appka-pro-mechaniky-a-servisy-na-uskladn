@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // POST /api/ukazkova-data {akce: naplnit|smazat} — fill the account with a
 // rack full of example data, or remove it again.
 //

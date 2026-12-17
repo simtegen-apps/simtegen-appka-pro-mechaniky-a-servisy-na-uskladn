@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET  /api/predvolby          → { jazyk: "cs" | "en" | null }
 // POST /api/predvolby {jazyk}  → { stav: "ulozeno", jazyk }
 //

@@ -63,6 +63,7 @@
     nedostupne: ["Pomocník AI je teď nedostupný. Pokračujte ručně.", "The AI assistant is not available right now. Carry on by hand."],
     tempo: ["Moc požadavků za sebou. Zkuste to za chvíli.", "Too many requests in a row. Try again in a moment."],
     neplatne: ["Tohle pomocník AI zpracovat neumí.", "The AI assistant cannot process this."],
+    ukazka: ["V ukázce se návrhy nenahlašují — jsou to vymyšlená ukázková data.", "Suggestions are not reported in the demo — they are made-up sample data."],
     chyba: ["Návrh se nepovedl. Zkuste to znovu, nebo pokračujte ručně.", "The suggestion failed. Try again or carry on by hand."]
   };
 

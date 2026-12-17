@@ -1,3 +1,7 @@
+import "../../zamek.js";
+import {
+  databazeSablony, novyTokenSablony, otiskSablony, tabulkySUzivatelemSablony, tedSablony,
+} from "../../d1_hranice.js";
 // POST /api/ukazka — "Vyzkoušet ukázku": a throwaway account with the
 // product's demo data, for anyone who wants to look before signing up —
 // and for Google's reviewer, who cannot finish a login by e-mail link.
@@ -15,7 +19,7 @@
 // Play have a demo, and only they need one.
 
 import {
-  cookieHlavicka, json, novyToken, otisk, tabulkySUzivatelem, ted,
+  cookieHlavicka, json,
 } from "../../spolecne.js";
 import { adresaKlienta, vLimitu } from "../../ochrana.js";
 
@@ -39,20 +43,20 @@ async function uklid(env) {
   // A few expired demos per new one: housekeeping without a scheduler, and
   // never a long request.
   // mimo-uzivatele: picks expired demo accounts by their reserved domain, across accounts by design.
-  const stare = await env.DB.prepare(
+  const stare = await databazeSablony(env).prepare(
     "SELECT id FROM uzivatele WHERE email LIKE ? AND vytvoreno < ? LIMIT 10"
-  ).bind(`%${DOMENA}`, ted() - TRVANI).all();
+  ).bind(`%${DOMENA}`, tedSablony() - TRVANI).all();
   const ids = (stare.results || []).map((r) => r.id);
   if (!ids.length) return;
-  const tabulky = await tabulkySUzivatelem(env);
+  const tabulky = await tabulkySUzivatelemSablony(env);
   const prikazy = [];
   for (const id of ids) {
     for (const nazev of tabulky) {
-      prikazy.push(env.DB.prepare(`DELETE FROM "${nazev}" WHERE uzivatel_id = ?`).bind(id));
+      prikazy.push(databazeSablony(env).prepare(`DELETE FROM "${nazev}" WHERE uzivatel_id = ?`).bind(id));
     }
-    prikazy.push(env.DB.prepare("DELETE FROM uzivatele WHERE id = ?").bind(id));
+    prikazy.push(databazeSablony(env).prepare("DELETE FROM uzivatele WHERE id = ?").bind(id));
   }
-  await env.DB.batch(prikazy);
+  await databazeSablony(env).batch(prikazy);
 }
 
 export async function onRequestPost(context) {
@@ -79,19 +83,19 @@ export async function onRequestPost(context) {
   }
 
   await uklid(env);
-  const email = `ukazka-${novyToken().slice(0, 16)}${DOMENA}`;
-  const uzivatel = await env.DB.prepare(
+  const email = `ukazka-${novyTokenSablony().slice(0, 16)}${DOMENA}`;
+  const uzivatel = await databazeSablony(env).prepare(
     "INSERT INTO uzivatele (email) VALUES (?) RETURNING id").bind(email).first();
-  const relace = novyToken();
-  await env.DB.prepare(
+  const relace = novyTokenSablony();
+  await databazeSablony(env).prepare(
     "INSERT INTO relace (otisk_tokenu, uzivatel_id, expirace) VALUES (?, ?, ?)"
-  ).bind(await otisk(relace), uzivatel.id, ted() + TRVANI).run();
+  ).bind(await otiskSablony(relace), uzivatel.id, tedSablony() + TRVANI).run();
   try {
     // The paid features are what the reviewer and the visitor came to see.
     // Only in products with the subscription module (no table otherwise).
-    await env.DB.prepare(
+    await databazeSablony(env).prepare(
       "INSERT INTO predplatne (uzivatel_id, plati_do, poznamka) VALUES (?, ?, 'ukázka')"
-    ).bind(uzivatel.id, ted() + TRVANI).run();
+    ).bind(uzivatel.id, tedSablony() + TRVANI).run();
   } catch {
     // no predplatne table: nothing is paid in this product
   }

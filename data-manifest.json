@@ -238,7 +238,7 @@
     },
     {
       "entita": "upominky",
-      "ucel": "aby každé upozornění na konec zkušebního nebo předplaceného období a každý e-mail s odpovědí na hlášení odešel nejvýš jednou; aby se prosba o hodnocení v Google Play ukázala v aplikaci nejvýš dvakrát (jen po opakované platbě, nikdy e-mailem) — proto se ukládá i vaše odpověď na žádost o hodnocení v Google Play (ohodnotit, nebo později); a aby otázka, proč nepokračujete, šla za každé skončené období zodpovědět jen jednou (pamatujeme si, že jste odpověděli, ne co)",
+      "ucel": "aby každé upozornění na konec zkušebního nebo předplaceného období a každý e-mail s odpovědí na hlášení odešel nejvýš jednou; aby se prosba o hodnocení v Google Play ukázala v aplikaci nejvýš dvakrát (jen po opakované platbě, nikdy e-mailem) — proto se ukládá i vaše odpověď na žádost o hodnocení v Google Play (ohodnotit, nebo později); a aby otázka, proč nepokračujete, šla za každé skončené období zodpovědět jen jednou (pamatujeme si, že jste odpověděli, ne co); a aby oznámení změny podmínek nebo zásad odešlo každému účtu e-mailem nejvýš jednou",
       "pole": "odkaz na účet, druh upozornění nebo odpověď na žádost o hodnocení, čas odeslání",
       "retence": "do smazání účtu zákazníkem",
       "play_typy": [
@@ -343,6 +343,29 @@
         "ucel": "whether an AI helper feature was shown to you, whether you used it and whether you accepted, edited or turned down its suggestion — counts only, no text; so we can tell whether the feature helps",
         "pole": "link to the account, feature name, kind (shown, used, accepted, edited, turned down), count, last time"
       }
+    },
+    {
+      "entita": "odstoupeni",
+      "ucel": "přijetí vašeho odstoupení od smlouvy tlačítkem „Odstoupit od smlouvy“ v aplikaci a potvrzení jeho přijetí e-mailem",
+      "pole": "odkaz na účet, od které smlouvy jste odstoupili, čas přijetí odstoupení a odeslání potvrzení; jméno, které v prohlášení uvedete, jen v e-mailu s potvrzením (v aplikaci se neukládá); o odstoupení vznikne i hlášení pro podporu s označením smlouvy, časem a číslem odstoupení (bez vašeho jména), které se předává šifrovaně přes GitHub, roztřídí ho asistent s umělou inteligencí a vyřídí člověk",
+      "zaklad": "plnění právní povinnosti (§ 1830a občanského zákoníku)",
+      "zaklad_cl": "čl. 6/1/c — právní povinnost",
+      "retence": "do smazání účtu zákazníkem; kopii potvrzení uchovává provozovatel mimo aplikaci jako doklad o vyřízení odstoupení nejdéle 3 roky",
+      "en": {
+        "ucel": "receiving your withdrawal from the contract made with the “Withdraw from contract here” button in the app, and confirming its receipt by e-mail",
+        "pole": "link to the account, which contract you withdrew from, the time the withdrawal was received and the confirmation sent; the name you give in the statement only in the confirmation e-mail (not stored in the app); a support report is also created with the contract, the time and the number of the withdrawal (without your name); it is passed on encrypted via GitHub, sorted by the AI assistant and handled by a person",
+        "retence": "until the customer deletes the account; the operator keeps a copy of the confirmation outside the app as a record of handling the withdrawal for at most 3 years",
+        "zaklad": "compliance with a legal obligation (Section 1830a of the Civil Code)"
+      },
+      "play_typy": [
+        "id_uzivatele",
+        "jmeno"
+      ],
+      "play_ucely": [
+        "funkce",
+        "komunikace"
+      ],
+      "play_volitelne": true
     }
   ],
   "agregaty": [
@@ -358,7 +381,7 @@
     },
     {
       "nazev": "Resend",
-      "ucel": "odeslání přihlašovacího odkazu, odeslání seznamu přípravy na následující den na e-mail servisu a odeslání objednávky předplatného provozovateli i jejího potvrzení zákazníkovi; upozornění na konec zkušebního období; upozornění na konec předplaceného období a odpovědi na hlášení",
+      "ucel": "odeslání přihlašovacího odkazu, odeslání seznamu přípravy na následující den na e-mail servisu a odeslání objednávky předplatného provozovateli i jejího potvrzení zákazníkovi; upozornění na konec zkušebního období; upozornění na konec předplaceného období a odpovědi na hlášení a potvrzení přijetí odstoupení od smlouvy",
       "domena": "api.resend.com",
       "dpa": "https://resend.com/legal/dpa"
     },
@@ -496,5 +519,44 @@
   "odpovedna_osoba": "jednatel společnosti",
   "zastup": "nestanoven",
   "ucetni": "účetnictví vede správce sám",
-  "sdileci_obrazek": "og.png"
+  "sdileci_obrazek": "og.png",
+  "pravni_vydani": {
+    "zasady": {
+      "verze": "2.7",
+      "od": "2026-12-17",
+      "vydano": "2026-12-17",
+      "drive": "2.1",
+      "casti": [
+        "namitka"
+      ],
+      "oznamit_do": "2027-01-24",
+      "od_zverejneni": true
+    },
+    "podminky": {
+      "verze": "2.7",
+      "od": "2026-12-17",
+      "vydano": "2026-12-17",
+      "drive": "2.1",
+      "casti": [
+        "odstoupeni"
+      ],
+      "oznamit_do": "2027-01-24",
+      "od_zverejneni": true
+    },
+    "dpa": {
+      "verze": "2.6",
+      "od": "2026-12-17",
+      "vydano": "2026-12-17"
+    },
+    "smazani": {
+      "verze": "2.6",
+      "od": "2026-12-17",
+      "vydano": "2026-12-17"
+    },
+    "zaznam": {
+      "verze": "2.3",
+      "od": "2026-12-17",
+      "vydano": "2026-12-17"
+    }
+  }
 }

@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET  /api/priprava?den=YYYY-MM-DD — what to pull off the rack (default: tomorrow).
 // POST /api/priprava {den} — mail that list to the shop's own address.
 //

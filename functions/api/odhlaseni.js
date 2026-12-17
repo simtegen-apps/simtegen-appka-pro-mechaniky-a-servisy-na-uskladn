@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // POST /api/odhlaseni — drop the session row and blank the cookie.
 
 import { ctiCookie, cookieHlavicka, jmenoRelace, json, otisk } from "../../spolecne.js";

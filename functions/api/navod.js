@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // POST /api/navod — remember the walkthrough has been shown.
 //
 // One-way on purpose: there is no endpoint to un-see it, because re-running

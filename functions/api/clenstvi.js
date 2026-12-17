@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET  /api/clenstvi — the invitations waiting for the signed-in person.
 // POST /api/clenstvi {akce: prijmout|odmitnout} — the invited person, own invitation only.
 // POST /api/clenstvi {akce: odejit} — a colleague leaves the shop they work in.

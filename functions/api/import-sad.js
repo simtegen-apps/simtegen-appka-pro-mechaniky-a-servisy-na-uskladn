@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // POST /api/import-sad {akce: "zkontrolovat" | "ulozit" | "vratit"} — převod
 // starého seznamu sad (sešit, Excel) do skladu.
 //

@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // simtegen-ai — z modulu AI SimteGenu, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
 // POST /api/ai/souhrn — how each AI feature is used, for the firm's monthly
@@ -18,7 +19,8 @@
 // Same text is built by SimteGen's ai_brana.zprava_souhrnu().
 
 import * as klice from "../../../schranka_klic.js";
-import { json, ted } from "../../../spolecne.js";
+import { tedSablony } from "../../../d1_hranice.js";
+import { json } from "../../../spolecne.js";
 import { zacatekMesice } from "../../../ai.js";
 
 const PLATNOST_S = 120;
@@ -63,7 +65,7 @@ export async function onRequestPost(context) {
     return json({ chyba: "Neplatný požadavek." }, 400);
   }
   if (repo.toLowerCase() !== String(env.GITHUB_REPO).toLowerCase()) return json({ chyba: "Požadavek patří jinému produktu." }, 403);
-  const t = ted();
+  const t = tedSablony();
   if (t - cas > PLATNOST_S || cas - t > BUDOUCNOST_S) return json({ chyba: "Podpis je mimo čas." }, 403);
   if (!(await podpisSedi(telo))) return json({ chyba: "Podpis nesedí." }, 403);
 

@@ -32,7 +32,8 @@
           "stitek": "Prepare wheels",
           "titulek": "Tomorrow's wheels with rack positions"
         }
-      ]
+      ],
+      "video": ""
     }
   },
   "nazev": "Pneusklad: uskladnění pneu",
@@ -88,6 +89,7 @@
       ]
     }
   ],
+  "video": "",
   "zasady_cesta": "/privacy.html",
   "ucty": true,
   "smazani_uctu_cesta": "/smazani-uctu.html",
@@ -121,14 +123,16 @@
         "typ": "Name",
         "ucely": [
           "App functionality",
-          "Account management"
+          "Account management",
+          "Developer communications"
         ],
         "volitelne": false,
         "zdroje": [
           "nastaveni_servisu",
           "zakaznici",
           "objednavky",
-          "objednavky_predplatneho"
+          "objednavky_predplatneho",
+          "odstoupeni"
         ]
       },
       {
@@ -175,7 +179,8 @@
           "ukazkova_data",
           "ai_ucty",
           "ai_kredity",
-          "ai_pouziti"
+          "ai_pouziti",
+          "odstoupeni"
         ]
       },
       {
