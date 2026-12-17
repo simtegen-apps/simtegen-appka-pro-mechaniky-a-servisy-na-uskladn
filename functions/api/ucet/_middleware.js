@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // /api/ucet/* in a product that sells through Google Play — before the
 // erasure (functions/api/ucet/smazat.js) decides.
 //
@@ -16,20 +17,21 @@
 // does. Pages runs it after functions/api/_middleware.js (which signs the
 // customer in) and before the handler.
 
+import { uzivatelSablony } from "../../../d1_hranice.js";
 import { json } from "../../../spolecne.js";
 import { dostupne, overPredSmazanim } from "../../../play_nakupy.js";
 
 const SMAZANI = /^\/api\/ucet\/smazat\/?$/;
 
 export async function onRequest(context) {
-  const { request, env, data } = context;
+  const { request, env } = context;
   // Not signed in: smazat.js answers 401 itself.
   if (request.method !== "POST" || !SMAZANI.test(new URL(request.url).pathname)
-      || !data || !data.uzivatel || !dostupne(env)) {
+      || !uzivatelSablony(context) || !dostupne(env)) {
     return context.next();
   }
   try {
-    await overPredSmazanim(env, data.uzivatel.id);
+    await overPredSmazanim(env, uzivatelSablony(context).id);
   } catch {
     // Google unreachable: the stored state may be stale in exactly the way
     // that costs the customer money — wait rather than guess.

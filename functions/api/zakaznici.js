@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET  /api/zakaznici?q=… — the shop's motorists, for the list screen and for
 //      the typeahead in the new-set wizard.
 // POST /api/zakaznici {akce: novy|upravit|smazat} — maintain them.

@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET  /api/sady?q=…&stav=… — the warehouse: search and list.
 // POST /api/sady — take a set into storage, return its printable code.
 //

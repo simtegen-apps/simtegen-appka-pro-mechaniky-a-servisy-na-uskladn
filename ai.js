@@ -49,8 +49,11 @@
 // feature was shown/used/accepted (counts, no text). All tables carry
 // uzivatel_id, so export and erasure cover them (spolecne.js).
 
-import { ted } from "./spolecne.js";
+import { databazeSablony, tedSablony, uzivatelSablony } from "./d1_hranice.js";
 import { ocistiKontext, zrcadliHlaseni, MAX_DELKA } from "./schranka_sifra.js";
+// Template infrastructure in every product with a database (refreshed with
+// the middleware that imports it), so the module may rely on it.
+import { brzdaHlaseni } from "./ochrana.js";
 
 // The version of the AI addenda (texts D, E, F in vykresli_zasady.py) that
 // text B0 accepts. Bump it — together with SOUHLAS_VERZE in web/ai.js —
@@ -167,21 +170,21 @@ async function otiskUctu(uzivatel) {
 }
 
 async function ucet(env, uzivatel, verze) {
-  const r = await env.DB.prepare("SELECT zapnuto, poucen, poucen_foto, souhlas_verze FROM ai_ucty WHERE uzivatel_id = ?")
+  const r = await databazeSablony(env).prepare("SELECT zapnuto, poucen, poucen_foto, souhlas_verze FROM ai_ucty WHERE uzivatel_id = ?")
     .bind(uzivatel.id).first();
   return { zapnuto: Boolean(r && r.zapnuto), poucen: Boolean(r && r.poucen), poucen_foto: Boolean(r && r.poucen_foto),
     souhlas: Boolean(r && r.souhlas_verze === verze) };
 }
 
 async function pouzito(env, uzivatel, t, predplatne) {
-  const r = await env.DB.prepare("SELECT pocet FROM ai_kredity WHERE uzivatel_id = ? AND obdobi = ?")
+  const r = await databazeSablony(env).prepare("SELECT pocet FROM ai_kredity WHERE uzivatel_id = ? AND obdobi = ?")
     .bind(uzivatel.id, obdobi(t, predplatne)).first();
   return r ? Number(r.pocet) : 0;
 }
 
 export async function stav(context) {
   const { env, data } = context;
-  const uzivatel = data.uzivatel;
+  const uzivatel = uzivatelSablony(context);
   const funkce = await definice(context);
   const seznam = Object.entries(funkce).map(([pouziti, f]) => ({ pouziti, nazev: f.nazev, nazev_en: f.nazev_en,
     vstup: jeFoto(f) ? "foto" : "text" }));
@@ -208,10 +211,10 @@ export async function stav(context) {
 // text the page showed; what is stored is the addenda set it covers here
 // (souhlasVerze — with or without the photo addenda).
 export async function prepni(context, zapni, souhlas) {
-  const { env, data } = context;
-  const uzivatel = data.uzivatel;
+  const { env } = context;
+  const uzivatel = uzivatelSablony(context);
   if (!zapni) {
-    await env.DB.prepare(
+    await databazeSablony(env).prepare(
       "INSERT INTO ai_ucty (uzivatel_id, zapnuto, zmeneno) VALUES (?, 0, unixepoch()) " +
       "ON CONFLICT(uzivatel_id) DO UPDATE SET zapnuto = 0, zmeneno = excluded.zmeneno",
     ).bind(uzivatel.id).run();
@@ -221,7 +224,7 @@ export async function prepni(context, zapni, souhlas) {
   if (souhlas !== SOUHLAS_VERZE && !(await ucet(env, uzivatel, verze)).souhlas) {
     return { ...await stav(context), ok: false, kod: "souhlas" };
   }
-  await env.DB.prepare(
+  await databazeSablony(env).prepare(
     "INSERT INTO ai_ucty (uzivatel_id, zapnuto, zmeneno, souhlas_verze, souhlas_kdy) " +
     "VALUES (?, 1, unixepoch(), ?, unixepoch()) " +
     "ON CONFLICT(uzivatel_id) DO UPDATE SET zapnuto = 1, zmeneno = excluded.zmeneno, " +
@@ -236,15 +239,15 @@ export async function prepni(context, zapni, souhlas) {
 // switching off does not reset it. Two fixed statements, never a column
 // name from the request.
 export async function potvrdPouceni(context, foto = false) {
-  const { env, data } = context;
+  const { env } = context;
   const dotaz = foto
-    ? env.DB.prepare(
+    ? databazeSablony(env).prepare(
       "INSERT INTO ai_ucty (uzivatel_id, poucen_foto) VALUES (?, unixepoch()) " +
       "ON CONFLICT(uzivatel_id) DO UPDATE SET poucen_foto = CASE WHEN poucen_foto > 0 THEN poucen_foto ELSE excluded.poucen_foto END")
-    : env.DB.prepare(
+    : databazeSablony(env).prepare(
       "INSERT INTO ai_ucty (uzivatel_id, poucen) VALUES (?, unixepoch()) " +
       "ON CONFLICT(uzivatel_id) DO UPDATE SET poucen = CASE WHEN poucen > 0 THEN poucen ELSE excluded.poucen END");
-  await dotaz.bind(data.uzivatel.id).run();
+  await dotaz.bind(uzivatelSablony(context).id).run();
   return stav(context);
 }
 
@@ -255,13 +258,27 @@ const NAHLASENI_ZA_HODINU = 5;
 // sees what the AI got wrong. Kept 12 months like other reports — the policy
 // (text D) and the processing agreement (text F) say so. Only the suggestion
 // and the customer's optional note, never the text they pasted in.
+//
+// The same caps as any report (audit 12. 12. 2026, A-02): five an hour per
+// account, then the product's hourly cap shared with /api/hlaseni and
+// /api/nahlasit (ochrana.brzdaHlaseni) — every report is a public issue and
+// a triage on the firm's machine, and a script with many throwaway
+// accounts must not flood either. Here, in the module, because the
+// template middleware's report caps guard only /api/hlaseni and a
+// product's own middleware may not exist. A demo account reports nothing:
+// it only ever sees made-up sample suggestions (rezimUkazka), and anyone
+// can make many demo accounts.
 export async function nahlasit(context, pouziti, navrhData, poznamka) {
-  const { env, data, request } = context;
+  const { env, request } = context;
+  if (ukazkovy(uzivatelSablony(context))) return { ok: false, kod: "ukazka" };
   const funkce = await definice(context);
   if (!POUZITI.test(String(pouziti)) || !(pouziti in funkce)) return { ok: false, kod: "neznama_funkce" };
-  const nedavno = await env.DB.prepare("SELECT COUNT(*) AS n FROM hlaseni WHERE uzivatel_id = ? AND vytvoreno > ?")
-    .bind(data.uzivatel.id, ted() - 3600).first();
+  const nedavno = await databazeSablony(env).prepare("SELECT COUNT(*) AS n FROM hlaseni WHERE uzivatel_id = ? AND vytvoreno > ?")
+    .bind(uzivatelSablony(context).id, tedSablony() - 3600).first();
   if (nedavno && nedavno.n >= NAHLASENI_ZA_HODINU) return { ok: false, kod: "tempo" };
+  // After the account's own limit: an account already over it must not
+  // spend the product's cap for everyone else.
+  if (!(await brzdaHlaseni(env))) return { ok: false, kod: "tempo" };
   const hlavicka = `Nahlášený návrh pomocníka AI (funkce ${pouziti}).`;
   const pozn = String(poznamka || "").trim().slice(0, 500);
   let navrhText = "";
@@ -269,8 +286,8 @@ export async function nahlasit(context, pouziti, navrhData, poznamka) {
   const zbyva = MAX_DELKA - hlavicka.length - pozn.length - 40;
   if (navrhText.length > zbyva) navrhText = navrhText.slice(0, Math.max(0, zbyva - 1)) + "…";
   const text = [hlavicka, pozn ? `Poznámka: ${pozn}` : "", `Návrh: ${navrhText}`].filter(Boolean).join("\n");
-  const vlozeno = await env.DB.prepare("INSERT INTO hlaseni (uzivatel_id, text) VALUES (?, ?) RETURNING id")
-    .bind(data.uzivatel.id, text).first();
+  const vlozeno = await databazeSablony(env).prepare("INSERT INTO hlaseni (uzivatel_id, text) VALUES (?, ?) RETURNING id")
+    .bind(uzivatelSablony(context).id, text).first();
   let kontext = null;
   try { kontext = ocistiKontext({ adresa: new URL(request.url).pathname }); } catch { kontext = null; }
   // `ai` is how SimteGen knows this came from "Nahlásit" (schranka.ai_pouziti):
@@ -279,10 +296,10 @@ export async function nahlasit(context, pouziti, navrhData, poznamka) {
   const cislo = await zrcadliHlaseni(env, `Hlášení #${vlozeno.id}`, { zdroj: "ucet", id: vlozeno.id, text, kontext,
     ai: pouziti });
   if (cislo) {
-    await env.DB.prepare("UPDATE hlaseni SET issue_cislo = ? WHERE id = ? AND uzivatel_id = ?")
-      .bind(cislo, vlozeno.id, data.uzivatel.id).run();
+    await databazeSablony(env).prepare("UPDATE hlaseni SET issue_cislo = ? WHERE id = ? AND uzivatel_id = ?")
+      .bind(cislo, vlozeno.id, uzivatelSablony(context).id).run();
   }
-  await zapisMereni(env, data.uzivatel, pouziti, "nahlaseno");
+  await zapisMereni(env, uzivatelSablony(context), pouziti, "nahlaseno");
   return { ok: true, id: vlozeno.id };
 }
 
@@ -298,7 +315,7 @@ export function zacatekMesice(nyni = new Date()) {
 // month needs no new column (and stores nothing new about the account);
 // souhrn.js counts only rows of this month.
 async function zapisMereni(env, uzivatel, pouziti, druh) {
-  await env.DB.prepare(
+  await databazeSablony(env).prepare(
     "INSERT INTO ai_pouziti (uzivatel_id, pouziti, druh, pocet, posledni) VALUES (?, ?, ?, 1, unixepoch()) " +
     "ON CONFLICT(uzivatel_id, pouziti, druh) DO UPDATE SET " +
     "pocet = CASE WHEN posledni >= ? THEN pocet + 1 ELSE 1 END, posledni = excluded.posledni",
@@ -306,10 +323,10 @@ async function zapisMereni(env, uzivatel, pouziti, druh) {
 }
 
 export async function mereni(context, pouziti, druh) {
-  const { env, data } = context;
+  const { env } = context;
   if (!POUZITI.test(String(pouziti)) || !DRUHY_MERENI.includes(druh)) return false;
   if (!(pouziti in await definice(context))) return false;
-  await zapisMereni(env, data.uzivatel, pouziti, druh);
+  await zapisMereni(env, uzivatelSablony(context), pouziti, druh);
   return true;
 }
 
@@ -342,7 +359,7 @@ function prazdne(d) {
 // JPEG from SimteGen.ai.foto) and no text; a text use takes no photo.
 export async function navrh(context, pouziti, text, jazyk, obrazek) {
   const { env, data } = context;
-  const uzivatel = data.uzivatel;
+  const uzivatel = uzivatelSablony(context);
   const funkce = await definice(context);
   const f = POUZITI.test(String(pouziti)) ? funkce[pouziti] : null;
   if (!f) return { ok: false, kod: "neznama_funkce" };
@@ -382,7 +399,7 @@ export async function navrh(context, pouziti, text, jazyk, obrazek) {
   // while it is under the limit, so parallel requests cannot all pass a
   // check that each made before any of them counted. Given back below when
   // the customer gets no answer.
-  const rezervace = await env.DB.prepare(
+  const rezervace = await databazeSablony(env).prepare(
     "INSERT INTO ai_kredity (uzivatel_id, obdobi, pocet) VALUES (?, ?, 1) " +
     "ON CONFLICT(uzivatel_id, obdobi) DO UPDATE SET pocet = pocet + 1 WHERE pocet < ? RETURNING pocet",
   ).bind(uzivatel.id, klicObdobi, limit).first();
@@ -415,7 +432,7 @@ export async function navrh(context, pouziti, text, jazyk, obrazek) {
     // Credit only for an answer the customer got — within the daily cap
     // for failures the gateway already paid for (vratitKredit).
     if (await vratitKredit(env, uzivatel, vysledek.kod)) {
-      await env.DB.prepare(
+      await databazeSablony(env).prepare(
         "UPDATE ai_kredity SET pocet = pocet - 1 WHERE uzivatel_id = ? AND obdobi = ? AND pocet > 0",
       ).bind(uzivatel.id, klicObdobi).run();
     }
@@ -449,7 +466,7 @@ const VRACENO = "vraceno-";
 async function vratitKredit(env, uzivatel, kod) {
   if (VRACENI_ZDARMA.includes(kod)) return true;
   const den = VRACENO + new Date().toISOString().slice(0, 10);
-  const r = await env.DB.prepare(
+  const r = await databazeSablony(env).prepare(
     "INSERT INTO ai_kredity (uzivatel_id, obdobi, pocet) VALUES (?, ?, 1) " +
     "ON CONFLICT(uzivatel_id, obdobi) DO UPDATE SET pocet = pocet + 1 WHERE pocet < ? RETURNING pocet",
   ).bind(uzivatel.id, den, MAX_VRACENI_DEN).first();
@@ -465,10 +482,10 @@ async function uklidKreditu(env, uzivatel) {
   const minuly = new Date();
   minuly.setUTCDate(1);
   minuly.setUTCMonth(minuly.getUTCMonth() - 1);
-  await env.DB.prepare(
+  await databazeSablony(env).prepare(
     "DELETE FROM ai_kredity WHERE uzivatel_id = ? AND obdobi != 'zkusebni' AND obdobi < ?",
   ).bind(uzivatel.id, minuly.toISOString().slice(0, 7)).run();
-  await env.DB.prepare(
+  await databazeSablony(env).prepare(
     "DELETE FROM ai_kredity WHERE uzivatel_id = ? AND obdobi LIKE ? AND obdobi < ?",
   ).bind(uzivatel.id, `${VRACENO}%`, VRACENO + new Date().toISOString().slice(0, 10)).run();
 }

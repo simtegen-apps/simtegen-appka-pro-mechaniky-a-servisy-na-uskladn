@@ -23,7 +23,12 @@
 //   PLAY_NAKUPY_UCET  service account JSON (secret)
 //   PLAY_BALICEK      the app's package, e.g. cz.simtegen.kusovnik
 
-import { ted } from "./spolecne.js";
+import { databazeSablony, tedSablony } from "./d1_hranice.js";
+
+// Every call to Google goes through the runtime's own fetch, looked up at
+// call time — never one handed in by the caller: what Google says decides
+// what is written. In production zamek.js has pinned the global; the tests
+// replace it under Node before they call.
 
 const API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -102,8 +107,8 @@ function zKlice(pem) {
 // One access token per isolate, renewed a minute before it runs out.
 let pristup = { token: null, do: 0 };
 
-export async function pristupovyToken(env, fetchFn = fetch) {
-  const nyni = ted();
+export async function pristupovyToken(env) {
+  const nyni = tedSablony();
   if (pristup.token && pristup.do - 60 > nyni) return pristup.token;
   const ucet = JSON.parse(env.PLAY_NAKUPY_UCET);
   const kodovac = new TextEncoder();
@@ -116,7 +121,7 @@ export async function pristupovyToken(env, fetchFn = fetch) {
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const podpis = new Uint8Array(await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5", klic, kodovac.encode(`${hlava}.${naroky}`)));
-  const odpoved = await fetchFn(TOKEN_URL, {
+  const odpoved = await fetch(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -153,11 +158,11 @@ export function duvodZruseni(kontext) {
 
 // Google's word on one token: { platiDo, produkt, potvrdit, stav } or null
 // when the token is not a live subscription of THIS app.
-export async function overNakup(env, token, fetchFn = fetch) {
+export async function overNakup(env, token) {
   const balicek = encodeURIComponent(env.PLAY_BALICEK);
-  const odpoved = await fetchFn(
+  const odpoved = await fetch(
     `${API}/${balicek}/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`,
-    { headers: { Authorization: `Bearer ${await pristupovyToken(env, fetchFn)}` } });
+    { headers: { Authorization: `Bearer ${await pristupovyToken(env)}` } });
   if (odpoved.status === 400 || odpoved.status === 404 || odpoved.status === 410) return null;
   if (!odpoved.ok) throw new Error(`Google neověřil nákup (${odpoved.status})`);
   const data = await odpoved.json();
@@ -178,12 +183,12 @@ export async function overNakup(env, token, fetchFn = fetch) {
   };
 }
 
-async function potvrd(env, produkt, token, fetchFn) {
+async function potvrd(env, produkt, token) {
   const balicek = encodeURIComponent(env.PLAY_BALICEK);
-  const odpoved = await fetchFn(
+  const odpoved = await fetch(
     `${API}/${balicek}/purchases/subscriptions/${encodeURIComponent(produkt)}` +
     `/tokens/${encodeURIComponent(token)}:acknowledge`,
-    { method: "POST", headers: { Authorization: `Bearer ${await pristupovyToken(env, fetchFn)}`,
+    { method: "POST", headers: { Authorization: `Bearer ${await pristupovyToken(env)}`,
       "Content-Type": "application/json" }, body: "{}" });
   if (odpoved.ok) return;
   // 400 is usually "already acknowledged" — a retry after a lost answer. But
@@ -192,7 +197,7 @@ async function potvrd(env, produkt, token, fetchFn) {
   // days (audit 19. 11. 2026). So ask again: only a purchase that no longer
   // waits for its acknowledgement is one.
   if (odpoved.status === 400) {
-    const znovu = await overNakup(env, token, fetchFn);
+    const znovu = await overNakup(env, token);
     if (znovu && !znovu.potvrdit) return;
   }
   throw new Error(`Google nepřijal potvrzení (${odpoved.status})`);
@@ -200,18 +205,18 @@ async function potvrd(env, produkt, token, fetchFn) {
 
 // Claim and apply one token for the signed-in user. Returns
 // { stav: "aktivni" | "neplatny" | "cizi", plati_do }.
-export async function zapisNakup(env, uzivatelId, token, fetchFn = fetch) {
+export async function zapisNakup(env, uzivatelId, token) {
   // mimo-uzivatele: a purchase token belongs to whoever claimed it first; the
   // lookup by token is exactly what stops a second account from using it.
   // SELECT *: the column `vraceno` exists only after migration 0905; a
   // product still before it reads undefined, i.e. never refunded.
-  const drivejsi = await env.DB.prepare(
+  const drivejsi = await databazeSablony(env).prepare(
     "SELECT * FROM play_nakupy WHERE token = ?").bind(token).first();
   if (drivejsi && drivejsi.uzivatel_id !== uzivatelId) return { stav: "cizi", plati_do: null };
 
-  const nakup = await overNakup(env, token, fetchFn);
+  const nakup = await overNakup(env, token);
   if (nakup && nakup.ucet && nakup.ucet !== await otiskUctuPlay(uzivatelId)) return { stav: "cizi", plati_do: null };
-  if (!nakup || (drivejsi && nakup.platiDo <= ted() && (drivejsi.plati_do || 0) > ted())) {
+  if (!nakup || (drivejsi && nakup.platiDo <= tedSablony() && (drivejsi.plati_do || 0) > tedSablony())) {
     if (drivejsi) await odeber(env, uzivatelId, token, drivejsi, nakup);
     return { stav: "neplatny", plati_do: null };
   }
@@ -222,8 +227,8 @@ export async function zapisNakup(env, uzivatelId, token, fetchFn = fetch) {
   // the refund) is new. The state is kept: Google may still renew.
   const vracenoDo = Number((drivejsi && drivejsi.vraceno) || 0);
   if (vracenoDo && nakup.platiDo <= vracenoDo) {
-    await env.DB.prepare("UPDATE play_nakupy SET stav = ?, overeno = ? WHERE token = ? AND uzivatel_id = ?")
-      .bind(nakup.stav, ted(), token, uzivatelId).run();
+    await databazeSablony(env).prepare("UPDATE play_nakupy SET stav = ?, overeno = ? WHERE token = ? AND uzivatel_id = ?")
+      .bind(nakup.stav, tedSablony(), token, uzivatelId).run();
     return { stav: "neplatny", plati_do: null };
   }
   // Acknowledge before granting: an unacknowledged purchase is refunded
@@ -231,9 +236,9 @@ export async function zapisNakup(env, uzivatelId, token, fetchFn = fetch) {
   // Only a purchase that gives access: a PENDING one (cash at a shop) cannot
   // be acknowledged before it is paid, and refusing it would now fail the
   // whole reconciliation (potvrd no longer swallows a 400).
-  if (nakup.potvrdit && nakup.platiDo > ted()) await potvrd(env, nakup.produkt, token, fetchFn);
+  if (nakup.potvrdit && nakup.platiDo > tedSablony()) await potvrd(env, nakup.produkt, token);
 
-  const nyni = ted();
+  const nyni = tedSablony();
   const prikazy = [];
   // A new paid period is a payment: the monthly review counts second
   // purchases from this ledger, whichever way the money came. Written
@@ -245,13 +250,13 @@ export async function zapisNakup(env, uzivatelId, token, fetchFn = fetch) {
   // the first's row. A license tester's purchase is never a payment.
   if (nakup.platiDo > nyni && S_ZAPLACENO.has(nakup.stav) && !nakup.test &&
       (!drivejsi || nakup.platiDo > (drivejsi.plati_do || 0))) {
-    prikazy.push(env.DB.prepare(
+    prikazy.push(databazeSablony(env).prepare(
       "INSERT INTO platby (uzivatel_id, mesice, poznamka) SELECT ?, ?, 'Google Play' " +
       "WHERE NOT EXISTS (SELECT 1 FROM play_nakupy WHERE token = ? AND (uzivatel_id != ? OR plati_do >= ?))"
     ).bind(uzivatelId, PRODUKTY[nakup.produkt] || 1, token, uzivatelId, nakup.platiDo));
   }
   prikazy.push(
-    env.DB.prepare(
+    databazeSablony(env).prepare(
       "INSERT INTO play_nakupy (uzivatel_id, token, produkt, plati_do, stav, overeno) " +
       "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(token) DO UPDATE SET plati_do = excluded.plati_do, " +
       "stav = excluded.stav, overeno = excluded.overeno WHERE play_nakupy.uzivatel_id = excluded.uzivatel_id"
@@ -266,15 +271,15 @@ export async function zapisNakup(env, uzivatelId, token, fetchFn = fetch) {
   // statements, not interpolated: the product checker refuses ${…} in SQL.
   if (nakup.platiDo > nyni) {
     // The later date wins: a web invoice already paid ahead is never cut short.
-    prikazy.push(env.DB.prepare(
+    prikazy.push(databazeSablony(env).prepare(
       "INSERT INTO predplatne (uzivatel_id, plati_do, poznamka, zmeneno) SELECT ?, ?, 'Google Play', ? " +
       "WHERE EXISTS (SELECT 1 FROM play_nakupy WHERE token = ? AND uzivatel_id = ?) " +
       "ON CONFLICT(uzivatel_id) DO UPDATE SET plati_do = MAX(predplatne.plati_do, excluded.plati_do), " +
       "zmeneno = excluded.zmeneno WHERE predplatne.uzivatel_id = ?"
     ).bind(uzivatelId, nakup.platiDo, nyni, token, uzivatelId, uzivatelId));
   }
-  await env.DB.batch(prikazy);
-  const majitel = await env.DB.prepare("SELECT uzivatel_id FROM play_nakupy WHERE token = ?").bind(token).first();
+  await databazeSablony(env).batch(prikazy);
+  const majitel = await databazeSablony(env).prepare("SELECT uzivatel_id FROM play_nakupy WHERE token = ?").bind(token).first();
   if (!majitel || majitel.uzivatel_id !== uzivatelId) return { stav: "cizi", plati_do: null };
   // A cancellation counts once — when this purchase first reads CANCELED
   // (the weekly recheck sees it again and again). A tally in odchody
@@ -282,7 +287,7 @@ export async function zapisNakup(env, uzivatelId, token, fetchFn = fetch) {
   if (nakup.stav === "SUBSCRIPTION_STATE_CANCELED" && nakup.zruseni &&
       (!drivejsi || drivejsi.stav !== "SUBSCRIPTION_STATE_CANCELED")) {
     try {
-      await env.DB.prepare(
+      await databazeSablony(env).prepare(
         "INSERT INTO odchody (den, kanal, duvod, pocet) VALUES (?, ?, ?, 1) " +
         "ON CONFLICT(den, kanal, duvod) DO UPDATE SET pocet = pocet + 1"
       ).bind(new Date().toISOString().slice(0, 10), nakup.zruseni.kanal, nakup.zruseni.duvod).run();
@@ -308,37 +313,37 @@ export async function zapisNakup(env, uzivatelId, token, fetchFn = fetch) {
 // ended — a chargeback weeks later is still money the firm does not keep.
 // Not for a license tester's purchase (platba false): it never wrote one.
 async function odeber(env, uzivatelId, token, drivejsi, nakup, vraceni = null) {
-  const nyni = ted();
+  const nyni = tedSablony();
   const stav = nakup ? nakup.stav || "SUBSCRIPTION_STATE_EXPIRED" : "SUBSCRIPTION_STATE_EXPIRED";
   const prikazy = [vraceni
-    ? env.DB.prepare(
+    ? databazeSablony(env).prepare(
       "UPDATE play_nakupy SET stav = ?, plati_do = 0, overeno = ?, vraceno = ? WHERE token = ? AND uzivatel_id = ?"
     ).bind(stav, nyni, vraceni.do, token, uzivatelId)
-    : env.DB.prepare(
+    : databazeSablony(env).prepare(
       "UPDATE play_nakupy SET stav = ?, plati_do = 0, overeno = ? WHERE token = ? AND uzivatel_id = ?"
     ).bind(stav, nyni, token, uzivatelId)];
   if ((drivejsi.plati_do || 0) > nyni) {
-    prikazy.push(env.DB.prepare(
+    prikazy.push(databazeSablony(env).prepare(
       "UPDATE predplatne SET plati_do = MAX(?, COALESCE((SELECT MAX(plati_do) FROM play_nakupy " +
       "WHERE uzivatel_id = ? AND token != ? AND plati_do > ?), 0)), zmeneno = ? " +
       "WHERE uzivatel_id = ? AND plati_do = ?"
     ).bind(nyni, uzivatelId, token, nyni, nyni, uzivatelId, drivejsi.plati_do));
   }
   if ((drivejsi.plati_do || 0) > nyni || (vraceni && vraceni.platba)) {
-    prikazy.push(env.DB.prepare(
+    prikazy.push(databazeSablony(env).prepare(
       "DELETE FROM platby WHERE id = (SELECT MAX(id) FROM platby WHERE uzivatel_id = ? AND poznamka = 'Google Play')"
     ).bind(uzivatelId));
   }
-  await env.DB.batch(prikazy);
+  await databazeSablony(env).batch(prikazy);
 }
 
 // Renewals: Google renews on its own, the product learns it by asking.
 // Only purchases whose period is about to end, and each at most every
 // OBNOVA_ZA — so a page load costs nothing most of the time; around the
 // very end every KONEC_ZA (see above).
-export async function obnovNakupy(env, uzivatelId, fetchFn = fetch) {
-  const nyni = ted();
-  const radky = await env.DB.prepare(
+export async function obnovNakupy(env, uzivatelId) {
+  const nyni = tedSablony();
+  const radky = await databazeSablony(env).prepare(
     "SELECT token FROM play_nakupy WHERE uzivatel_id = ? AND stav != 'SUBSCRIPTION_STATE_EXPIRED' AND " +
     "((plati_do < ? AND overeno < ?) OR (plati_do > ? AND overeno < ?) OR " +
     "(plati_do BETWEEN ? AND ? AND overeno < ?))"
@@ -346,7 +351,7 @@ export async function obnovNakupy(env, uzivatelId, fetchFn = fetch) {
     nyni - KONEC_PO, nyni + KONEC_PRED, nyni - KONEC_ZA).all();
   let obnoveno = 0;
   for (const { token } of radky.results || []) {
-    const vysledek = await zapisNakup(env, uzivatelId, token, fetchFn);
+    const vysledek = await zapisNakup(env, uzivatelId, token);
     if (vysledek.stav === "aktivni") obnoveno += 1;
   }
   return obnoveno;
@@ -360,13 +365,13 @@ export async function obnovNakupy(env, uzivatelId, fetchFn = fetch) {
 // caller then refuses the erasure for now rather than guess.
 const MAX_OVERENI = 10;
 
-export async function overPredSmazanim(env, uzivatelId, fetchFn = fetch) {
-  const radky = await env.DB.prepare(
+export async function overPredSmazanim(env, uzivatelId) {
+  const radky = await databazeSablony(env).prepare(
     "SELECT token FROM play_nakupy WHERE uzivatel_id = ? AND stav != 'SUBSCRIPTION_STATE_EXPIRED' " +
     "ORDER BY id DESC LIMIT ?"
   ).bind(uzivatelId, MAX_OVERENI).all();
   for (const { token } of radky.results || []) {
-    await zapisNakup(env, uzivatelId, token, fetchFn);
+    await zapisNakup(env, uzivatelId, token);
   }
   return (radky.results || []).length;
 }
@@ -377,9 +382,9 @@ export async function overPredSmazanim(env, uzivatelId, fetchFn = fetch) {
 // 19. 11. 2026). False before the module's table exists.
 export async function maNakup(env, uzivatelId) {
   try {
-    const radek = await env.DB.prepare(
+    const radek = await databazeSablony(env).prepare(
       "SELECT 1 AS x FROM play_nakupy WHERE uzivatel_id = ? AND (plati_do > ? OR stav IN (?, ?, ?)) LIMIT 1"
-    ).bind(uzivatelId, ted(), ...S_CEKA_NA_PLATBU).first();
+    ).bind(uzivatelId, tedSablony(), ...S_CEKA_NA_PLATBU).first();
     return Boolean(radek);
   } catch {
     return false;
@@ -400,16 +405,16 @@ const VRACENE_OKNO = 30 * 86400;     // how far back Google lists them
 const VRACENE_PREKRYV = 86400;       // a void may surface late: look back a day
 const VRACENE_STRAN = 10;            // 10 000 voids per look is far beyond any app of ours
 
-export async function kontrolaVracenych(env, fetchFn = fetch) {
-  const nyni = ted();
+export async function kontrolaVracenych(env) {
+  const nyni = tedSablony();
   let posledni;
   // The claim first, compare-and-set: two page loads at once must not both
   // ask Google. A product before migration 0905 has no table — nothing to do.
   try {
-    const radek = await env.DB.prepare("SELECT cas FROM play_kontroly WHERE druh = ?").bind(VRACENE).first();
+    const radek = await databazeSablony(env).prepare("SELECT cas FROM play_kontroly WHERE druh = ?").bind(VRACENE).first();
     posledni = radek ? Number(radek.cas) || 0 : 0;
     if (posledni > nyni - VRACENE_ZA) return null;
-    const zabrano = await env.DB.prepare(
+    const zabrano = await databazeSablony(env).prepare(
       "INSERT INTO play_kontroly (druh, cas) VALUES (?, ?) ON CONFLICT(druh) DO UPDATE SET cas = excluded.cas " +
       "WHERE play_kontroly.cas = ?"
     ).bind(VRACENE, nyni, posledni).run();
@@ -427,12 +432,12 @@ export async function kontrolaVracenych(env, fetchFn = fetch) {
       const dotaz = new URLSearchParams({ type: "1", maxResults: "1000" });
       if (strana) dotaz.set("token", strana);
       else dotaz.set("startTime", String(od));
-      const odpoved = await fetchFn(`${API}/${balicek}/purchases/voidedpurchases?${dotaz}`,
-        { headers: { Authorization: `Bearer ${await pristupovyToken(env, fetchFn)}` } });
+      const odpoved = await fetch(`${API}/${balicek}/purchases/voidedpurchases?${dotaz}`,
+        { headers: { Authorization: `Bearer ${await pristupovyToken(env)}` } });
       if (!odpoved.ok) throw new Error(`Google nevydal vrácené nákupy (${odpoved.status})`);
       const data = await odpoved.json();
       for (const v of data.voidedPurchases || []) {
-        if (await zrusVraceny(env, v, fetchFn)) vraceno += 1;
+        if (await zrusVraceny(env, v)) vraceno += 1;
       }
       strana = (data.tokenPagination && data.tokenPagination.nextPageToken) || "";
       if (!strana) break;
@@ -442,7 +447,7 @@ export async function kontrolaVracenych(env, fetchFn = fetch) {
     // Give the slot back: the next page load tries again instead of six
     // hours later. Best effort — a failure here only delays.
     try {
-      await env.DB.prepare("UPDATE play_kontroly SET cas = ? WHERE druh = ? AND cas = ?")
+      await databazeSablony(env).prepare("UPDATE play_kontroly SET cas = ? WHERE druh = ? AND cas = ?")
         .bind(posledni, VRACENE, nyni).run();
     } catch {
       // nothing more to do
@@ -455,17 +460,17 @@ export async function kontrolaVracenych(env, fetchFn = fetch) {
 // void: the row's `vraceno` is the end of what was taken back, never before
 // the void itself, so the same entry seen again (the look-back overlap) is
 // skipped, and only a void later than that acts again.
-async function zrusVraceny(env, v, fetchFn) {
+async function zrusVraceny(env, v) {
   const token = v && typeof v.purchaseToken === "string" ? v.purchaseToken : "";
   if (!token) return false;
-  const kdy = Math.floor(Number(v.voidedTimeMillis) / 1000) || ted();
+  const kdy = Math.floor(Number(v.voidedTimeMillis) / 1000) || tedSablony();
   // mimo-uzivatele: Google names the purchase only by its token; the account is the row's own owner
-  const radek = await env.DB.prepare("SELECT * FROM play_nakupy WHERE token = ?").bind(token).first();
+  const radek = await databazeSablony(env).prepare("SELECT * FROM play_nakupy WHERE token = ?").bind(token).first();
   if (!radek || kdy <= (Number(radek.vraceno) || 0)) return false;
   // Google's present word decides how long the taken-back period would
   // still run (a refund without revocation keeps it ACTIVE until its end).
-  const nakup = await overNakup(env, token, fetchFn);
-  const vracenoDo = Math.max(ted(), Number(radek.plati_do) || 0, nakup ? nakup.platiDo : 0);
+  const nakup = await overNakup(env, token);
+  const vracenoDo = Math.max(tedSablony(), Number(radek.plati_do) || 0, nakup ? nakup.platiDo : 0);
   await odeber(env, radek.uzivatel_id, token, radek, nakup, { do: vracenoDo, platba: !(nakup && nakup.test) });
   return true;
 }
@@ -488,12 +493,12 @@ const RECENZE_ODLOZENI = 2;
 const RECENZE_ROCNI_PO = 30 * 86400;
 
 async function stavRecenze(env, uzivatelId) {
-  return env.DB.prepare(
+  return databazeSablony(env).prepare(
     "SELECT (SELECT COUNT(*) FROM platby WHERE uzivatel_id = ?1) AS platby, " +
     "(SELECT COUNT(*) FROM platby WHERE uzivatel_id = ?1 AND mesice >= 12 AND zapsano <= ?2) AS rocni, " +
     "(SELECT COUNT(*) FROM upominky WHERE uzivatel_id = ?1 AND druh = ?3) AS hotovo, " +
     "(SELECT COUNT(*) FROM upominky WHERE uzivatel_id = ?1 AND druh LIKE ?4) AS odlozeno"
-  ).bind(uzivatelId, ted() - RECENZE_ROCNI_PO, RECENZE_HOTOVO, RECENZE_POZDEJI + "%").first();
+  ).bind(uzivatelId, tedSablony() - RECENZE_ROCNI_PO, RECENZE_HOTOVO, RECENZE_POZDEJI + "%").first();
 }
 
 // True when the app should ask now. A product from before the 0920
@@ -504,7 +509,7 @@ export async function zadostORecenzi(env, uzivatelId) {
     if (!s || s.hotovo || s.odlozeno >= RECENZE_ODLOZENI) return false;
     if (!(s.platby >= 2 || s.rocni >= 1)) return false;
     // "Teď ne" at this payment count already: wait for the next one.
-    const odlozenoTed = await env.DB.prepare("SELECT 1 AS x FROM upominky WHERE uzivatel_id = ? AND druh = ?")
+    const odlozenoTed = await databazeSablony(env).prepare("SELECT 1 AS x FROM upominky WHERE uzivatel_id = ? AND druh = ?")
       .bind(uzivatelId, RECENZE_POZDEJI + s.platby).first();
     return !odlozenoTed;
   } catch {
@@ -520,7 +525,7 @@ export async function zapisRecenzi(env, uzivatelId, odpoved) {
     const s = await stavRecenze(env, uzivatelId);
     druh = RECENZE_POZDEJI + ((s && s.platby) || 0);
   }
-  await env.DB.prepare("INSERT OR IGNORE INTO upominky (uzivatel_id, druh) VALUES (?, ?)")
+  await databazeSablony(env).prepare("INSERT OR IGNORE INTO upominky (uzivatel_id, druh) VALUES (?, ?)")
     .bind(uzivatelId, druh).run();
   return druh;
 }

@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET  /api/clenove — who else may open this shop's account.
 // POST /api/clenove {akce: pridat|zmenit|odebrat} — change the team.
 //

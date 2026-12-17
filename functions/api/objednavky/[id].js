@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // POST /api/objednavky/:id {akce} — upravit | hotovo | zruseno | planovano |
 //                                    pripraveno | smazat
 //

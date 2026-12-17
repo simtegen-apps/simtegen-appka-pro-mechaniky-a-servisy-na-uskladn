@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET  /api/nastaveni — shop details for the label, opening hours, capacity,
 //                       trial state and the signed-in person's role.
 // POST /api/nastaveni — save them (správce only).

@@ -527,6 +527,12 @@ html:not(.sg-ukazka) [data-ukazka] { display: none !important; }
 .sg-play-cena { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.03em; color: var(--barva-inkoust); }
 .sg-ukazka-pruh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mezera-2) var(--mezera-3); padding: var(--mezera-3) var(--mezera-4); padding-top: calc(var(--mezera-3) + env(safe-area-inset-top)); background: var(--barva-list); border-bottom: 1px solid var(--barva-inkoust); font-size: var(--velikost-4); color: var(--barva-inkoust); }
 
+/* Film produktu pod úvodní větou (vkládá ho simtegen.js z video_webu v
+   manifestu): celá šířka sloupce, 16 : 9 i před načtením (plakát), linka
+   jako u karty — obrázek ve značce, ne vložený přehrávač. */
+.sg-video { margin: var(--mezera-3) 0; }
+.sg-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--barva-list); border: 1px solid var(--barva-linka); }
+
 /* ── Zkušební období a ukázková data (vkládá web/simtegen.js) ─────── */
 /* Pruh nad obsahem, ne přes něj: odjede se stránkou a nic nezakrývá.
    Klidný, dokud zbývá víc než týden; varování v posledních 7 dnech,

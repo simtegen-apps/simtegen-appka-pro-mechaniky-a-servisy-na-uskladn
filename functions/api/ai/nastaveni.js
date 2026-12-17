@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // simtegen-ai — z modulu AI SimteGenu, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
 // GET  /api/ai/nastaveni            → is the helper available, on, how many actions are left
@@ -11,16 +12,17 @@
 // only its admin may — the template has one account per user, so the
 // signed-in account is its own admin).
 
+import { uzivatelSablony } from "../../../d1_hranice.js";
 import { json } from "../../../spolecne.js";
 import { potvrdPouceni, prepni, stav } from "../../../ai.js";
 
 export async function onRequestGet(context) {
-  if (!context.data.uzivatel) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
+  if (!uzivatelSablony(context)) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
   return json(await stav(context));
 }
 
 export async function onRequestPost(context) {
-  if (!context.data.uzivatel) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
+  if (!uzivatelSablony(context)) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
   let telo;
   try {
     telo = await context.request.json();

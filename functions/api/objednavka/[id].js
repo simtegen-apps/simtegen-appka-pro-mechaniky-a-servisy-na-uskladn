@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // POST /api/objednavka/:id {akce: "zrusit"} — zrušení vlastní objednávky
 // předplatného, dokud za ni servis nezaplatil.
 //

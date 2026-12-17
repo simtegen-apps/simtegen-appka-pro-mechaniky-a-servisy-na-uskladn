@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET /api/prehled — the screen the subscription is actually renewed for.
 //
 // Three lists, all derived from stored sets, all of them money for the shop:

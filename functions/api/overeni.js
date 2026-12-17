@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET  /api/overeni?token=... — the link from the email. Only shows
 //                               "Přihlásit se jako x@y?" and a button.
 // POST /api/overeni {token}   — the button: verifies the token, creates the
