@@ -87,7 +87,7 @@ _STYL = """    body { font-family: system-ui, sans-serif; max-width: 40rem; marg
 #   "vecna"    — a substantive change: the terms and the policy promise
 #                30 days' notice, so a product that already showed an
 #                earlier version becomes bound on the day of publication
-#                + 30 days (and shows that date from the day it publishes);
+#                + _lhuta() days, 38 (and shows that date from the day it publishes);
 #   "redakcni" — wording, a correction, a translation, a change of code
 #                only: in force at once — and only with its reason as the
 #                fifth item (the test wants it), because nothing else
@@ -121,9 +121,13 @@ _STYL = """    body { font-family: system-ui, sans-serif; max-width: 40rem; marg
 # (vydani: the product's previous page against its new one, the parts in
 # the stamp's "casti") — "the terms set the AI rules" is untrue where the
 # product showed them already, "the policy now lists every browser item"
-# where it listed them under 2.1 (the review of #419, C). A product whose
-# text changed where no part describes it gets no summary and CI stops the
-# notice: the table is missing a part. All parts a product gets since its
+# where it listed them under 2.1 (the review of #419, C). A part without
+# "cast" is about the whole document: told to every product whose text
+# changed, also where it changed outside every passage of _CASTI (vydani,
+# _o_celem) — such a change is never editorial. A product whose text
+# changed only outside every part, with no row about the whole document,
+# gets the change as editorial (the directors' decision, review of #419,
+# round 5, B2) and the owner hears of it (pravni_rozdil_mimo_casti). All parts a product gets since its
 # "drive" together fit _ZMENA_MAX (CI).
 VERZE_DOKUMENTU = {
     "zasady": (("2.2", "9. 12. 2026", "vecna", "b110fd9ae3f2a224ecf8a811a812c8ad412b10650205db05e2715d11c0845b1b",
@@ -504,11 +508,18 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
         casti = None
         if (ceka or vecna) and porovnej is not None:
             casti = porovnej(dokument, ceka or drive)
-            if not casti and not ceka:
+            # Changed outside every part while a substantive row since
+            # `drive` speaks of the whole document (_o_celem): that row is
+            # the change the customer reads, so it is told like any other —
+            # no optional parts, its whole-document summary, the term (the
+            # lawyer's tasks 8 and 10, 17. 12. 2026). Read as editorial it
+            # took effect today, unannounced.
+            cely = casti == () and _o_celem(dokument, drive)
+            if not casti and not ceka and not cely:
                 if casti is not None and mimo_casti is not None:
                     mimo_casti.append(dokument)
                 vecna = False
-            elif not casti:
+            elif not casti and ceka:
                 # Main's own notice waits: it keeps the parts it announced.
                 casti = zaznam.get("casti") if isinstance(zaznam.get("casti"), list) else casti
         hned = bool(vecna) and not ceka and _bez_lhuty(dokument, drive, casti if porovnej is not None else None)
@@ -632,9 +643,28 @@ def zastaveno(razitko_main: dict, stranky_main: dict, porovnej=None) -> list[str
         if zaznam.get("verze") == verze:
             continue
         drive = zaznam.get("verze") or stranky_main.get(dokument)
-        if drive != verze and _vecna_od(dokument, drive) and (porovnej is None or porovnej(dokument, drive)):
+        if drive == verze or not _vecna_od(dokument, drive):
+            continue
+        rozdil = None if porovnej is None else porovnej(dokument, drive)
+        if porovnej is None or rozdil or (rozdil == () and _o_celem(dokument, drive)):
             vysledek.append(dokument)
     return vysledek
+
+
+def _o_celem(dokument: str, drive: str | None) -> bool:
+    """A substantive row since `drive` that speaks of the whole document: a
+    summary part with no "cast", or no well-formed summary at all. Its
+    change may lie outside every passage of _CASTI (liability, notice,
+    price) — and is then no editorial difference to wave through (vydani,
+    zastaveno), but a notice. Without a summary CI refuses it
+    (zmena_textu → vydani_nesedi): the safe side, the build stops."""
+    for radek in _radky_od(dokument, drive):
+        if radek[2] == "redakcni":
+            continue
+        shrnuti = _shrnuti(radek)
+        if shrnuti is None or any(c.get("cast") is None for c in shrnuti):
+            return True
+    return False
 
 
 # What simtegen.js waits for before it asks /api/ja (HACKY_PLATBY, and the
@@ -785,6 +815,13 @@ def _bez_zdvojene_lokace(html: str) -> str:
     return re.sub(r"(?is)<li\b.*?</li>", polozka, html)
 
 
+# End tags as browsers read them, `</script >` too (CodeQL py/bad-tag-filter,
+# the same as in kontrola_manifestu). Our own pages never have one, so no
+# page reads differently than before — otherwise every live product would
+# announce changed terms (tests/test_pravni_zive.py compares them).
+_MIMO_TEXT = re.compile(r"(?is)<head\b.*?</head\b[^>]*>|<script\b.*?</script\b[^>]*>|<style\b.*?</style\b[^>]*>")
+
+
 def _text_stranky(html: str) -> str:
     """What a reader of a legal page agrees to: the words, without the
     head, styles, scripts, the version line and the archive's note (they
@@ -792,7 +829,7 @@ def _text_stranky(html: str) -> str:
     without the editorial repeats of _bez_zdvojene_lokace."""
     from html import unescape
 
-    html = re.sub(r"(?is)<head\b.*?</head>|<script\b.*?</script>|<style\b.*?</style>", " ", html)
+    html = _MIMO_TEXT.sub(" ", html)
     html = _bez_zdvojene_lokace(html)
     html = re.sub(r'(?is)<p class="meta">(?:Verze|Version|<strong>(?:Předchozí znění|Previous wording)\.)'
                   r".*?</p>", " ", html)

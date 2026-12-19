@@ -45,12 +45,21 @@ function jeUkazka(uzivatel) {
 // must not sell the same subscription again — paid by both, the customer
 // paid twice (audit before Play production, 18. 11. 2026). The other
 // direction is the API middleware's (no invoice while Play renews).
-async function objednavkaOtevrena(env, uzivatelId) {
+// Same tables and the same account as the middleware's ochrannaLhuta: the
+// orders may live in objednavky_predplatneho (there "objednavky" is a
+// booking calendar, told apart by "mesice") and belong to the shop.
+async function objednavkaOtevrena(context) {
+  const { env, data } = context;
+  const ucet = (data.servis && data.servis.id) || uzivatelSablony(context).id;
   try {
-    const radek = await env.DB.prepare(
-      "SELECT 1 AS x FROM objednavky WHERE uzivatel_id = ? AND stav IN ('nova', 'fakturovana') LIMIT 1"
-    ).bind(uzivatelId).first();
-    return Boolean(radek);
+    return Boolean(await env.DB.prepare(
+      "SELECT 1 AS x FROM objednavky_predplatneho WHERE uzivatel_id = ? AND stav IN ('nova', 'fakturovana') LIMIT 1"
+    ).bind(ucet).first());
+  } catch { /* the template's table */ }
+  try {
+    return Boolean(await env.DB.prepare(
+      "SELECT mesice FROM objednavky WHERE uzivatel_id = ? AND stav IN ('nova', 'fakturovana') LIMIT 1"
+    ).bind(ucet).first());
   } catch {
     return false;
   }
@@ -71,7 +80,7 @@ export async function onRequestGet(context) {
     ukazka,
     balicek: env.PLAY_BALICEK || null,
     produkty: Object.keys(PRODUKTY),
-    objednavka: !ukazka && await objednavkaOtevrena(env, uzivatelSablony(context).id),
+    objednavka: !ukazka && await objednavkaOtevrena(context),
     nakup: !ukazka && await maNakup(env, uzivatelSablony(context).id),
     // Only in the app (a rating needs the app installed from Google Play)
     // and never for the demo — Google's reviewer must not be asked to rate.
