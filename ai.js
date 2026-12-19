@@ -68,6 +68,8 @@ export const SOUHLAS_VERZE = "2026-12-06";
 const FOTO_VERZE = "+foto";
 // base64 of the gateway's 1.5 MB (ai_worker/src/obrazek.js MAX_OBRAZEK_B).
 export const MAX_OBRAZEK = 2000000;
+// The only place with these numbers: SimteGen reads them from here into the
+// product's price list (meny.ai_limit_z) — keep the two lines this shape.
 export const KREDIT_MESIC = 200;
 export const KREDIT_ZKUSEBNI = 20;
 export const MAX_TEXT = 20000;
@@ -124,8 +126,8 @@ function rezimUkazka(env, uzivatel) {
 // "plny" (paid this period), "zkusebni" (trial) or null (nothing to spend).
 // The product's own predplatne state decides, like everywhere else — with
 // one exception: the template's grace period (functions/api/_middleware.js
-// ochrannaLhuta) shows an expired account as "aktivni" for up to 17 days
-// while an ordered invoice waits for the bank. Nothing is paid yet, so AI
+// ochrannaLhuta) shows an expired account as "aktivni" until the ordered
+// invoice is due (and three days for the bank). Nothing is paid yet, so AI
 // gets at most what is left of the trial credit, never a paid month (build
 // 23 review, 3. 12. 2026). The same counter as the trial, so a grace period
 // cannot open a fresh allowance either.
@@ -255,8 +257,10 @@ const NAHLASENI_ZA_HODINU = 5;
 
 // "Nahlásit" on a suggestion: the suggestion itself goes into the product's
 // reports (table hlaseni, mirrored ENCRYPTED like every report), so support
-// sees what the AI got wrong. Kept 12 months like other reports — the policy
-// (text D) and the processing agreement (text F) say so. Only the suggestion
+// sees what the AI got wrong. Kept 12 months — the policy (text D) and the
+// processing agreement (text F) say so; the template's daily pass erases it
+// here (upominky.py promaz_navrhy_ai, by the first sentence below: change
+// both), SimteGen its own copy (schranka.promaz_navrhy_ai). Only the suggestion
 // and the customer's optional note, never the text they pasted in.
 //
 // The same caps as any report (audit 12. 12. 2026, A-02): five an hour per
