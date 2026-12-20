@@ -1,7 +1,7 @@
 <!-- GENEROVANÝ SOUBOR — neupravuj ručně. Zdroj: data-manifest.json, generátor: vykresli_zasady.py. -->
 # Záznam o činnostech zpracování — Pneusklad — evidence uskladněných pneu
 
-**Verze:** 2.3 · **poslední aktualizace:** 17. 12. 2026 · **zpracoval:** jednatel společnosti
+**Verze:** 2.4 · **poslední aktualizace:** 20. 12. 2026 · **zpracoval:** jednatel společnosti
 **Přezkoumat:** nejméně 1× ročně a při každé změně zpracování, zpracovatelů nebo účelů.
 
 **Správce:** SimteGen, s.r.o., IČO 13980351, se sídlem Korunní 2569/108, Vinohrady, 101 00 Praha 10,
@@ -52,7 +52,7 @@ proveden 24. 11. 2026 (dokument vede správce, na vyžádání jej předloží).
 
 ### A.2 Kategorie příjemců
 
-Zpracovatelé uvedení v části A.3; účetnictví: účetnictví vede správce sám; orgány veřejné moci
+Zpracovatelé uvedení v části A.3; u předplatného koupeného přes Google Play Google Ireland Limited / Google Commerce Limited (Irsko) jako samostatný správce — příjemce údajů o nákupu (doklad o nákupu, produkt, konec zaplaceného období, stav předplatného, čas ověření, zrušení nákupu vrácením peněz či chargebackem); účetnictví: účetnictví vede správce sám; orgány veřejné moci
 v rozsahu, v jakém to ukládá zákon. Údaje se neprodávají ani nepředávají k reklamním účelům.
 
 ### A.3 Zpracovatelé a předávání mimo EU
@@ -62,7 +62,6 @@ v rozsahu, v jakém to ukládá zákon. Údaje se neprodávají ani nepředávaj
 | Cloudflare, Inc. (USA) | hosting aplikace a databáze (primární instance v EU) | primární instance databáze v EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 | Resend (Plus Five Five, Inc.) (USA) | odeslání přihlašovacího odkazu, odeslání seznamu přípravy na následující den na e-mail servisu a odeslání objednávky předplatného provozovateli i jejího potvrzení zákazníkovi; upozornění na konec zkušebního období; upozornění na konec předplaceného období a odpovědi na hlášení a potvrzení přijetí odstoupení od smlouvy | USA / EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 | GitHub, Inc. (Microsoft) (USA) | evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní otisk účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí jen nečitelný blok; bez e-mailu a jména) | USA / EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
-| Google Ireland Limited / Google Commerce Limited (Irsko) | prodej předplatného v aplikaci z Google Play a ověření nákupu (platbu zpracovává Google) | EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 | Amazon Web Services EMEA SARL (Lucembursko) | pomocník AI, jen když ho zapnete: jazykový model (Claude od Anthropicu) v datových centrech AWS v EU zpracuje text, který k návrhu sami vložíte, a vrátí návrh; obsah se neuchovává, nepoužívá k trénování a autor modelu k němu nemá přístup (podrobně v oddílu Pomocník AI) | EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 | Anthropic, PBC (USA) | automatické třídění hlášení a dotazů zaslaných podpoře a odpovědi na běžné dotazy pomocí umělé inteligence (text hlášení a technické údaje o stránce, bez e-mailu a jména, pokud je sami do textu nenapíšete); data se nepoužívají k trénování modelů; složitější a právní věci vyřizuje člověk | USA | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 
@@ -91,7 +90,7 @@ do aplikace vkládají údaje třetích osob. Právním rámcem je
 | **Kategorie subjektů údajů** | motoristé, kterým servis skladuje nebo přezouvá pneumatiky, a pracovníci servisu, které správce pozve do aplikace |
 | **Kategorie údajů** | jméno, telefon a případně e-mail motoristy, kterému servis skladuje pneumatiky, registrační značka a popis jeho vozidla, údaje o uskladněných sadách (rozměr, dezén, hloubky dezénu, pozice ve skladu, cena a stav zaplacení uskladnění), termíny objednávek do dílny a obsah poznámek, které pracovník servisu vyplní |
 | **Zvláštní kategorie (čl. 9/10)** | služba k nim není určena; jejich vkládání je smluvně vyloučeno |
-| **Další zpracovatelé** | Cloudflare, Inc.; Resend (Plus Five Five, Inc.); GitHub, Inc. (Microsoft); Google Ireland Limited / Google Commerce Limited; Amazon Web Services EMEA SARL; Anthropic, PBC (viz A.3) |
+| **Další zpracovatelé** | Cloudflare, Inc.; Resend (Plus Five Five, Inc.); GitHub, Inc. (Microsoft); Amazon Web Services EMEA SARL; Anthropic, PBC (viz A.3) |
 | **Předání mimo EU** | jen na pokyn správce nebo v rámci dalších zpracovatelů, se zárukami podle A.3 |
 | **Doba zpracování** | po dobu trvání smlouvy o službě; poté výmaz nebo vrácení dle volby správce |
 | **Technická a organizační opatření** | shodná s A.4 |
