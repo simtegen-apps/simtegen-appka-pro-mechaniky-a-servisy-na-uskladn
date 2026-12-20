@@ -612,6 +612,21 @@ async function objednavkaNelze(context) {
   return null;
 }
 
+// (The same function as in the template's functions/api/objednavka.js.)
+// Is this price-list item's price for one month? SimteGen says so in
+// `mesicu` (the months one payment covers). A list from before it: only
+// when every word is known to mean one fixed monthly price (meny._obdobi in
+// SimteGen) — "sezóna (6 měsíců)" and "za vozidlo a měsíc" hold the word
+// too, and their price times the months ordered is a wrong total.
+function mesicniPolozka(polozka) {
+  if (polozka.mesicu !== undefined) return polozka.mesicu === 1;
+  const j = String((polozka.jednotka && typeof polozka.jednotka === "object"
+    ? polozka.jednotka.cs : polozka.jednotka) || "")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const slovo = "(?:za|na|a|kc|czk|korun|predplatne(?:ho)?|pausal|kazdy|firemni|(?:1 )?firm[au])";
+  return !j || new RegExp("^[ /.,]*(?:" + slovo + "[ /.,]+)*(?:1[ -]?)?mes(?:ic(?:ne|ni)?)?(?:[ /.,]+" + slovo + ")*[ /.,]*$").test(j);
+}
+
 // The price of a web order is the approved list's (web/cenik.json): months
 // × the item's monthly price. The number the page sends is only compared —
 // a product's own older objednavka.js stored it and mailed it back as the
@@ -648,51 +663,113 @@ async function objednavkaCena(context) {
     : (cenik.polozky.find((p) => p && p.id === "doporuceni") || cenik.polozky[0]);
   if (!polozka || !polozka.ceny) return null;
   const kc = Number(String(polozka.ceny.CZK ?? "").replace(",", "."));
-  const jednotka = String((polozka.jednotka && typeof polozka.jednotka === "object"
-    ? polozka.jednotka.cs : polozka.jednotka) || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (!Number.isInteger(kc) || kc <= 0 || /uzivatel|slot|zaznam|kredit|kus|polozk|rok|rocn/.test(jednotka)
-      || (jednotka && !jednotka.includes("mes"))) {
-    return null;
-  }
+  if (!Number.isInteger(kc) || kc <= 0 || !mesicniPolozka(polozka)) return null;
   if (Math.round(Number(zadana)) === kc * mesice) return null;
   return odpovedJson({ chyba: "Ceník se mezitím změnil — obnovte prosím stránku a zkontrolujte cenu.",
     kod: "cenik_zmenen" }, 409);
 }
 
-// Grace for a renewal ordered in time (owner, 19. 11. 2026). An invoice is
-// due in 14 days (SimteGen SIMTEGEN_FAKTURA_SPLATNOST_DNI) and the renewal
-// reminder goes a week before the end — a customer who ordered then and paid
-// on the due date was locked out for days. Whoever ordered BEFORE the paid
-// period (or the trial) ended keeps access until the due date plus three
-// days for the bank; the payment then extends as always. Bounded per order
-// (the product takes no second order while one is open) and only over a
-// "vyprselo" the product itself computed — a product's own rules (a team
-// member's access) are not overruled. Here, not in predplatne.js: that file
-// is the product's, and only this one reaches live products with a template
-// refresh. Before the handlers, so /api/ja, the trial bar, the "why are you
-// leaving" question and every vyzadujPredplatne() see the same state.
+// Grace for a renewal ordered in time (owner, 19. 11. 2026). The renewal
+// reminder goes a week before the end, so a customer who ordered then and
+// paid on the due date was locked out for days. Whoever ordered BEFORE the
+// paid period (or the trial) ended keeps access until the invoice is due
+// plus three days for the bank; the payment then extends as always. The due
+// day is the invoice's own (objednavky.splatnost, written by the Faktura
+// workflow): the terms promise access until the due date, and 17 days
+// counted from the order cut it short when the invoice went out later or
+// with a longer due date. Those 17 days (14 to pay + 3) stay as the rule
+// while the day is not known, and as the least a customer gets.
+//
+// Only an order placed before the period ended counts, a cancelled or paid
+// one does not, and the due day comes only from the firm's signed workflow
+// — product code may not write it (bezpecnostni_kontrola). The trial counts
+// too (owner, 16. 12. 2026), and the grace itself is never stored. When the
+// period ended is what the product says: in the template's predplatne.js
+// only a payment or the firm moves the trial's end, a product with a trial
+// of its own answers for its own rule.
+// And only over a "vyprselo" the product itself computed — a product's own
+// rules (a team member's access) are not overruled. Here, not in
+// predplatne.js: that file is the product's, and only this one reaches live
+// products with a template refresh. Before the handlers, so /api/ja, the
+// trial bar, the "why are you leaving" question and every
+// vyzadujPredplatne() see the same state.
 const OCHRANNA_LHUTA_DNI = 17;
+const PO_SPLATNOSTI_DNI = 3;
+
+// When the access ended: the later of the paid period and the trial. The
+// template's predplatne.js says both in plati_do; a product may keep the
+// trial end apart (zkusebni_do) and answer plati_do: null to an account that
+// never paid. Such an account can still have a date in the predplatne table
+// — a longer trial it was promised before the product shortened it — and an
+// order placed within that one was in time as well.
+async function konecPristupu(env, ucet, p) {
+  const konce = [Number(p.plati_do) || 0, Number(p.zkusebni_do) || 0];
+  if (!p.plati_do) {
+    try {
+      const radek = await databazeSablony(env)
+        .prepare("SELECT plati_do FROM predplatne WHERE uzivatel_id = ?").bind(ucet).first();
+      konce.push(Number(radek && radek.plati_do) || 0);
+    } catch { /* a product without the table: what it said */ }
+  }
+  return Math.max(...konce);
+}
+
+// The account's open orders placed by the end of the period. A product that
+// uses the name "objednavky" for something else (bookings) keeps the
+// subscription orders in objednavky_predplatneho, so that table is asked
+// first; "mesice" only a subscription order has — a table without it is not
+// read. The last query: a product before migration 0985. Literal queries,
+// the security check wants SQL as written text.
+async function otevreneObjednavky(env, ucet, konec) {
+  try {
+    return (await databazeSablony(env).prepare(
+      "SELECT vytvoreno, NULL AS splatnost FROM objednavky_predplatneho WHERE uzivatel_id = ? " +
+      "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
+    ).bind(ucet, konec).all()).results || [];
+  } catch { /* the template's table */ }
+  try {
+    return (await databazeSablony(env).prepare(
+      "SELECT vytvoreno, splatnost, mesice FROM objednavky WHERE uzivatel_id = ? " +
+      "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
+    ).bind(ucet, konec).all()).results || [];
+  } catch { /* without the due day */ }
+  try {
+    return (await databazeSablony(env).prepare(
+      "SELECT vytvoreno, NULL AS splatnost, mesice FROM objednavky WHERE uzivatel_id = ? " +
+      "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
+    ).bind(ucet, konec).all()).results || [];
+  } catch {
+    return []; // a product without orders: nothing to wait for
+  }
+}
+
+// Until when one order holds the access: the end of the due day plus the
+// bank's three days, never less than the 17 days from the order.
+function konecLhuty(objednavka) {
+  const zObjednavky = Number(objednavka.vytvoreno) + OCHRANNA_LHUTA_DNI * 86400;
+  const den = /^\d{4}-\d{2}-\d{2}$/.test(String(objednavka.splatnost || ""))
+    ? Date.parse(`${objednavka.splatnost}T00:00:00Z`) / 1000 : NaN;
+  return Number.isFinite(den) ? Math.max(zObjednavky, den + (1 + PO_SPLATNOSTI_DNI) * 86400) : zObjednavky;
+}
 
 async function ochrannaLhuta(context) {
   const { env, data } = context;
   const p = data.predplatne;
   const uzivatel = uzivatelSablony(context);
-  if (!uzivatel || !p || p.stav !== "vyprselo" || !p.plati_do) return;
-  try {
-    const radek = await databazeSablony(env).prepare(
-      "SELECT MAX(vytvoreno) AS kdy FROM objednavky WHERE uzivatel_id = ? " +
-      "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
-    ).bind(uzivatel.id, p.plati_do).first();
-    const kdy = Number(radek && radek.kdy);
-    if (!kdy) return;
-    const konec = kdy + OCHRANNA_LHUTA_DNI * 86400;
-    const nyni = tedSablony();
-    if (konec <= nyni) return;
-    data.predplatne = { ...p, stav: "aktivni", plati_do: konec,
-      dni_zbyva: Math.ceil((konec - nyni) / 86400), ochranna_lhuta: true };
-  } catch {
-    // A product without orders: nothing to wait for.
-  }
+  if (!uzivatel || !p || p.stav !== "vyprselo") return;
+  // Where a shop and not a person subscribes, the order belongs to the
+  // shop (data.servis, set by the product's server from the session). The
+  // product's word is enough here: orders are only read, and the answer
+  // goes back into data.predplatne, which is the product's own as well.
+  const ucet = (data.servis && data.servis.id) || uzivatel.id;
+  const konecObdobi = await konecPristupu(env, ucet, p);
+  if (!konecObdobi) return;
+  const konce = (await otevreneObjednavky(env, ucet, konecObdobi)).map(konecLhuty).filter(Number.isFinite);
+  const konec = Math.max(0, ...konce);
+  const nyni = tedSablony();
+  if (konec <= nyni) return;
+  data.predplatne = { ...p, stav: "aktivni", plati_do: konec,
+    dni_zbyva: Math.ceil((konec - nyni) / 86400), ochranna_lhuta: true };
 }
 
 // A product that moved to __Host-relace may still read the old name in its

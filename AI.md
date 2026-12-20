@@ -79,6 +79,9 @@ dostane jen produkt, kterému AI schválil majitel.
    čtení), nastav v produktovém middlewaru `context.data.ai_smi = false`;
    modul pak odpoví kódem `role`. Když se ti pravidla modulu zdají špatná,
    napiš to do spec jako připomínku k modulu — oprava patří do modulu.
+   Limit návrhů patří k ceně (podmínky na něj odkazují): na obrazovku
+   s předplatným dej `<p class="popisek" data-ai-limit hidden></p>` hned
+   pod cenu — větu i čísla doplní `simtegen.js` z ceníku, sám je nepiš.
 6. **Aplikace funguje bez AI.** Když `SimteGen.ai.stav()` vrátí
    `dostupne: false`, tlačítko schovej. Když návrh vrátí `ok: false`, ukaž
    `zprava` a nech zákazníka pokračovat ručně.
