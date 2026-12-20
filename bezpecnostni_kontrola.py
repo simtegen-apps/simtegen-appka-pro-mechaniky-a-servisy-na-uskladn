@@ -788,6 +788,13 @@ def _chranene_zapisy(rel: str, sql: str, objednavky: set[str]) -> list[str]:
             nalezy.append(f"{druh} uzivatele" + (" (email)" if druh == "UPDATE" else ""))
         elif tabulka in objednavky and druh != "DELETE" and _stav_mimo_zruseni(druh, nastavuje):
             nalezy.append(f"{druh} {tabulka} (stav)")
+        elif tabulka in objednavky and druh != "DELETE" and re.search(r"\bsplatnost\b", nastavuje):
+            # The due day decides how long an unpaid order keeps the access
+            # (_middleware.js ochrannaLhuta): only the Faktura workflow.
+            nalezy.append(f"{druh} {tabulka} (splatnost)")
+        elif tabulka in objednavky and druh == "INSERT" and not m.group("sloupce"):
+            # Without the column list it fills every column, those two too.
+            nalezy.append(f"INSERT {tabulka} (bez seznamu sloupců)")
     return nalezy
 
 

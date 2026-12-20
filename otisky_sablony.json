@@ -2,7 +2,7 @@
  "_": "GENEROVANÝ SOUBOR (py ops/otisky_vydani.py) — sha256 obsahu souborů šablony, kterým CI dává výjimku podle jména (veřejné endpointy, zápis do chráněných tabulek, migrace šablony). Soubor téhož jména s jiným obsahem se kontroluje jako vlastní kód produktu. Jen přibývá: produkt s dřívější verzí šablony musí projít, dokud ho obnova šablony nesrovná — kromě hranice databáze a zapisovatelů šablony (oddíl aktualni): ty platí jen v aktuální verzi. Oddíl soubory se ručně needituje. Oddíl repa: migrace, které jeden živý produkt už spustil v produkci (zápis do chráněné tabulky) — platí jen v tom repu, ničivé příkazy chtějí podpis vždy; přidává se jen ručně v PR, které čte člověk.",
  "soubory": {
   "ai.js": [
-   "179a05b97d4bbdcbb73ab1d81e6fad67ca65d2b2545234ad21c7c453a52cfd80"
+   "7e95f757c7e7f8eaad7ddf57375edddc8c839bf5a3cff5ca5fe72ae50843c9e6"
   ],
   "d1_hranice.js": [
    "ea8a23636f663c56112e6047ab4d04bd642b007281542f3bfa2f9d90c5d702ba"
@@ -55,6 +55,9 @@
   "db/migrace/0980_odstoupeni.sql": [
    "b02e14757cfa89320883dc4dc608889db3fa957cec16d87bc880a6bb2b6b72de"
   ],
+  "db/migrace/0985_splatnost.sql": [
+   "41b351cc96149f0ddc22e035cb35c68448d252bc5f0493c33bb2086a4abb9b19"
+  ],
   "db/migrace/0990_ai.sql": [
    "ecfccc2adb63a342099f0dbd7fb223167cee8aa9f766b92392ccec50d578304c"
   ],
@@ -71,7 +74,7 @@
    "c25d9c4fcbe97991fc368f31165fac28fd2d7bdc4ceeb9b2dc7691fac6df4d15"
   ],
   "functions/api/_middleware.js": [
-   "5fd0022e9f7553b13991f71b3f5cd915acef4eec9c86cea4d42c299d6cc93831"
+   "15aefb2730f4db01de77f465aff6b81472e85f9f44174cf5116948d476c6b809"
   ],
   "functions/api/ai-stav.js": [
    "98fa6784d9d2b9dd55fcc31bc20beed05aaaf92d92d4eb0a0132d1799dd0eb99"
@@ -119,7 +122,7 @@
    "8d336f4917971925d6f2df0ec23ca23afcf18607ce18a4ac3a279a1ec143c8a4"
   ],
   "functions/api/play.js": [
-   "e607e26cf6f36de0f6e295447fa463d131c644924a0fe3a703451c312d3243e1"
+   "f3bb24e0acd4a3df2191f65e19f257a5477f3b30d87596f7096f7630ff1f9a16"
   ],
   "functions/api/prihlaseni.js": [
    "29ee9763596b7a56d6564aa84d982aa51320af6ad2375c6bebdbba91013ecdc7",
@@ -166,11 +169,11 @@
   ]
  },
  "aktualni": {
-  "ai.js": "179a05b97d4bbdcbb73ab1d81e6fad67ca65d2b2545234ad21c7c453a52cfd80",
+  "ai.js": "7e95f757c7e7f8eaad7ddf57375edddc8c839bf5a3cff5ca5fe72ae50843c9e6",
   "d1_hranice.js": "ea8a23636f663c56112e6047ab4d04bd642b007281542f3bfa2f9d90c5d702ba",
   "email_obal.js": "4733f6c16878210d4d14e6436b98bc7f34f19a42247968ebee1431580566c313",
   "functions/_middleware.js": "c25d9c4fcbe97991fc368f31165fac28fd2d7bdc4ceeb9b2dc7691fac6df4d15",
-  "functions/api/_middleware.js": "5fd0022e9f7553b13991f71b3f5cd915acef4eec9c86cea4d42c299d6cc93831",
+  "functions/api/_middleware.js": "15aefb2730f4db01de77f465aff6b81472e85f9f44174cf5116948d476c6b809",
   "functions/api/ai/mereni.js": "2073125c0fd349674a237f240d2d79722acdaa8bbb33efb687b29c792959089a",
   "functions/api/ai/nahlasit.js": "77951714a5c5dd6ba67984911d865ac5ba02dfe717038e581c226daacfb0e888",
   "functions/api/ai/nastaveni.js": "30628d2551e346f86ab08a7fcd0f1b00118b1b334733a4296be5eb508c3a975a",
@@ -178,7 +181,7 @@
   "functions/api/ai/souhrn.js": "9e509005ac28f341539307843801a99e7e5562d5713dbbead7375dc1033e77d2",
   "functions/api/jazyk.js": "e0288d664de0e432747a1b62b69485fab5926e06e6c6072ee7144317c89f635a",
   "functions/api/odchod.js": "03ecf8f407df1114b0b467450169f9e7096784d86ca8f1ad19bf4981b26308cf",
-  "functions/api/play.js": "e607e26cf6f36de0f6e295447fa463d131c644924a0fe3a703451c312d3243e1",
+  "functions/api/play.js": "f3bb24e0acd4a3df2191f65e19f257a5477f3b30d87596f7096f7630ff1f9a16",
   "functions/api/ucet/_middleware.js": "ef68075ed053e0d9eb0cea7a68f05bb8c9b3f66ac4bb7fbd427b52a9dba85c2a",
   "functions/api/ucet/smazat.js": "af1fef2608a4f903fb4d92e4ff5c56b09dbc185c4fa8a303877d5b5c312635e3",
   "functions/api/ukazka-uctu.js": "b995f9938e083f224bba4e22bc57934ef83abe8c1dc5ac663c29842ba4cfbc44",

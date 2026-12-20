@@ -522,31 +522,30 @@
   "sdileci_obrazek": "og.png",
   "pravni_vydani": {
     "zasady": {
-      "verze": "2.7",
+      "verze": "2.8",
       "od": "2026-12-17",
-      "vydano": "2026-12-17",
+      "vydano": "2026-12-20",
       "drive": "2.1",
       "casti": [
         "namitka"
       ],
       "oznamit_do": "2027-01-24",
-      "od_zverejneni": true
+      "od_zverejneni": true,
+      "oznameno": "2.7"
     },
     "podminky": {
-      "verze": "2.7",
-      "od": "2026-12-17",
-      "vydano": "2026-12-17",
-      "drive": "2.1",
+      "verze": "2.8",
+      "od": "2027-01-27",
+      "vydano": "2026-12-20",
+      "drive": "2.7",
       "casti": [
-        "odstoupeni"
-      ],
-      "oznamit_do": "2027-01-24",
-      "od_zverejneni": true
+        "ukonceni_play"
+      ]
     },
     "dpa": {
-      "verze": "2.6",
-      "od": "2026-12-17",
-      "vydano": "2026-12-17"
+      "verze": "2.7",
+      "od": "2026-12-20",
+      "vydano": "2026-12-20"
     },
     "smazani": {
       "verze": "2.6",
