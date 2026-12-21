@@ -16,7 +16,8 @@
    "jednotka": {
     "cs": "/ firma / měsíc",
     "en": "per company per month"
-   }
+   },
+   "mesicu": 1
   },
   {
    "id": "varianta-1",
@@ -29,7 +30,8 @@
    "jednotka": {
     "cs": "/ sezóna (6 měsíců)",
     "en": "per season (6 months)"
-   }
+   },
+   "mesicu": 6
   },
   {
    "id": "varianta-2",
@@ -42,8 +44,13 @@
    "jednotka": {
     "cs": "/ firma / měsíc",
     "en": "per company per month"
-   }
+   },
+   "mesicu": 1
   }
  ],
- "zkusebni_dni": 30
+ "zkusebni_dni": 30,
+ "ai_limit": {
+  "mesic": 200,
+  "zkusebni": 20
+ }
 }
