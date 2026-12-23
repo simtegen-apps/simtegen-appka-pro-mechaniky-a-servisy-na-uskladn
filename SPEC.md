@@ -102,4 +102,11 @@ DATOVÝ MODEL beze změny: žádná nová tabulka, pole, retence, příjemce ani
 - Účet B — otevře své objednávky předplatného a zkusí zrušit objednávku účtu A — objednávku A nevidí a zrušení vrátí 404.
 - Mechanik účtu A — založí sadu pneu — vidí ji ve skladu s přiděleným kódem a účet B neuvidí sady účtu A.
 
+## Co se při stavbě oproti specifikaci změnilo
+- Resend `ucel_en`: specifikace uvádí, že v manifestu už je. V repozitáři při stavbě nebyl a anglické zásady i zpracovatelská smlouva popisovaly Resend česky s dovětkem „(in Czech)“. Podle zadání majitele je doplněný. Po přegenerování se proto kromě `play/zaznam.json` změní i `web/privacy.html` a `web/data-processing-agreement.html`, a to jen v řádku Resend.
+- Akceptační scénář bez souhlasu objednává účet B, ne znovu účet A. Provozovna smí za 24 hodin poslat nejvýš tři objednávky a účet A je se stávajícími scénáři vyčerpá. Ověřuje se totéž: objednávka spotřebitele bez souhlasu se přijme.
+- Šestý scénář (sada účtu A a účet B) nepřibyl, protože ho už ověřuje „Uskladnění sady a její dohledání ve skladu“.
+- „Vynecháno“ (na seznam odkazuje bod 7 plánu a ověření): odkaz na písmeno l) zůstává jen v komentáři šablony (`vykresli_zasady.py`) a ve dvou komentářích `.github/nastroje/platba.py`; ani jeden soubor stavba měnit nesmí. Archiv podmínek je dnes ve verzi 2.7 a písmeno l) už neobsahuje, výjimka pro verzi 2.1 z Rizik proto odpadla. Dále ho jako popis úkolu zmiňuje tato specifikace a jako zakázaný text `uat/scenare.json`.
+- Kontroly z bodu 7 a generátory spouští firma po stavbě, při stavbě nebyl příkazový řádek.
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._

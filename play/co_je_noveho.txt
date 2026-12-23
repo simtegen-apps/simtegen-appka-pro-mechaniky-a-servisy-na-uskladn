@@ -1,1 +1,1 @@
-Starý seznam uskladněných pneu převedete do skladu najednou. Vložte řádky z tabulky nebo soubor CSV a aplikace je rozdělí na zákazníka, rozměr, počet kusů, sezónu, značku a poznámku. Nejasné řádky může na vaše přání rozdělit pomocník AI. Vše nejdřív uvidíte jako návrh, opravíte a teprve pak uložíte a vytisknete štítky.
+Anglický název aplikace v obchodě je nově Pneusklad: Tyre Storage. Evidence pneu, štítky, objednávky i vaše data zůstávají beze změny.

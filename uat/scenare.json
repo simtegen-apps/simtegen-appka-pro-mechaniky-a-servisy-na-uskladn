@@ -1205,6 +1205,99 @@
           "neobsahuje": ["UAT-nahlaseni-AI"]
         }
       ]
+    },
+    {
+      "nazev": "Souhlas spotřebitele (build 35): stránka i texty mají přesné znění od advokáta v obou jazycích",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["<span data-t=\"pred.souhlas\">Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku).</span>"],
+          "neobsahuje": ["písm. l)", "1837 l"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /texty.js",
+          "ocekavam": 200,
+          "obsahuje": ["\"pred.souhlas\": \"Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku).\"",
+                       "\"pred.souhlas\": \"I expressly request that the paid service start before the 14-day withdrawal period ends. I understand that if I withdraw within this period I will pay a proportionate part of the price, and that the right to withdraw ends once the service has been fully provided (Section 1837(a) of the Czech Civil Code).\""],
+          "neobsahuje": ["písm. l)", "1837(l)"]
+        }
+      ]
+    },
+    {
+      "nazev": "Souhlas spotřebitele (build 35): objednávka se souhlasem i bez něj, účet B nevidí ani nezruší objednávku účtu A",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/objednavka",
+          "ocekavam": 200,
+          "uloz": { "drivejsi_id": "objednavky.0.id" }
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/objednavka/{drivejsi_id}",
+          "telo": { "akce": "zrusit" },
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/objednavka",
+          "telo": {
+            "mesice": 6,
+            "varianta": "standard",
+            "fakturace": "UAT-spotrebitel-Alfa, Dílenská 1, Brno",
+            "spotrebitel": true,
+            "souhlas_zahajeni": true
+          },
+          "ocekavam": 200,
+          "uloz": { "souhlas_id": "id" }
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/objednavka",
+          "ocekavam": 200,
+          "obsahuje": ["\"id\":{souhlas_id},", "\"spotrebitel\":1,\"souhlas_zahajeni\":1,\"stav\":\"nova\""]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/objednavka",
+          "ocekavam": 200,
+          "neobsahuje": ["\"id\":{souhlas_id},", "\"souhlas_zahajeni\":1"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/objednavka/{souhlas_id}",
+          "telo": { "akce": "zrusit" },
+          "ocekavam": 404
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/objednavka/{souhlas_id}",
+          "telo": { "akce": "zrusit" },
+          "ocekavam": 200,
+          "obsahuje": ["zrusena"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/objednavka",
+          "telo": {
+            "mesice": 6,
+            "varianta": "standard",
+            "fakturace": "UAT-spotrebitel-Beta, Dílenská 2, Brno",
+            "spotrebitel": true,
+            "souhlas_zahajeni": false
+          },
+          "ocekavam": 200
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/objednavka",
+          "ocekavam": 200,
+          "obsahuje": ["\"spotrebitel\":1,\"souhlas_zahajeni\":0,\"stav\":\"nova\""]
+        }
+      ]
     }
   ]
 }

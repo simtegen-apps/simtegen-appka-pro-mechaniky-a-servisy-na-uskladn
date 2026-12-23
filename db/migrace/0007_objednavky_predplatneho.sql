@@ -1,6 +1,6 @@
 -- Subscription orders placed in the app. The order is the "button binding
 -- to pay" the terms describe (§ 1826 (3) obč. zák.); the consumer consent
--- to start before the 14-day withdrawal window (§ 1837 l) is a separate
+-- to start before the 14-day withdrawal window (§ 1824a (3)) is a separate
 -- checkbox, stored as its own flag with the time it was given. Billing
 -- details are personal data of the customer; they live here, go to the
 -- operator by e-mail for the invoice, and never into the GitHub mirror.
