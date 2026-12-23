@@ -17,6 +17,7 @@
  * vlastní /api/ produktu. Název produktu a verze se čtou z <meta>:
  *   <meta name="application-name" content="Pneusklad">
  *   <meta name="simtegen-verze" content="1.4">
+ *   <meta name="simtegen-dil" content="01">   (číslo dílu, přiděluje firma)
  * Stránka, která úvod nechce (zásady, formulář pro odstoupení), skript
  * prostě nenačítá.
  */
@@ -76,6 +77,8 @@
     cs: {
       "sg.nacitam": "Načítám",
       "sg.nacitam_nazev": "Načítám {nazev}",
+      "sg.vyrobce": "{nazev} je díl {cislo} od",
+      "sg.vyrobce_bez": "{nazev} je díl od",
       "sg.zavrit": "Zavřít",
       "sg.hlaseni.nadpis": "Nahlásit chybu",
       "sg.hlaseni.pro": "Zpráva pro {nazev}",
@@ -88,6 +91,9 @@
       "sg.hlaseni.odeslat": "Odeslat hlášení",
       "sg.hlaseni.prazdne": "Napište nám prosím, o co jde.",
       "sg.hlaseni.prijato": "Děkujeme, hlášení jsme přijali.",
+      "sg.hlaseni.nepredano": "Hlášení se k nám teď nedostalo a nikde se neuložilo. Text zůstal ve formuláři.",
+      "sg.hlaseni.nepredano_email": "Zkopírujte ho prosím a pošlete nám ho na",
+      "sg.hlaseni.nepredano_pozdeji": "Zkuste to prosím později znovu.",
       "sg.hlaseni.limit": "Teď nemůžeme přijmout další zprávu — zkuste to prosím za chvíli.",
       "sg.hlaseni.chyba": "Hlášení se nepodařilo odeslat. Zkuste to prosím znovu.",
       "sg.hlaseni.offline": "Hlášení se nepodařilo odeslat — jste připojeni k internetu?",
@@ -222,6 +228,8 @@
     en: {
       "sg.nacitam": "Loading",
       "sg.nacitam_nazev": "Loading {nazev}",
+      "sg.vyrobce": "{nazev} is part {cislo} by",
+      "sg.vyrobce_bez": "{nazev} is a part by",
       "sg.zavrit": "Close",
       "sg.hlaseni.nadpis": "Report a problem",
       "sg.hlaseni.pro": "Message for {nazev}",
@@ -234,6 +242,9 @@
       "sg.hlaseni.odeslat": "Send report",
       "sg.hlaseni.prazdne": "Please tell us what it is about.",
       "sg.hlaseni.prijato": "Thank you, we have received your report.",
+      "sg.hlaseni.nepredano": "Your report did not reach us and was not saved anywhere. The text is still in the form.",
+      "sg.hlaseni.nepredano_email": "Please copy it and e-mail it to",
+      "sg.hlaseni.nepredano_pozdeji": "Please try again later.",
       "sg.hlaseni.limit": "We cannot take another message right now — please try again in a moment.",
       "sg.hlaseni.chyba": "The report could not be sent. Please try again.",
       "sg.hlaseni.offline": "The report could not be sent — are you connected to the internet?",
@@ -806,6 +817,8 @@
     preloz(doc.head);
     pravniVJazyce(doc.body);
     Array.prototype.forEach.call(doc.querySelectorAll("[data-prepinac-jazyka]"), prepinacJazyka);
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-vyrobce]"), vyrobce);
+    vyrobceDoPaticky(doc);
     if (window.MutationObserver) {
       // What the product draws later (a list row, a <template> clone) is
       // translated as it arrives — the builder marks it once, in Czech.
@@ -816,6 +829,8 @@
             preloz(u);
             pravniVJazyce(u);
             if (u.matches && u.matches("[data-prepinac-jazyka]")) prepinacJazyka(u);
+            if (u.matches && u.matches("[data-vyrobce]")) vyrobce(u);
+            vyrobceDoPaticky(u);
           });
         });
       }).observe(doc.body, { childList: true, subtree: true });
@@ -825,6 +840,59 @@
     // days' notice).
     cenik().then(oznamZmenuCeny);
   });
+
+  /* ── Díl s číslem a skládání (návrh v4) ────────────────────────────
+   * Two small things that say whose app this is, next to the splash:
+   *   <p data-vyrobce></p>  → „Pneusklad je díl 01 od simtegen“ with the
+   *     small mark; the number is the firm's (<meta name="simtegen-dil">,
+   *     written by vykresli_seo.py from the manifest's "dil"), a product
+   *     without one gets the line without it — never a made-up number.
+   *     Text only (textContent), the name comes from the page.
+   *     A product with a number and no place for the line (every app built
+   *     before v4, whose pages the template's refresh does not touch) gets
+   *     it at the end of each .paticka — the footer is the page's own and
+   *     shows where the product chose to show it. Only with a number:
+   *     without one nothing says the firm wanted the line there. A product
+   *     that placed [data-vyrobce] itself keeps its one place.
+   *   SimteGen.sklada()     → an element: the block putting itself together
+   *     (styl.css .sg-sklada), for a wait that has no shape to show a
+   *     skeleton of. role="status" with „Načítám“ for the screen reader.
+   */
+  function vyrobce(el) {
+    if (!el || el.getAttribute("data-vyrobce") === "hotovo") return;
+    var cisloDilu = (meta("simtegen-dil") || "").replace(/[^0-9]/g, "").slice(0, 3);
+    var veta = cisloDilu ? tr("sg.vyrobce", { nazev: nazev, cislo: cisloDilu }) : tr("sg.vyrobce_bez", { nazev: nazev });
+    if (!nazev) return;
+    el.setAttribute("data-vyrobce", "hotovo");
+    el.classList.add("sg-vyrobce");
+    el.textContent = "";
+    var znacka = prvek("span", "znacka-ctverec");
+    znacka.setAttribute("aria-hidden", "true");
+    el.appendChild(znacka);
+    el.appendChild(doc.createTextNode(veta + " "));
+    // "SimteGen", as the wordmark is written since 5. 11. 2026 (tests/test_logo.py).
+    el.appendChild(prvek("strong", "", "SimteGen"));
+  }
+  function vyrobceDoPaticky(koren) {
+    if (!koren.querySelectorAll || !meta("simtegen-dil")) return;
+    if (doc.querySelector("[data-vyrobce]:not([data-vyrobce-doplnen])")) return;
+    var paticky = koren.matches && koren.matches(".paticka") ? [koren] : koren.querySelectorAll(".paticka");
+    Array.prototype.forEach.call(paticky, function (paticka) {
+      if (paticka.querySelector("[data-vyrobce]")) return;
+      var el = doc.createElement("div");
+      el.setAttribute("data-vyrobce", "");
+      el.setAttribute("data-vyrobce-doplnen", "");
+      paticka.appendChild(el);
+      vyrobce(el);
+    });
+  }
+  function sklada() {
+    var el = prvek("span", "sg-sklada");
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-label", tr("sg.nacitam"));
+    for (var i = 0; i < 4; i++) el.appendChild(doc.createElement("i"));
+    return el;
+  }
 
   /* ── Logo „Díl“ a jeho animace ─────────────────────────────────────
    * Mřížka 5 × 5 modulů po 10: blok 4 × 4 s vykousnutým čtvrtkruhem
@@ -1138,6 +1206,36 @@
       hlaska.hidden = false;
     }
 
+    // The other way in, in the message itself: a customer sent to another
+    // page for the address would lose the text. The home page's SEO block
+    // carries it (vykresli_seo.py, from the manifest); a page without the
+    // block asks the home page. No address known = only "later".
+    function ukazNepredano() {
+      ukazHlasku("chyba", tr("sg.hlaseni.nepredano") + " " + tr("sg.hlaseni.nepredano_pozdeji"));
+      return adresaPodpory().then(function (email) {
+        if (!email) return;
+        ukazHlasku("chyba", tr("sg.hlaseni.nepredano") + " " + tr("sg.hlaseni.nepredano_email") + " ");
+        var odkaz = doc.createElement("a");
+        odkaz.href = "mailto:" + email;
+        odkaz.textContent = email;
+        hlaska.appendChild(odkaz);
+      });
+    }
+
+    function adresaPodpory() {
+      function z(stranka) {
+        var m = stranka.querySelector('meta[name="simtegen-kontakt"]');
+        var email = m ? (m.getAttribute("content") || "").trim() : "";
+        return /^[^\s@<>"'?&:]+@[^\s@<>"'?&:]+\.[a-z]{2,}$/i.test(email) ? email : "";
+      }
+      var tady = z(doc);
+      if (tady) return Promise.resolve(tady);
+      return fetch("/", { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (html) { return z(new DOMParser().parseFromString(html, "text/html")); })
+        .catch(function () { return ""; });
+    }
+
     function posli(cesta, data) {
       return fetch(cesta, {
         method: "POST",
@@ -1158,9 +1256,21 @@
       var data = { text: obsah, kontext: kontext() };
       posli("/api/hlaseni", data).then(function (r) {
         // Not signed in, or a page without accounts: the anonymous door.
-        return (r.status === 401 || r.status === 404 || r.status === 405) ? posli("/api/nahlasit", data) : r;
-      }).then(function (r) {
-        if (r.ok) {
+        if (r.status !== 401 && r.status !== 404 && r.status !== 405) return { odpoved: r, predano: true };
+        // That door stores nothing: the report exists only when it was
+        // passed on, and the server says so in `predano`, not in the status.
+        // Anything but a clear yes is a loss the customer must hear about —
+        // a "thank you" for a lost report was what every app said (12/2026).
+        return posli("/api/nahlasit", data).then(function (a) {
+          return (a.ok ? a.json() : Promise.resolve(null)).catch(function () { return null; }).then(function (telo) {
+            return { odpoved: a, predano: Boolean(telo && telo.predano === true) };
+          });
+        });
+      }).then(function (v) {
+        var r = v.odpoved;
+        if (r.ok && !v.predano) {
+          return ukazNepredano();
+        } else if (r.ok) {
           text.value = "";
           ukazHlasku("uspech", tr("sg.hlaseni.prijato"));
         } else if (r.status === 429) {
@@ -2665,7 +2775,8 @@
     slovnik: slovnik, preloz: preloz, nastavJazyk: nastavJazyk,
     cenik: cenik, mena: function () { return menaTed; }, nastavMenu: nastavMenu,
     potvrd: potvrd, potvrdOdkazy: true, zeptej: zeptej, vratitelne: vratitelne, doporucit: doporucit, formular: formular,
-    zapomenKoncepty: zapomenKoncepty, panel: otevriPanel, pruvodce: pruvodce };
+    zapomenKoncepty: zapomenKoncepty, panel: otevriPanel, pruvodce: pruvodce,
+    sklada: sklada, vyrobce: vyrobce };
 
   /* Google Play v aplikaci — nákup předplatného a „Vyzkoušet ukázku“ —
    * žije v play.js: jen v produktu s modulem aplikace (<html data-aplikace>)

@@ -249,7 +249,12 @@
         "funkce",
         "ucet",
         "komunikace"
-      ]
+      ],
+      "en": {
+        "ucel": "so that each notice about the end of the trial or of a prepaid period and each e-mail with an answer to a report goes out at most once; so that the request to rate the app in Google Play appears in the app at most twice (only after a repeated payment, never by e-mail) — which is why we also store your answer to the request to rate the app in Google Play (rate, or later); and so that the question why you do not continue can be answered only once per ended period (we remember that you answered, not what); and so that the e-mail announcing a change of the terms or the policy reaches each account at most once",
+        "pole": "link to the account, kind of notice or your answer to the request to rate the app in Google Play (rate, or later), time sent",
+        "retence": "until the customer deletes the account"
+      }
     },
     {
       "entita": "ukazkova_data",
@@ -382,6 +387,7 @@
     {
       "nazev": "Resend",
       "ucel": "odeslání přihlašovacího odkazu, odeslání seznamu přípravy na následující den na e-mail servisu a odeslání objednávky předplatného provozovateli i jejího potvrzení zákazníkovi; upozornění na konec zkušebního období; upozornění na konec předplaceného období a odpovědi na hlášení a potvrzení přijetí odstoupení od smlouvy",
+      "ucel_en": "sending the sign-in link, sending the next day's preparation list to the shop's e-mail, and sending the subscription order to the operator and its confirmation to the customer; notice of the end of the trial period; notice of the end of the prepaid period, replies to reports, and confirmation of receipt of a withdrawal from the contract",
       "domena": "api.resend.com",
       "dpa": "https://resend.com/legal/dpa"
     },
@@ -475,7 +481,7 @@
       }
     ],
     "en": {
-      "nazev": "Pneusklad: tyre storage",
+      "nazev": "Pneusklad: Tyre Storage",
       "popis": "Stored tyre records, labels and bookings for small tyre shops.",
       "hlavni_veta": "Whose wheels are where and what to fetch tomorrow",
       "dlouhy_popis": "Pneusklad keeps records of stored tyres for small and mobile tyre shops. For each set you record the customer, licence plate, size, tread, the tread depth of all four wheels and the position on the rack. The app gives the set a code and prints a label on your label printer (100 × 50 mm roll) or on A4 sheets. You can bring over your old list of sets from a spreadsheet in one go: the app splits it into fields, the AI assistant handles unclear rows if you want, and you check the result before saving.\n\nThe mechanic fills in the booking calendar: who comes when and what will be done. A day ahead the app shows the list of wheels to prepare, with their rack positions. You can send the list to your e-mail or save it as a calendar reminder on your phone.\n\nBefore the season you see whom to call for a tyre change, which sets have less than 4 mm of tread and who has not paid for storage.\n\nColleagues can sign in to the workshop as admin, mechanic or read only. You sign in with a link from your e-mail, without a password. The app speaks English and Czech and picks the language of your phone; you can change it in the app. The data is stored in the European Union and you can download or delete it in the app at any time.\n\nThe first 30 days are free. After that the Standard subscription covers the whole workshop and is paid monthly through Google Play, which shows the price before you buy. It renews automatically and you can cancel it any time in Google Play. You can try a demo with made-up data without signing up.",
@@ -534,13 +540,14 @@
       "oznameno": "2.7"
     },
     "podminky": {
-      "verze": "2.8",
+      "verze": "2.9",
       "od": "2027-01-27",
-      "vydano": "2026-12-20",
+      "vydano": "2026-12-23",
       "drive": "2.7",
       "casti": [
         "ukonceni_play"
-      ]
+      ],
+      "oznameno": "2.8"
     },
     "dpa": {
       "verze": "2.8",

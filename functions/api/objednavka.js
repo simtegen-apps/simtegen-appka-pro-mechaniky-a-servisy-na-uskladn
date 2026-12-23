@@ -5,12 +5,13 @@ import "../../zamek.js";
 // scope, length and total price, presses a button labelled "Objednávka
 // zavazující k platbě", and — being a consumer — may tick a SEPARATE
 // consent to start the paid service before the 14-day withdrawal window
-// closes (§ 1837 l). Without that tick a consumer's paid period starts
+// closes (§ 1824a odst. 3). Without that tick a consumer's paid period starts
 // only after 14 days; a business customer has no such window.
 //
 // Money still never flows through the app: the order goes to the operator
 // by e-mail (billing details included) for the invoice, and the customer
-// gets a confirmation "in textual form" (the § 1837 l record). Resend is
+// gets a confirmation "in textual form" (the record of the request under
+// § 1824a odst. 3 and of the notice under § 1837 písm. a). Resend is
 // the only outbound channel here, and the manifest has always declared it.
 //
 // GET → the orders of THIS SHOP (data.servis), not of the signed-in person.
@@ -122,9 +123,11 @@ async function posliEmaily(env, zakaznik, o) {
     + (o.cena ? `, cena ${o.cena} Kč` : "") + `, objednávka č. ${o.id}.`;
   const souhlasText = o.spotrebitel
     ? (o.souhlas
-      ? "Udělil(a) jste výslovný souhlas se zahájením poskytování placené služby před uplynutím " +
-        "14denní lhůty pro odstoupení a byl(a) jste poučen(a), že tím právo na odstoupení ztrácíte " +
-        "(§ 1837 písm. l) občanského zákoníku)."
+      // The lawyer's wording, word for word — do not edit.
+      ? "Výslovně jste požádal(a) o zahájení placené služby před uplynutím 14denní lhůty pro odstoupení " +
+        "(§ 1824a odst. 3 občanského zákoníku). Odstoupíte-li v této lhůtě, uhradíte poměrnou část ceny " +
+        "za službu poskytnutou do odstoupení; poskytnutím služby v plném rozsahu právo na odstoupení " +
+        "zaniká (§ 1837 písm. a) občanského zákoníku)."
       : "Souhlas se zahájením před uplynutím 14denní lhůty jste neudělil(a) — placená služba začne " +
         "po uplynutí 14 dnů; do té doby můžete odstoupit bez sankce.")
     : "";

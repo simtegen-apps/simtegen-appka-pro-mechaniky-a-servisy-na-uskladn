@@ -285,6 +285,18 @@ server `functions/api/import-sad.js`. Nová tabulka ani migrace nepřibyla.
 - Hlášky serveru mají `kod` bez tečky (`import_chybi_jmeno` …), protože
   `SimteGen.chyba` jiný kód nepřeloží.
 
+## Souhlas spotřebitele u objednávky (build 35)
+
+- Znění je od advokáta a **nesmí se přeformulovat**. Je na třech místech:
+  `pred.souhlas` ve `web/texty.js` (česky i anglicky), tentýž český text ve
+  `web/index.html` a potvrzovací e-mail ve `functions/api/objednavka.js`.
+  E-mail má záměrně jiné znění než zaškrtávátko.
+- Výslovná žádost o zahájení služby se opírá o § 1824a odst. 3, zánik práva
+  na odstoupení o § 1837 písm. a) občanského zákoníku, stejně jako platné
+  podmínky.
+- Znění na stránce a v textech hlídá `uat/scenare.json`, e-mail žádný test
+  nečte. Ukládá se jen příznak a čas souhlasu, ne jeho text.
+
 ## Google Play
 
 Pneusklad je od buildu 10 i aplikace v Google Play (Trusted Web Activity,

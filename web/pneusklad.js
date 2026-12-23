@@ -2127,7 +2127,7 @@
       $("pred-dph").hidden = !stav.cenaDph;
     }
 
-    // Souhlas podle § 1837 l dává smysl jen spotřebiteli — firmě se
+    // Žádost podle § 1824a odst. 3 dává smysl jen spotřebiteli — firmě se
     // 14denní lhůta netýká, tak se jí ani nenabízí.
     $("pred-spotrebitel").addEventListener("change", () => {
       const jeSpotrebitel = $("pred-spotrebitel").checked;
