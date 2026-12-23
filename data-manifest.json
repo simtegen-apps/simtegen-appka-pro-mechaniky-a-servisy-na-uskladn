@@ -249,7 +249,12 @@
         "funkce",
         "ucet",
         "komunikace"
-      ]
+      ],
+      "en": {
+        "ucel": "so that each notice about the end of the trial or of a prepaid period and each e-mail with an answer to a report goes out at most once; so that the request to rate the app in Google Play appears in the app at most twice (only after a repeated payment, never by e-mail) — which is why we also store your answer to the request to rate the app in Google Play (rate, or later); and so that the question why you do not continue can be answered only once per ended period (we remember that you answered, not what); and so that the e-mail announcing a change of the terms or the policy reaches each account at most once",
+        "pole": "link to the account, kind of notice or your answer to the request to rate the app in Google Play (rate, or later), time sent",
+        "retence": "until the customer deletes the account"
+      }
     },
     {
       "entita": "ukazkova_data",
