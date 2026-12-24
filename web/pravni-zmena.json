@@ -17,14 +17,14 @@
     },
     {
       "dokument": "podminky",
-      "verze": "2.8",
+      "verze": "2.10",
       "drive": "2.7",
-      "od": "2027-01-27",
+      "od": "2027-03-01",
       "stranka": "podminky.html",
       "predchozi": "podminky-2.7.html",
       "zmena": {
-        "cs": "Článek 9 nově říká, jak končí předplatné koupené přes Google Play: zrušením v Google Play kdykoli a bez sankce, zaplacené období doběhne; smazání účtu ho nezruší (jak už stálo v článku 3) a aplikace na to předem upozorní. U účtů placených na fakturu se nic nemění.",
-        "en": "Article 9 now says how a subscription bought through Google Play ends: by cancelling it in Google Play at any time without penalty, the paid period runs to its end; deleting the account does not cancel it (as article 3 already said) and the app warns of this first. Nothing changes for accounts paid by invoice."
+        "cs": "Od tohoto dne platí obě změny společně; článek 9 měl původně platit už od 27. 1. 2027. Článek 9 nově říká, jak končí předplatné koupené přes Google Play: zrušením v Google Play kdykoli a bez sankce, zaplacené období doběhne; smazání účtu ho nezruší (jak už stálo v článku 3) a aplikace na to předem upozorní. U účtů placených na fakturu se nic nemění. U předplatného koupeného přes Google Play uzavíráte od 1. 3. 2027 (u dříve koupeného od prvního obnovení) smlouvu přímo s námi, ne s Googlem; ten jen zpracuje platbu, odvede případnou DPH a vystaví doklad. Za službu, vady i odstoupení (vrátíme celou částku) odpovídáme my.",
+        "en": "Both changes apply together from this day; article 9 was first to apply from 27 January 2027. Article 9 now says how a subscription bought through Google Play ends: by cancelling it in Google Play at any time without penalty, the paid period runs to its end; deleting the account does not cancel it (as article 3 already said) and the app warns of this first. Nothing changes for accounts paid by invoice. From 1 March 2027 (bought earlier: from its first renewal) your contract for a Google Play subscription is with us, not Google, which only handles payment, any VAT and the receipt. We answer for service, defects and withdrawal (full refund)."
       },
       "stranka_en": "terms.html",
       "predchozi_en": "terms-2.7.html"
