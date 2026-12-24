@@ -528,9 +528,9 @@
   "sdileci_obrazek": "og.png",
   "pravni_vydani": {
     "zasady": {
-      "verze": "2.9",
+      "verze": "2.10",
       "od": "2026-12-17",
-      "vydano": "2026-12-20",
+      "vydano": "2026-12-24",
       "drive": "2.1",
       "casti": [
         "namitka"
@@ -540,14 +540,15 @@
       "oznameno": "2.7"
     },
     "podminky": {
-      "verze": "2.9",
-      "od": "2027-01-27",
-      "vydano": "2026-12-23",
+      "verze": "2.10",
+      "od": "2027-03-01",
+      "vydano": "2026-12-24",
       "drive": "2.7",
       "casti": [
+        "odstoupeni",
+        "prodejce_play",
         "ukonceni_play"
-      ],
-      "oznameno": "2.8"
+      ]
     },
     "dpa": {
       "verze": "2.8",
