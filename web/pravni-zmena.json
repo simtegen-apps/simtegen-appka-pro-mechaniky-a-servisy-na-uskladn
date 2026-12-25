@@ -2,18 +2,18 @@
   "zmeny": [
     {
       "dokument": "zasady",
-      "verze": "2.7",
-      "drive": "2.1",
-      "od": "2026-12-17",
+      "verze": "2.11",
+      "drive": "2.10",
+      "od": "2026-12-25",
       "stranka": "zasady.html",
-      "predchozi": "zasady-2.1.html",
-      "oznamit_do": "2027-01-24",
+      "predchozi": "zasady-2.10.html",
+      "oznamit_do": "2027-02-01",
       "zmena": {
-        "cs": "Právo vznést námitku se nově výslovně týká každého zpracování založeného na našem oprávněném zájmu, nejen provozních a bezpečnostních záznamů; platí hned.",
-        "en": "The right to object now expressly covers any processing based on our legitimate interest, not only operational and security records; it applies right away."
+        "cs": "Zásady nově popisují e-maily na podporu: schránku u Resendu, šifrovanou kopii u GitHubu, uložení u právních nároků až 3 roky a že je první čte asistent s umělou inteligencí; platí od zveřejnění. Právo vznést námitku proti každému zpracování založenému na našem oprávněném zájmu popisuje už předchozí verze 2.10 a platí už teď.",
+        "en": "The policy now covers e-mails to support: our Resend mailbox, an encrypted copy at GitHub, storage up to 3 years for legal claims, and an AI assistant reading them first; it applies from publication. The right to object to any processing based on our legitimate interest is already described in the previous version 2.10 and already applies."
       },
       "stranka_en": "privacy.html",
-      "predchozi_en": "privacy-2.1.html"
+      "predchozi_en": "privacy-2.10.html"
     },
     {
       "dokument": "podminky",
