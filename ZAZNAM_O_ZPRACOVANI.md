@@ -1,7 +1,7 @@
 <!-- GENEROVANÝ SOUBOR — neupravuj ručně. Zdroj: data-manifest.json, generátor: vykresli_zasady.py. -->
 # Záznam o činnostech zpracování — Pneusklad — evidence uskladněných pneu
 
-**Verze:** 2.4 · **poslední aktualizace:** 20. 12. 2026 · **zpracoval:** jednatel společnosti
+**Verze:** 2.5 · **poslední aktualizace:** 25. 12. 2026 · **zpracoval:** jednatel společnosti
 **Přezkoumat:** nejméně 1× ročně a při každé změně zpracování, zpracovatelů nebo účelů.
 
 **Správce:** SimteGen, s.r.o., IČO 13980351, se sídlem Korunní 2569/108, Vinohrady, 101 00 Praha 10,
@@ -43,7 +43,7 @@ správcem, a **B** pro zpracování prováděná pro zákazníky, kde je SimteGe
 | proč zákazníci nepokračují | zjistit, proč zákazníci po zkušební době nebo předplatném nepokračují, a podle toho produkt zlepšit | zákazníci | souhrnné počty důvodů podle dne a cesty — vaše odpověď na nepovinnou otázku po konci zkušebního nebo předplaceného období a důvod zrušení předplatného, který zaznamená Google Play — bez vazby na osobu. U účtu si pamatujeme jen to, že jste na otázku za dané období odpověděli (aby se neopakovala), ne co jste odpověděli. | čl. 6/1/f — oprávněný zájem | souhrnné počty bez osobních údajů |
 | využitá zkušební doba | aby smazání účtu a nové přihlášení nedávalo novou zkušební dobu zdarma | bývalí zákazníci | po smazání účtu jen otisk vaší e-mailové adresy (ne adresa samotná) a datum, kdy účet vznikl. Založíte-li si účet znovu, zkušební doba pokračuje tam, kde skončila. | čl. 6/1/f — oprávněný zájem | 12 měsíců od smazání účtu |
 | provozní a bezpečnostní logy | provozní a bezpečnostní záznamy (logy) | zákazníci a návštěvníci | IP adresa, čas a typ požadavku, identifikace prohlížeče | čl. 6/1/f — oprávněný zájem | 30 dní |
-| podpora a komunikace | vyřízení dotazu nebo požadavku podpory | zákazníci, zájemci | e-mailová adresa a obsah komunikace | čl. 6/1/b, u nezákazníků čl. 6/1/f | 12 měsíců |
+| podpora a komunikace | vyřízení dotazu nebo požadavku podpory | zákazníci, zájemci | e-mailová adresa a obsah komunikace | čl. 6/1/b, u nezákazníků čl. 6/1/f; u právních nároků čl. 6/1/f — oprávněný zájem určit a hájit právní nároky | nejvýš 12 měsíců; ve firemní schránce u reklamací, odstoupení od smlouvy či jiných právních nároků nejdéle 3 roky |
 | účetní a daňové doklady | účetní a daňové doklady | zákazníci | fakturační údaje, částka, datum | čl. 6/1/c — právní povinnost | 10 let; vedeno mimo aplikaci |
 
 **Oprávněný zájem (čl. 6/1/f)** je u logů vymezen jako zajištění provozu, dostupnosti
@@ -60,12 +60,14 @@ v rozsahu, v jakém to ukládá zákon. Údaje se neprodávají ani nepředávaj
 | Zpracovatel | Co dělá | Umístění | Záruky pro předání mimo EU |
 |---|---|---|---|
 | Cloudflare, Inc. (USA) | hosting aplikace a databáze (primární instance v EU) | primární instance databáze v EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
-| Resend (Plus Five Five, Inc.) (USA) | odeslání přihlašovacího odkazu, odeslání seznamu přípravy na následující den na e-mail servisu a odeslání objednávky předplatného provozovateli i jejího potvrzení zákazníkovi; upozornění na konec zkušebního období; upozornění na konec předplaceného období a odpovědi na hlášení a potvrzení přijetí odstoupení od smlouvy | USA / EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
-| GitHub, Inc. (Microsoft) (USA) | evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní otisk účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí jen nečitelný blok; bez e-mailu a jména) | USA / EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
+| Resend (Plus Five Five, Inc.) (USA) | odeslání přihlašovacího odkazu, odeslání seznamu přípravy na následující den na e-mail servisu a odeslání objednávky předplatného provozovateli i jejího potvrzení zákazníkovi; upozornění na konec zkušebního období; upozornění na konec předplaceného období a odpovědi na hlášení a potvrzení přijetí odstoupení od smlouvy; příjem a uchování firemní pošty (e-maily, které nám pošlete na adresu podpory, včetně příloh; přijde-li zpráv mimořádně mnoho, uložíme z nich jen kopii textu bez příloh, u velmi dlouhých zpráv zkrácenou) | USA / EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
+| GitHub, Inc. (Microsoft) (USA) | evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní otisk účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí jen nečitelný blok; u hlášení z aplikace bez e-mailu a jména); dále zašifrovaná kopie e-mailů, které nám pošlete na adresu podpory (odesílatel, předmět a text, bez příloh); GitHub z ní vidí jen nečitelný blok | USA / EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 | Amazon Web Services EMEA SARL (Lucembursko) | pomocník AI, jen když ho zapnete: jazykový model (Claude od Anthropicu) v datových centrech AWS v EU zpracuje text, který k návrhu sami vložíte, a vrátí návrh; obsah se neuchovává, nepoužívá k trénování a autor modelu k němu nemá přístup (podrobně v oddílu Pomocník AI) | EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
-| Anthropic, PBC (USA) | automatické třídění hlášení a dotazů zaslaných podpoře a odpovědi na běžné dotazy pomocí umělé inteligence (text hlášení a technické údaje o stránce, bez e-mailu a jména, pokud je sami do textu nenapíšete); data se nepoužívají k trénování modelů; složitější a právní věci vyřizuje člověk | USA | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
+| Anthropic, PBC (USA) | automatické třídění hlášení a dotazů zaslaných podpoře a odpovědi na běžné dotazy pomocí umělé inteligence (text hlášení a technické údaje o stránce, bez e-mailu a jména, pokud je sami do textu nenapíšete; u e-mailu jeho předmět a text); data se nepoužívají k trénování modelů; složitější a právní věci vyřizuje člověk | USA | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 
 Kopie záruk: uloženy u správce, na žádost poskytovány subjektům údajů.
+
+Zašifrovanou kopii e-mailu, který jste nám poslali na adresu podpory, uchováváme u GitHubu po stejnou dobu jako komunikaci s podporou (nejvýš 12 měsíců, u právních nároků nejdéle 3 roky); na vaši žádost ji smažeme dříve. Smazání znamená, že její text nahradíme větou o smazání; starší zašifrovaná podoba může zůstat v historii úprav GitHubu, bez našeho klíče ji však přečíst nelze.
 
 ### A.4 Technická a organizační opatření (obecný popis, čl. 30 odst. 1 písm. g)
 

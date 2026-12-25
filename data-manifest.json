@@ -528,16 +528,16 @@
   "sdileci_obrazek": "og.png",
   "pravni_vydani": {
     "zasady": {
-      "verze": "2.10",
-      "od": "2026-12-17",
-      "vydano": "2026-12-24",
-      "drive": "2.1",
+      "verze": "2.11",
+      "od": "2026-12-25",
+      "vydano": "2026-12-25",
+      "drive": "2.10",
       "casti": [
-        "namitka"
+        "namitka_uz_drive",
+        "schranka"
       ],
-      "oznamit_do": "2027-01-24",
-      "od_zverejneni": true,
-      "oznameno": "2.7"
+      "oznamit_do": "2027-02-01",
+      "od_zverejneni": true
     },
     "podminky": {
       "verze": "2.11",
@@ -557,14 +557,14 @@
       "vydano": "2026-12-20"
     },
     "smazani": {
-      "verze": "2.6",
-      "od": "2026-12-17",
-      "vydano": "2026-12-17"
+      "verze": "2.7",
+      "od": "2026-12-25",
+      "vydano": "2026-12-25"
     },
     "zaznam": {
-      "verze": "2.4",
-      "od": "2026-12-20",
-      "vydano": "2026-12-20"
+      "verze": "2.5",
+      "od": "2026-12-25",
+      "vydano": "2026-12-25"
     }
   },
   "dil": "01"
