@@ -97,14 +97,20 @@ wrangler d1 execute <repo>-db --remote --command \
    WHERE o.stav IN ('nova', 'fakturovana') ORDER BY o.id"
 ```
 
-**Ceník je na jednom místě: `cenik.js`** v kořeni repa. Server z něj počítá
-částku na objednávce a stránka si ho bere přes `/api/ja`, takže v HTML
-neleží žádná číslice. Změna ceny = změna jednoho souboru.
+**Částky jsou jen ve `web/cenik.json`** (build 41, píše ho SimteGen). Úvod si
+je bere přímo (`data-cena`), `/api/ja` a `/api/objednavka` přes `nactiCenik`
+v `cenik.js`. Změna ceny = změna jednoho souboru.
 
-Výjimka: popis pro vyhledávače (`popis` v `data-manifest.json`, text od
-markeťáka) končí „129 Kč měsíčně za firmu.“ Při změně ceny ho přepište taky
-a spusťte `python vykresli_seo.py`, jinak vyhledávač ukáže starou cenu.
-Totéž platí pro `aplikace.dlouhy_popis` (záznam v Google Play).
+- `cenik.js` v kořeni repa má jen názvy, období a popisy variant. `standard`
+  je v ceníku položka s `id` `doporuceni`, `sezona` a `vetsi` se hledají podle
+  shodného názvu. **Při přejmenování položky přepište i název v `cenik.js`.**
+- Varianta, která v ceníku chybí, nemá celou kladnou cenu v Kč nebo má jiné
+  `mesicu` než své `obdobi`, se nenabízí a objednávka ji odmítne (409,
+  `cenik_bez_varianty`).
+- Když ceník nejde načíst, `/api/ja` vrátí 200 s prázdnými variantami
+  a objednávka 503 (`cenik_nedostupny`). Náhradní částka neexistuje.
+- `popis` a `aplikace.dlouhy_popis` v `data-manifest.json` ani
+  `uat/scenare.json` částku předplatného neobsahují a nepatří tam.
 
 Jakmile majitel doplní daňový režim do `data-manifest.json` (klíč
 `cena_dph`, např. „bez DPH, poskytovatel není plátcem DPH“), přepište
@@ -309,10 +315,11 @@ zaplacené období se zapíše i do `platby`.
 
 1. **Předplatné.** Modul ze šablony (`play_nakupy.js`, `web/play.js`) zná
    jen dvě ID produktu: `predplatne_mesic` (1 měsíc) a `predplatne_rok`
-   (12 měsíců). Založte **jen `predplatne_mesic` za 129 Kč měsíčně**
-   (Standard). `predplatne_rok` nezakládejte — schválený ceník roční cenu
-   nemá a aplikace by ji ukázala. **Sezónní vstup (790 Kč / 6 měsíců)
-   a Větší provozovna (229 Kč / měsíc) se v aplikaci koupit nedají**, dokud
+   (12 měsíců). Založte **jen `predplatne_mesic`** (Standard) za měsíční
+   cenu položky `doporuceni` ve `web/cenik.json`. Při změně ceny ji změňte
+   i tam. `predplatne_rok` nezakládejte — schválený ceník roční cenu
+   nemá a aplikace by ji ukázala. **Sezónní vstup
+   a Větší provozovna se v aplikaci koupit nedají**, dokud
    šablona nepozná víc produktů. Na webu je fakturou objednat lze.
 2. **Otisk podpisového klíče.** Play Console → Integrita aplikace → SHA-256
    otisk → do `data-manifest.json`, `aplikace.otisky`, pak

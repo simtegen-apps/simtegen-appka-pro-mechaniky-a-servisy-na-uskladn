@@ -14,8 +14,11 @@ export async function onRequestGet(context) {
   const { env, data } = context;
   if (!data.uzivatel) return json({ chyba: "Nejste přihlášeni." }, 401);
 
+  // The whole account row: e-mail and creation, and whatever the template's
+  // migrations added (source and campaign, language) or the product did —
+  // an explicit list fell behind every new column.
   const ucet = await env.DB.prepare(
-    "SELECT email, vytvoreno FROM uzivatele WHERE id = ?"
+    "SELECT * FROM uzivatele WHERE id = ?"
   ).bind(data.uzivatel.id).first();
 
   const tabulky = {};

@@ -28,7 +28,7 @@ import "../../zamek.js";
 // an order binding the shop to pay is not a mechanic's call.
 
 import { json, odepriSpravu, smiSpravovat, ted } from "../../spolecne.js";
-import { cenaObjednavky, variantaPodleKlice } from "../../cenik.js";
+import { cenaObjednavky, nactiCenik, variantaPodleKlice } from "../../cenik.js";
 
 const MAX_FAKTURACE = 600;
 // Orders per shop per 24 hours, cancelled ones included (see onRequestPost).
@@ -56,9 +56,24 @@ export async function onRequestPost(context) {
     return json({ chyba: "Neplatný požadavek." }, 400);
   }
   // Částku určuje server z téhož schváleného ceníku, který vidí zákazník
-  // (cenik.js → /api/ja). Z prohlížeče smí přijít jen klíč varianty a délka.
-  const vybrana = variantaPodleKlice(telo && telo.varianta);
-  if (!vybrana) return json({ chyba: "Zvolte prosím variantu předplatného." }, 422);
+  // (web/cenik.json přes nactiCenik). Z prohlížeče smí přijít jen klíč
+  // varianty a délka. Bez ceny z ceníku se neobjednává — žádná náhradní není.
+  const znama = variantaPodleKlice(telo && telo.varianta);
+  if (!znama) return json({ chyba: "Zvolte prosím variantu předplatného." }, 422);
+  const cenik = await nactiCenik(env, request);
+  if (!cenik) {
+    return json({
+      chyba: "Ceník se teď nepodařilo načíst, objednávku jsme proto nepřijali. Zkuste to prosím za chvíli.",
+      kod: "cenik_nedostupny",
+    }, 503);
+  }
+  const vybrana = cenik.varianty.find((v) => v.klic === znama.klic);
+  if (!vybrana) {
+    return json({
+      chyba: "Zvolená varianta teď v ceníku není, objednávku jsme proto nepřijali. Vyberte prosím jinou, nebo nám napište.",
+      kod: "cenik_bez_varianty",
+    }, 409);
+  }
   const mesice = Number(telo && telo.mesice);
   const cena = cenaObjednavky(vybrana, mesice);
   if (cena === null) {
