@@ -210,6 +210,18 @@
       html { scroll-padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
     }
 
+    /* Persony (build 41), telefon. Úvod: cena a zkušební doba hned pod
+       hlavní větou, přednosti až pod přihlášením — dřív ležela cena pod
+       okrajem obrazovky. Nová sada a Sklad: dlouhé oznámení o změně
+       podmínek (šablona) stojí celé pod obsahem, ne nad formulářem
+       a hledáním; na Dnes zůstává nahoře. */
+    @media (max-width: 767px) {
+      #obrazovka-prihlaseni .s7 { display: contents; }
+      #obrazovka-prihlaseni .s7 > .seznam { order: 1; }
+      body[data-aktivni-obrazovka="obrazovka-nova-sada"] .sg-pruhy:has(.sg-pruh--dokumenty),
+      body[data-aktivni-obrazovka="obrazovka-sklad"] .sg-pruhy:has(.sg-pruh--dokumenty) { order: 1; }
+    }
+
     /* Týdenní pás v Objednávkách (recenze buildu 23): styl.css kreslí „0“
        u dne bez objednávek barvou linky (kontrast 1,7:1). Text smí jen
        inkoust a tužka (DESIGN.md), tady tužka — pořád tišší než den
@@ -402,6 +414,10 @@
                jedno klepnutí (obrazovka Převést seznam, web/import.js). -->
           <button type="button" class="tlacitko vedlejsi jen-zapis" id="dnes-import"
                   data-t="dnes.importovat">Převést starý seznam</button>
+          <!-- Build 41: návod se sám neotevírá, nabízí se tady, dokud ho
+               účet neviděl (nactiDnes), a trvale v Nastavení. -->
+          <button type="button" class="tlacitko vedlejsi" id="dnes-navod" hidden
+                  data-t="nast.navod">Zobrazit návod</button>
           <div id="dnes-prazdno-zprava" class="zprava" aria-live="polite"></div>
         </div>
 
@@ -655,6 +671,7 @@
             <p class="popisek" id="ns-hotovo-popis"></p>
           </div>
           <div class="radka">
+            <button class="tlacitko vedlejsi" id="ns-sklad" type="button" data-t="import.otevrit_sklad">Otevřít sklad</button>
             <button class="tlacitko vedlejsi" id="ns-objednat" type="button" data-t="ns.objednat">Hned objednat přezutí</button>
             <button class="tlacitko vedlejsi" id="ns-dalsi" type="button" data-t="ns.dalsi">Zapsat další sadu</button>
           </div>

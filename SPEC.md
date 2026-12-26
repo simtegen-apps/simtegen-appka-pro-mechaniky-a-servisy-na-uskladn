@@ -140,6 +140,10 @@ Texty:
 - Když se ceník nenačte až při pozdějším obnovení stránky v téže otevřené aplikaci, zůstane na obrazovce už načtená cena. Objednávku server i tak bez ceníku odmítne.
 - Při výpadku ceníku dostane objednávka se špatnou délkou hlášku o ceníku (503), ne o délce (422). Délka se kontroluje až u varianty s cenou.
 - Právní recenze: z popisu varianty Standard (česky i anglicky) zmizela věta o dokupování kreditu na štítky. Takový kredit se neprodává a podmínky v čl. 3 říkají, že ceny jsou konečné. Ostatní popisy variant zůstaly.
+- Persony, návod: „Vítejte v Pneuskladu“ se po přihlášení sám neotevírá, na telefonu zakrýval menu a oznámení. Nabízí ho tlačítko „Zobrazit návod“ na prázdné obrazovce Dnes (dokud ho účet neviděl) a v Nastavení.
+- Persony, úvod na telefonu: cena a zkušební doba stojí hned pod hlavní větou, tři přednosti až pod přihlášením. Texty, tablet a notebook beze změny.
+- Persony, nová sada: po uložení vede tlačítko „Otevřít sklad“ k hledání. Po Zpět se Dnes, Sklad, Objednávky a Zákazníci načtou znovu.
+- Persony, oznámení o změně podmínek: na telefonu stojí v Nové sadě a ve Skladu celé pod obsahem, jinde zůstává nahoře.
 - Generátory (bod 6) a kontroly (bod 9) spouští firma po stavbě, při stavbě nebyl příkazový řádek.
 
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._

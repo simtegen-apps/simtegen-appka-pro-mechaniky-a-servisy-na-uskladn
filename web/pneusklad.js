@@ -657,6 +657,7 @@
         && !prehled.data.uskladneno && !objednavky.data.objednavky.length && !celkem;
       $("dnes-prazdno").hidden = !novy;
       $("dnes-obsah").hidden = novy;
+      $("dnes-navod").hidden = !stav.nastaveni || !!stav.nastaveni.navod_viden;
 
       if (!objednavky.ok) {
         seznam.innerHTML = chybaHtml(SimteGen.t("dnes.chyba"));
@@ -1215,6 +1216,15 @@
     $("ns-hotovo-kod").addEventListener("click", (e) => {
       e.preventDefault();
       otevriSadu(stav.sada.id);
+    });
+    // Právě uložená sada má být ve Skladu hned vidět: bez starého filtru
+    // a hledání.
+    $("ns-sklad").addEventListener("click", () => {
+      stav.skladStav = "uskladneno";
+      chipy($("sklad-filtr"), "stav", stav.skladStav);
+      $("hledani-sklad").value = "";
+      jdi("obrazovka-sklad");
+      nactiSklad();
     });
     $("ns-objednat").addEventListener("click", () => zacniObjednavku(stav.sada));
 
@@ -2498,9 +2508,9 @@
     });
 
     // --------------------------------------------------------- Walkthrough
-    // Osm krátkých karet o tom, kde co je. Otevře se samo, když účet dorazí
-    // poprvé (příznak je na účtu, ne v prohlížeči — db/migrace/0003_navod.sql),
-    // a pak z Nastavení.
+    // Osm krátkých karet o tom, kde co je. Otevírá je jen zákazník: z prázdného
+    // stavu Dnes, dokud je účet neviděl (příznak je na účtu, ne v prohlížeči —
+    // db/migrace/0003_navod.sql), a kdykoli z Nastavení.
     // Karta návodu = titulek a odstavce, všechno klíče ve slovníku
     // (navod.N.titulek, navod.N.1 …).
     const NAVOD = [
@@ -2540,7 +2550,8 @@
     async function zavriNavod() {
       $("navod").hidden = true;
       $("navod-pozadi").hidden = true;
-      // Remembered server-side, so the tour does not reappear on the next
+      $("dnes-navod").hidden = true;
+      // Remembered server-side, so the tour is not offered again on the next
       // device the shop logs in from.
       if (stav.nastaveni && !stav.nastaveni.navod_viden) {
         stav.nastaveni.navod_viden = 1;
@@ -2563,6 +2574,7 @@
       if (e.key === "Escape" && !$("navod").hidden) zavriNavod();
     });
     $("nast-navod").addEventListener("click", () => ukazNavod());
+    $("dnes-navod").addEventListener("click", () => ukazNavod());
 
     // ------------------------------------------------------------- Login
     // Odeslání odkazu, tarif na úvodu, návrat po přihlášení a první
