@@ -9,8 +9,9 @@
 // Leží v kořeni vedle spolecne.js a predplatne.js: cokoli pod functions/ je
 // kandidát na routu.
 //
-// Appka ukazuje cenu a za ní `jednotka` doslova ze schválení, u Standardu
-// i to, co obsahuje. Ceny jsou za celou provozovnu, ne za mechanika. Varianta
+// Appka ukazuje cenu a za ní `jednotka` doslova ze schválení. `popis` říká,
+// co Standard obsahuje, a neslibuje žádný příplatek: podmínky (čl. 3) říkají,
+// že ceny jsou konečné. Ceny jsou za celou provozovnu, ne za mechanika. Varianta
 // má `obdobi` — kolik měsíců pokryje jedna platba (měsíc, nebo sezóna =
 // 6 měsíců). Celková cena fakturační objednávky je prostý násobek počtu
 // období — žádné slevy, žádné dopočty, protože objednávka zavazující
@@ -39,12 +40,10 @@ const VARIANTY = [
     v_aplikaci: true,
     popis: "Evidence uskladněných pneu s tiskem štítků (vlastní tiskárna "
       + "štítků), objednávkový kalendář s připomínkou pro mechanika, "
-      + "neomezený počet záznamů, 1–2 přihlášení. Kredit na štítky nad "
-      + "rámec běžné spotřeby se dokupuje zvlášť.",
+      + "neomezený počet záznamů, 1–2 přihlášení.",
     popis_en: "Records of stored tyres with label printing (your own label "
       + "printer), a booking calendar with a reminder for the mechanic, "
-      + "unlimited records, 1–2 sign-ins. Label credit beyond normal use is "
-      + "bought separately.",
+      + "unlimited records, 1–2 sign-ins.",
   },
   {
     klic: "sezona",

@@ -139,6 +139,7 @@ Texty:
 ## Co se při stavbě upřesnilo
 - Když se ceník nenačte až při pozdějším obnovení stránky v téže otevřené aplikaci, zůstane na obrazovce už načtená cena. Objednávku server i tak bez ceníku odmítne.
 - Při výpadku ceníku dostane objednávka se špatnou délkou hlášku o ceníku (503), ne o délce (422). Délka se kontroluje až u varianty s cenou.
+- Právní recenze: z popisu varianty Standard (česky i anglicky) zmizela věta o dokupování kreditu na štítky. Takový kredit se neprodává a podmínky v čl. 3 říkají, že ceny jsou konečné. Ostatní popisy variant zůstaly.
 - Generátory (bod 6) a kontroly (bod 9) spouští firma po stavbě, při stavbě nebyl příkazový řádek.
 
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
