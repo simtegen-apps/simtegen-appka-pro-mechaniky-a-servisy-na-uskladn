@@ -152,6 +152,10 @@
       "Už pracujete v jiném servisu. Nejdřív z něj odejděte (Nastavení → Účet a data).": "chyba.jiny_servis",
       "Zvolte prosím variantu předplatného.": "chyba.varianta",
       "Zvolte prosím délku předplatného z nabídky.": "chyba.delka",
+      "Ceník se teď nepodařilo načíst, objednávku jsme proto nepřijali. Zkuste to prosím za chvíli.":
+        "chyba.cenik_nedostupny",
+      "Zvolená varianta teď v ceníku není, objednávku jsme proto nepřijali. Vyberte prosím jinou, nebo nám napište.":
+        "chyba.cenik_bez_varianty",
       "Vyplňte prosím fakturační údaje (název nebo jméno, adresa, IČO máte-li).": "chyba.fakturace",
       "Máte už rozpracovanou objednávku — počkejte prosím na fakturu.": "chyba.rozpracovana",
       "Objednávka nebyla nalezena.": "chyba.nenalezeno",
@@ -382,6 +386,7 @@
       if (id === "obrazovka-predplatne") {
         vykresliPredplatne();
         nactiObjednavkyPredplatneho();
+        doplnCenik();
         return;
       }
       // Stejná cesta jako po Vrátit: Příprava, Sezónní přehled a detail
@@ -2059,13 +2064,13 @@
       vykresliCenik();
     }
 
-    // Ceník (cenik.js) nese ke každému textu i anglickou podobu (*_en);
-    // částka je v obou jazycích tatáž.
+    // Ceník z /api/ja nese ke každému textu i anglickou podobu (*_en);
+    // částka (z web/cenik.json) je v obou jazycích tatáž.
     function poJazyku(o, pole) {
       return (SimteGen.jazyk() !== "cs" && o[`${pole}_en`]) || o[pole] || "";
     }
 
-    // „129 Kč / firma / měsíc“ — cena a jednotka přesně ze schválení.
+    // „částka / firma / měsíc“ — cena a jednotka přesně ze schválení.
     function cenaVarianty(v) {
       return `${SimteGen.kc(v.cena)} / ${poJazyku(v, "jednotka")}`;
     }
@@ -2112,7 +2117,7 @@
         }));
 
       // Celková cena PŘED tlačítkem — cena za období × počet období, žádné
-      // slevy navíc. Server počítá totéž z téhož ceníku (cenik.js).
+      // slevy navíc. Server počítá totéž z téhož ceníku (web/cenik.json).
       const obdobi = stav.objednavka.mesice / v.obdobi;
       const celkem = v.cena * obdobi;
       $("pred-cena").textContent = SimteGen.kc(celkem);
@@ -2147,6 +2152,18 @@
       }
       vykresliPredplatne();
       nactiObjednavkyPredplatneho();
+      doplnCenik();
+    }
+
+    // Server při startu ceník nenačetl: při každém otevření obrazovky se
+    // zeptá jednou znovu. Bez ceníku zůstane místo částky „—“ a věta proč.
+    async function doplnCenik() {
+      if (varianty().length) return;
+      const { ja } = await SimteGen.kdoJsem();
+      prevezmiCenik(ja);
+      vykresliCenik();
+      const chybi = !varianty().length;
+      zprava("pred-zprava", chybi ? SimteGen.t("pred.chyba_cenik") : "", chybi);
     }
 
     const STAVY_OBJEDNAVKY = {
@@ -2665,11 +2682,12 @@
 
     function prevezmiCenik(data) {
       if (!data) return;
-      if (data.cenik) stav.cenik = data.cenik;
+      // Prázdný ceník (server ho teď nenačetl) nepřepíše ten už načtený.
+      if (data.cenik && data.cenik.varianty.length) stav.cenik = data.cenik;
       if (data.obdobi) stav.obdobi = data.obdobi;
       if (data.zkusebni_dni) stav.zkusebniDni = data.zkusebni_dni;
       if (typeof data.cena_dph === "string") stav.cenaDph = data.cena_dph;
-      const vychozi = varianty().find((v) => v.vychozi);
+      const vychozi = varianty().find((v) => v.vychozi) || varianty()[0];
       if (vychozi) stav.objednavka.varianta = vychozi.klic;
       const vychoziObdobi = stav.obdobi.find((o) => o.vychozi);
       if (vychoziObdobi) stav.objednavka.mesice = vychoziObdobi.mesice;

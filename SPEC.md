@@ -136,4 +136,9 @@ Texty:
 - Návštěvník — otevře úvodní stránku — popis stránky končí „pro malé a mobilní pneuservisy.“ bez částky a cena se doplňuje z položky „doporuceni“ v ceníku.
 - Účet B — otevře sklad a své objednávky předplatného — neuvidí sady ani objednávky účtu A a objednávku účtu A nezruší.
 
+## Co se při stavbě upřesnilo
+- Když se ceník nenačte až při pozdějším obnovení stránky v téže otevřené aplikaci, zůstane na obrazovce už načtená cena. Objednávku server i tak bez ceníku odmítne.
+- Při výpadku ceníku dostane objednávka se špatnou délkou hlášku o ceníku (503), ne o délce (422). Délka se kontroluje až u varianty s cenou.
+- Generátory (bod 6) a kontroly (bod 9) spouští firma po stavbě, při stavbě nebyl příkazový řádek.
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._

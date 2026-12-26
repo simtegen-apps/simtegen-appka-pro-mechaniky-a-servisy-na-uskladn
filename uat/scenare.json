@@ -117,7 +117,7 @@
           },
           "ocekavam": 200,
           "uloz": { "predplatne_id": "id" },
-          "obsahuje": ["774", "Standard"]
+          "obsahuje": ["\"stav\":\"nova\"", "\"varianta\":\"Standard\""]
         },
         {
           "jako": "A",
@@ -133,7 +133,7 @@
           "jako": "A",
           "pozadavek": "GET /api/objednavka",
           "ocekavam": 200,
-          "obsahuje": ["nova", "774"]
+          "obsahuje": ["\"mesice\":6", "\"varianta\":\"Standard\"", "\"stav\":\"nova\""]
         },
         {
           "jako": "A",
@@ -162,13 +162,13 @@
           },
           "ocekavam": 200,
           "uloz": { "sezona_id": "id" },
-          "obsahuje": ["790", "Sezónní vstup", "nova"]
+          "obsahuje": ["\"varianta\":\"Sezónní vstup\"", "\"stav\":\"nova\""]
         },
         {
           "jako": "A",
           "pozadavek": "GET /api/objednavka",
           "ocekavam": 200,
-          "obsahuje": ["\"mesice\":6", "\"cena_czk\":790", "Sezónní vstup", "nova"]
+          "obsahuje": ["\"mesice\":6,\"varianta\":\"Sezónní vstup\"", "\"stav\":\"nova\""]
         },
         {
           "jako": "B",
@@ -186,7 +186,7 @@
           "jako": "B",
           "pozadavek": "GET /api/objednavka",
           "ocekavam": 200,
-          "neobsahuje": ["Sezónní vstup", "\"cena_czk\":790"]
+          "neobsahuje": ["Sezónní vstup"]
         }
       ]
     },
@@ -312,7 +312,7 @@
           "pozadavek": "GET /",
           "ocekavam": 200,
           "obsahuje": [">Evidence uskladněných pneu pro malé pneuservisy | Pneusklad</title>",
-                       "<meta name=\"description\" content=\"Evidence uskladněných pneu, tisk štítků a objednávkový kalendář s připomínkou pro malé a mobilní pneuservisy. 129 Kč měsíčně za firmu.\">",
+                       "<meta name=\"description\" content=\"Evidence uskladněných pneu, tisk štítků a objednávkový kalendář s připomínkou pro malé a mobilní pneuservisy.\">",
                        "<h1 class=\"titulek-velky\"", ">Víte, kde má který zákazník uložené pneu?</h1>",
                        ">Pro malé a mobilní pneuservisy. Bez instalace.</p>",
                        ">Evidence pneu přes všechny sezóny</strong>", ">Štítky z vaší tiskárny</strong>",
@@ -330,7 +330,7 @@
           "jako": "nikdo",
           "pozadavek": "GET /cenik.json",
           "ocekavam": 200,
-          "obsahuje": ["\"doporuceni\"", "\"Standard\"", "129", "zkusebni_dni"]
+          "obsahuje": ["\"doporuceni\"", "\"Standard\"", "\"Sezónní vstup\"", "\"Větší provozovna\"", "zkusebni_dni"]
         },
         {
           "jako": "nikdo",
@@ -348,8 +348,7 @@
           "jako": "nikdo",
           "pozadavek": "GET /api/ja",
           "ocekavam": 200,
-          "obsahuje": ["cenik", "Standard", "129", "Sezónní vstup", "790",
-                       "Větší provozovna", "229", "\"zkusebni_dni\":30"],
+          "obsahuje": ["cenik", "Standard", "Sezónní vstup", "Větší provozovna", "\"zkusebni_dni\":30"],
           "neobsahuje": ["email"]
         },
         {
@@ -357,6 +356,35 @@
           "pozadavek": "GET /api/ja",
           "ocekavam": 200,
           "obsahuje": ["predplatne", "zkusebni"]
+        }
+      ]
+    },
+    {
+      "nazev": "Cena jen z ceníku (build 41): každá varianta má cenu a neznámou variantu objednat nejde",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/ja",
+          "ocekavam": 200,
+          "obsahuje": ["\"nazev\":\"Standard\",\"nazev_en\":\"Standard\",\"cena\":",
+                       "\"nazev\":\"Sezónní vstup\",\"nazev_en\":\"Season pass\",\"cena\":",
+                       "\"nazev\":\"Větší provozovna\",\"nazev_en\":\"Larger workshop\",\"cena\":"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/objednavka",
+          "telo": {
+            "mesice": 6,
+            "varianta": "uat-neznama",
+            "fakturace": "UAT-fakturace-Beta, Dílenská 2, Brno"
+          },
+          "ocekavam": 422
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/objednavka",
+          "ocekavam": 200,
+          "obsahuje": ["\"objednavky\":[]"]
         }
       ]
     },
