@@ -56,8 +56,9 @@ export async function onRequestPost(context) {
     return json({ chyba: "Neplatný požadavek." }, 400);
   }
   // Částku určuje server z téhož schváleného ceníku, který vidí zákazník
-  // (web/cenik.json přes nactiCenik). Z prohlížeče smí přijít jen klíč
-  // varianty a délka. Bez ceny z ceníku se neobjednává — žádná náhradní není.
+  // (web/cenik.json přes nactiCenik). Z prohlížeče přijde klíč varianty,
+  // délka a částka z obrazovky — ta se níž jen porovná, nikdy neuloží.
+  // Bez ceny z ceníku se neobjednává — žádná náhradní není.
   const znama = variantaPodleKlice(telo && telo.varianta);
   if (!znama) return json({ chyba: "Zvolte prosím variantu předplatného." }, 422);
   const cenik = await nactiCenik(env, request);
@@ -78,6 +79,14 @@ export async function onRequestPost(context) {
   const cena = cenaObjednavky(vybrana, mesice);
   if (cena === null) {
     return json({ chyba: "Zvolte prosím délku předplatného z nabídky." }, 422);
+  }
+  // Zákazník se zavazuje k částce, kterou vidí. Stránka otevřená před změnou
+  // ceníku (nebo požadavek bez částky) proto neobjedná nic.
+  if (Number(telo.cena_czk) !== cena) {
+    return json({
+      chyba: "Cena předplatného se mezitím změnila, objednávku jsme proto nepřijali. Zkontrolujte prosím cenu a objednejte znovu.",
+      kod: "cena_se_zmenila",
+    }, 409);
   }
   const varianta = vybrana.nazev;
   const fakturace = String((telo && telo.fakturace) || "").trim();
