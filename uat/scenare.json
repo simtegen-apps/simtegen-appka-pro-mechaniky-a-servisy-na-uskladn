@@ -1428,11 +1428,17 @@
             "mesice": 1,
             "varianta": "standard",
             "cena_czk": "{cena_standard}",
-            "fakturace": "UAT-spotrebitel-Beta, Dílenská 2, Brno",
+            "fakturace": "UAT-spotrebitel-Beta, mobilní pneuservis, IČO: 12345678, Dílenská 2, 602 00 Brno, telefon 602 000 202, beta@example.cz",
             "spotrebitel": true,
             "souhlas_zahajeni": false
           },
           "ocekavam": 200
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/ucet/export",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-spotrebitel-Beta, mobilní pneuservis, IČO: 12345678, Dílenská 2, 602 00 Brno, telefon 602 000 202, beta@example.cz"]
         },
         {
           "jako": "B",

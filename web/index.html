@@ -1204,10 +1204,11 @@
             </div>
             <div class="pole">
               <label for="pred-fakturace" data-t="pred.fakturace">Fakturační údaje</label>
-              <textarea id="pred-fakturace" rows="4"
+              <textarea id="pred-fakturace" rows="6"
                 placeholder="Název nebo jméno, adresa, IČO a DIČ (máte-li)"
                 data-t-placeholder="pred.fakturace_vzor"></textarea>
-              <span class="napoveda" data-t="pred.fakturace_napoveda">Podle nich vystavíme fakturu.</span>
+              <span class="napoveda"><span data-t="pred.fakturace_napoveda">Podle nich vystavíme fakturu.</span>
+                <span id="pred-fakturace-delka"></span></span>
             </div>
             <label class="volba">
               <input type="checkbox" id="pred-spotrebitel">

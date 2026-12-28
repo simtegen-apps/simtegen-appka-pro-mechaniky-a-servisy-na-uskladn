@@ -112,4 +112,7 @@ BEZE ZMĚNY:
 - Účet B — otevře své objednávky předplatného a zkusí zrušit objednávku účtu A — objednávku účtu A neuvidí ani nezruší.
 - Návštěvník — načte aplikaci — tlačítko zpět v hlavičce má popis „Zpět“ a žádnou vlastní kresbu šipky a texty obsahují hlášku o změně ceny česky i anglicky.
 
+## Co se při stavbě upřesnilo
+- Persony, fakturační údaje v Předplatném: pod polem se ukazuje počet zapsaných znaků z 600, které server přijme, a pole má 6 řádků místo 4. Zákazník tak pozná, že se vložená adresa vešla celá. Uložení celé adresy ověřuje scénář souhlasu spotřebitele přes export dat.
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._

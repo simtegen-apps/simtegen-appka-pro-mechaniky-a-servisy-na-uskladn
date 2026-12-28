@@ -2228,6 +2228,15 @@
         }));
     }
 
+    // Počet znaků pod polem potvrzuje, že se vložené údaje vešly celé
+    // (persony, build 42). 600 je MAX_FAKTURACE ve functions/api/objednavka.js;
+    // maxlength tu není schválně, delší text by tiše uřízl.
+    function vykresliDelkuFakturace() {
+      const n = $("pred-fakturace").value.trim().length;
+      $("pred-fakturace-delka").textContent = n ? SimteGen.t("pred.fakturace_delka", { n: String(n) }) : "";
+    }
+    $("pred-fakturace").addEventListener("input", vykresliDelkuFakturace);
+
     // Server odmítl částku z obrazovky: načte čerstvý ceník, nechá zvolenou
     // variantu i délku, ukáže novou cenu a vrátí hlášku. Znovu objedná až
     // zákazník dalším klepnutím.
@@ -2269,6 +2278,7 @@
       if (!ok) return zprava("pred-zprava", chyba, true);
       zprava("pred-zprava", SimteGen.t("pred.prijata", { id: String(data.id) }));
       $("pred-fakturace").value = "";
+      vykresliDelkuFakturace();
       nactiObjednavkyPredplatneho();
     });
 
