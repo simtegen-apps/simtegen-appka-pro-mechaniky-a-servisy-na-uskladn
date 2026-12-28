@@ -106,11 +106,18 @@
       "nazev": "Objednávka předplatného, odmítnutí druhé a její zrušení",
       "kroky": [
         {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/ja",
+          "ocekavam": 200,
+          "uloz": { "cena_standard": "cenik.varianty.0.cena", "cena_sezona": "cenik.varianty.1.cena" }
+        },
+        {
           "jako": "A",
           "pozadavek": "POST /api/objednavka",
           "telo": {
-            "mesice": 6,
+            "mesice": 1,
             "varianta": "standard",
+            "cena_czk": "{cena_standard}",
             "fakturace": "UAT-fakturace-Alfa, Dílenská 1, Brno",
             "spotrebitel": false,
             "souhlas_zahajeni": false
@@ -123,17 +130,19 @@
           "jako": "A",
           "pozadavek": "POST /api/objednavka",
           "telo": {
-            "mesice": 6,
+            "mesice": 1,
             "varianta": "standard",
+            "cena_czk": "{cena_standard}",
             "fakturace": "UAT-fakturace-Alfa, Dílenská 1, Brno"
           },
-          "ocekavam": 409
+          "ocekavam": 409,
+          "obsahuje": ["rozpracovanou"]
         },
         {
           "jako": "A",
           "pozadavek": "GET /api/objednavka",
           "ocekavam": 200,
-          "obsahuje": ["\"mesice\":6", "\"varianta\":\"Standard\"", "\"stav\":\"nova\""]
+          "obsahuje": ["\"mesice\":1,\"varianta\":\"Standard\"", "\"stav\":\"nova\""]
         },
         {
           "jako": "A",
@@ -158,6 +167,7 @@
           "telo": {
             "mesice": 6,
             "varianta": "sezona",
+            "cena_czk": "{cena_sezona}",
             "fakturace": "UAT-fakturace-Alfa, Dílenská 1, Brno"
           },
           "ocekavam": 200,
@@ -385,6 +395,103 @@
           "pozadavek": "GET /api/objednavka",
           "ocekavam": 200,
           "obsahuje": ["\"objednavky\":[]"]
+        }
+      ]
+    },
+    {
+      "nazev": "Cena, kterou zákazník viděl (build 42): stará, chybějící nebo nesedící cena neobjedná nic, správná projde",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/ja",
+          "ocekavam": 200,
+          "uloz": { "cena": "cenik.varianty.0.cena" }
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/objednavka",
+          "telo": {
+            "mesice": 1,
+            "varianta": "standard",
+            "cena_czk": "{cena}1",
+            "fakturace": "UAT-cena-Beta, Dílenská 2, Brno"
+          },
+          "ocekavam": 409,
+          "obsahuje": ["\"kod\":\"cena_se_zmenila\""]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/objednavka",
+          "telo": {
+            "mesice": 1,
+            "varianta": "standard",
+            "fakturace": "UAT-cena-Beta, Dílenská 2, Brno"
+          },
+          "ocekavam": 409,
+          "obsahuje": ["\"kod\":\"cena_se_zmenila\""]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/objednavka",
+          "telo": {
+            "mesice": 6,
+            "varianta": "standard",
+            "cena_czk": "{cena}",
+            "fakturace": "UAT-cena-Beta, Dílenská 2, Brno"
+          },
+          "ocekavam": 409,
+          "obsahuje": ["\"kod\":\"cena_se_zmenila\""]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/objednavka",
+          "ocekavam": 200,
+          "obsahuje": ["\"objednavky\":[]"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/objednavka",
+          "telo": {
+            "mesice": 1,
+            "varianta": "standard",
+            "cena_czk": "{cena}",
+            "fakturace": "UAT-cena-Beta, Dílenská 2, Brno"
+          },
+          "ocekavam": 200,
+          "uloz": { "cena_id": "id" },
+          "obsahuje": ["\"varianta\":\"Standard\"", "\"cena_czk\":{cena},"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/objednavka",
+          "ocekavam": 200,
+          "obsahuje": ["\"id\":{cena_id},\"mesice\":1,\"varianta\":\"Standard\",\"cena_czk\":{cena},", "\"stav\":\"nova\""]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/objednavka/{cena_id}",
+          "telo": { "akce": "zrusit" },
+          "ocekavam": 200,
+          "obsahuje": ["zrusena"]
+        }
+      ]
+    },
+    {
+      "nazev": "Šipka zpět a hláška o změně ceny (build 42): tlačítko bez vlastní kresby, hláška česky i anglicky",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["class=\"tlacitko ikona zpet\" id=\"hlavicka-zpet\" type=\"button\" hidden aria-label=\"Zpět\""],
+          "neobsahuje": ["M14 6l-6 6 6 6"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /texty.js",
+          "ocekavam": 200,
+          "obsahuje": ["\"chyba.cena_se_zmenila\": \"Cena předplatného se mezitím změnila, objednávku jsme proto nepřijali. Zkontrolujte prosím cenu a objednejte znovu.\"",
+                       "\"chyba.cena_se_zmenila\": \"The subscription price has changed in the meantime, so we did not accept the order. Please check the price and order again.\""]
         }
       ]
     },
@@ -1264,6 +1371,12 @@
           "uloz": { "drivejsi_id": "objednavky.0.id" }
         },
         {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/ja",
+          "ocekavam": 200,
+          "uloz": { "cena_standard": "cenik.varianty.0.cena" }
+        },
+        {
           "jako": "A",
           "pozadavek": "POST /api/objednavka/{drivejsi_id}",
           "telo": { "akce": "zrusit" },
@@ -1273,8 +1386,9 @@
           "jako": "A",
           "pozadavek": "POST /api/objednavka",
           "telo": {
-            "mesice": 6,
+            "mesice": 1,
             "varianta": "standard",
+            "cena_czk": "{cena_standard}",
             "fakturace": "UAT-spotrebitel-Alfa, Dílenská 1, Brno",
             "spotrebitel": true,
             "souhlas_zahajeni": true
@@ -1311,13 +1425,20 @@
           "jako": "B",
           "pozadavek": "POST /api/objednavka",
           "telo": {
-            "mesice": 6,
+            "mesice": 1,
             "varianta": "standard",
-            "fakturace": "UAT-spotrebitel-Beta, Dílenská 2, Brno",
+            "cena_czk": "{cena_standard}",
+            "fakturace": "UAT-spotrebitel-Beta, mobilní pneuservis, IČO: 12345678, Dílenská 2, 602 00 Brno, telefon 602 000 202, beta@example.cz",
             "spotrebitel": true,
             "souhlas_zahajeni": false
           },
           "ocekavam": 200
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/ucet/export",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-spotrebitel-Beta, mobilní pneuservis, IČO: 12345678, Dílenská 2, 602 00 Brno, telefon 602 000 202, beta@example.cz"]
         },
         {
           "jako": "B",

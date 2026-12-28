@@ -314,11 +314,7 @@
 
     <header class="hlavicka">
       <button class="tlacitko ikona zpet" id="hlavicka-zpet" type="button" hidden aria-label="Zpět"
-              data-t-aria-label="zpet">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-          <path d="M14 6l-6 6 6 6"/>
-        </svg>
-      </button>
+              data-t-aria-label="zpet"></button>
       <h1 id="hlavicka-titulek">Pneusklad</h1>
       <span class="stitek" id="hlavicka-znacka"></span>
       <button class="nahlasit-chybu jen-telefon" type="button" aria-label="Nahlásit chybu"
@@ -1208,10 +1204,11 @@
             </div>
             <div class="pole">
               <label for="pred-fakturace" data-t="pred.fakturace">Fakturační údaje</label>
-              <textarea id="pred-fakturace" rows="4"
+              <textarea id="pred-fakturace" rows="6"
                 placeholder="Název nebo jméno, adresa, IČO a DIČ (máte-li)"
                 data-t-placeholder="pred.fakturace_vzor"></textarea>
-              <span class="napoveda" data-t="pred.fakturace_napoveda">Podle nich vystavíme fakturu.</span>
+              <span class="napoveda"><span data-t="pred.fakturace_napoveda">Podle nich vystavíme fakturu.</span>
+                <span id="pred-fakturace-delka"></span></span>
             </div>
             <label class="volba">
               <input type="checkbox" id="pred-spotrebitel">

@@ -109,6 +109,10 @@ v `cenik.js`. Změna ceny = změna jednoho souboru.
   `cenik_bez_varianty`).
 - Když ceník nejde načíst, `/api/ja` vrátí 200 s prázdnými variantami
   a objednávka 503 (`cenik_nedostupny`). Náhradní částka neexistuje.
+- Stránka posílá v `cena_czk` částku, kterou má zákazník na obrazovce
+  (build 42). Server ji jen porovná s vlastním výpočtem: když se liší nebo
+  chybí, nic neuloží a vrátí 409 (`cena_se_zmenila`). Stránka pak ukáže
+  novou cenu a čeká na další klepnutí.
 - `popis` a `aplikace.dlouhy_popis` v `data-manifest.json` ani
   `uat/scenare.json` částku předplatného neobsahují a nepatří tam.
 

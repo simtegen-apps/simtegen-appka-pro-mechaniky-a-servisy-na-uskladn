@@ -78,7 +78,8 @@
       obdobi: [],
       zkusebniDni: null,
       cenaDph: "",
-      objednavka: { varianta: "standard", mesice: 6 },
+      // cena = částka, která právě stojí v „Celkem k úhradě“ (vykresliCenik).
+      objednavka: { varianta: "standard", mesice: 6, cena: null },
       sada: null,
       zakaznik: null,
       pohyby: [],
@@ -156,6 +157,8 @@
         "chyba.cenik_nedostupny",
       "Zvolená varianta teď v ceníku není, objednávku jsme proto nepřijali. Vyberte prosím jinou, nebo nám napište.":
         "chyba.cenik_bez_varianty",
+      "Cena předplatného se mezitím změnila, objednávku jsme proto nepřijali. Zkontrolujte prosím cenu a objednejte znovu.":
+        "chyba.cena_se_zmenila",
       "Vyplňte prosím fakturační údaje (název nebo jméno, adresa, IČO máte-li).": "chyba.fakturace",
       "Máte už rozpracovanou objednávku — počkejte prosím na fakturu.": "chyba.rozpracovana",
       "Objednávka nebyla nalezena.": "chyba.nenalezeno",
@@ -2129,8 +2132,8 @@
       // Celková cena PŘED tlačítkem — cena za období × počet období, žádné
       // slevy navíc. Server počítá totéž z téhož ceníku (web/cenik.json).
       const obdobi = stav.objednavka.mesice / v.obdobi;
-      const celkem = v.cena * obdobi;
-      $("pred-cena").textContent = SimteGen.kc(celkem);
+      stav.objednavka.cena = v.cena * obdobi;
+      $("pred-cena").textContent = SimteGen.kc(stav.objednavka.cena);
       $("pred-cena-rozpis").textContent = v.obdobi > 1
         ? SimteGen.t("cenik.rozpis_sezona", { nazev: poJazyku(v, "nazev"), cena: cenaVarianty(v) })
         : SimteGen.t("cenik.rozpis", {
@@ -2225,6 +2228,28 @@
         }));
     }
 
+    // Počet znaků pod polem potvrzuje, že se vložené údaje vešly celé
+    // (persony, build 42). 600 je MAX_FAKTURACE ve functions/api/objednavka.js;
+    // maxlength tu není schválně, delší text by tiše uřízl.
+    function vykresliDelkuFakturace() {
+      const n = $("pred-fakturace").value.trim().length;
+      $("pred-fakturace-delka").textContent = n ? SimteGen.t("pred.fakturace_delka", { n: String(n) }) : "";
+    }
+    $("pred-fakturace").addEventListener("input", vykresliDelkuFakturace);
+
+    // Server odmítl částku z obrazovky: načte čerstvý ceník, nechá zvolenou
+    // variantu i délku, ukáže novou cenu a vrátí hlášku. Znovu objedná až
+    // zákazník dalším klepnutím.
+    async function obnovCenu(data) {
+      const { ja } = await SimteGen.kdoJsem();
+      if (!ja.cenik || !ja.cenik.varianty.length) return SimteGen.t("chyba.cenik_nedostupny");
+      const { varianta, mesice } = stav.objednavka;
+      prevezmiCenik(ja); // nastaví výchozí variantu a délku
+      if (varianty().some((v) => v.klic === varianta)) Object.assign(stav.objednavka, { varianta, mesice });
+      vykresliCenik();
+      return `${hlaska(data)} ${SimteGen.t("pred.celkem")}: ${SimteGen.kc(stav.objednavka.cena)}.`;
+    }
+
     $("pred-objednat").addEventListener("click", async () => {
       const tlacitko = $("pred-objednat");
       const fakturace = $("pred-fakturace").value.trim();
@@ -2237,19 +2262,23 @@
       if (!v) return zprava("pred-zprava", SimteGen.t("pred.chyba_cenik"), true);
       tlacitko.disabled = true;
       zprava("pred-zprava", SimteGen.t("pred.odesilame"));
-      // Posílá se jen klíč varianty — částku určuje server podle téhož
-      // schváleného ceníku, aby cena na objednávce nepocházela z prohlížeče.
+      // Částku určuje server podle schváleného ceníku. cena_czk je ta, kterou
+      // má zákazník na obrazovce: server ji jen porovná a při rozdílu odmítne.
       const { ok, data } = await api("/api/objednavka", "POST", {
         mesice: stav.objednavka.mesice,
         varianta: v.klic,
+        cena_czk: stav.objednavka.cena,
         fakturace,
         spotrebitel,
         souhlas_zahajeni: spotrebitel && $("pred-souhlas").checked,
       });
+      const chyba = data.kod === "cena_se_zmenila"
+        ? await obnovCenu(data) : hlaska(data, SimteGen.t("pred.chyba_odeslat"));
       tlacitko.disabled = false;
-      if (!ok) return zprava("pred-zprava", hlaska(data, SimteGen.t("pred.chyba_odeslat")), true);
+      if (!ok) return zprava("pred-zprava", chyba, true);
       zprava("pred-zprava", SimteGen.t("pred.prijata", { id: String(data.id) }));
       $("pred-fakturace").value = "";
+      vykresliDelkuFakturace();
       nactiObjednavkyPredplatneho();
     });
 
