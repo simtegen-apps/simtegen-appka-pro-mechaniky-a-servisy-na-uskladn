@@ -49,7 +49,7 @@ async function stav(env, uzivatel, servis, predplatne) {
     // Carried here as well as on /api/ja so the frontend has one object to
     // render from after any settings round-trip.
     predplatne: predplatne || null,
-    // Decides whether the walkthrough opens by itself on arrival.
+    // Decides whether the empty Dnes screen still offers the walkthrough.
     navod_viden: nastaveni.navod_viden ? 1 : 0,
   };
 }

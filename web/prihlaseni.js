@@ -190,9 +190,9 @@ async function poPrihlaseni(ja) {
   zkus(() => ukaz("obrazovka-dnes"));
   nactiDnes();
   nactiPozvanky();
-  // First arrival on this account: show the walkthrough over the home
-  // screen, so the tour describes something the shop can already see.
-  if (stav.nastaveni && !stav.nastaveni.navod_viden) zkus(ukazNavod);
+  // Build 41 (persony): návod se sám neotevírá. Na telefonu zakryl menu
+  // i pruhy šablony dřív, než zákazník stihl cokoli udělat. Nabízí ho
+  // prázdný stav Dnes a Nastavení.
   return "prihlasen";
 }
 
@@ -203,7 +203,7 @@ async function poPrihlaseni(ja) {
 // o další odkaz. Teď se při návratu (karta je zase vidět, stránka se vrátila
 // z mezipaměti, okno je zase aktivní) jednou zeptá, kdo je přihlášený,
 // a přihlášenému načte aplikaci znovu — start ho otevře na Dnes, u nového
-// účtu s prázdným stavem a průvodcem. Nové načtení, ne jen překreslení:
+// účtu s prázdným stavem. Nové načtení, ne jen překreslení:
 // i šablona (pruhy, koncepty formulářů) pak ví, čí účet to je.
 // Žádné opakované dotazování; odhlášený nebo bez signálu zůstává na úvodu.
 // Focus a visibilitychange přijdou při návratu obvykle obě: dotaz běží jen
@@ -240,8 +240,16 @@ window.addEventListener("pageshow", (e) => {
 // router would fight it. Back pops to the previous screen. Odhlášený (úvod,
 // načítání) dřív dostal Dnes — obrazovku bez účtu, ze které žádná cesta
 // nevedla. Teď zůstane, kde je.
+// Build 41 (persony): obrazovky se seznamem se po Zpět načtou znovu. Dřív
+// Dnes po uložení první sady dál tvrdila „Zapište první uskladněnou sadu“
+// a hledání na ní chybělo. Nastavení ne: přepsalo by rozepsaná pole.
+const PO_ZPET_NACIST = ["obrazovka-dnes", "obrazovka-sklad",
+                        "obrazovka-objednavky", "obrazovka-zakaznici"];
+
 window.addEventListener("popstate", (e) => {
   if (!document.body.classList.contains("prihlasen")) return;
-  const cil = (e.state && e.state.obrazovka) || stav.predObrazovkou;
-  ukaz(document.getElementById(cil) ? cil : "obrazovka-dnes");
+  const chtena = (e.state && e.state.obrazovka) || stav.predObrazovkou;
+  const cil = document.getElementById(chtena) ? chtena : "obrazovka-dnes";
+  ukaz(cil);
+  if (PO_ZPET_NACIST.includes(cil)) nactiHlavni(cil);
 });

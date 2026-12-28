@@ -23,7 +23,7 @@ Před sezónou uvidíte, koho obvolat na přezutí, které sady mají méně ne�
 
 Do servisu se mohou přihlásit i kolegové s oprávněním správce, mechanik nebo jen čtení. Přihlašujete se odkazem z e-mailu, bez hesla. Aplikaci můžete používat česky i anglicky; jazyk si každý pracovník zvolí sám. Data jsou uložena v Evropské unii a kdykoli si je v aplikaci stáhnete nebo smažete.
 
-Prvních 30 dní je zdarma. Potom předplatné Standard za celou provozovnu: 129 Kč měsíčně přes Google Play. Obnovuje se automaticky a zrušit ho můžete kdykoli v Google Play. Bez registrace si můžete vyzkoušet ukázku s vymyšlenými daty.
+Prvních 30 dní je zdarma. Potom následuje placené předplatné Standard za celou provozovnu, platí se měsíčně přes Google Play, který cenu ukáže před koupí. Obnovuje se automaticky a zrušit ho můžete kdykoli v Google Play. Bez registrace si můžete vyzkoušet ukázku s vymyšlenými daty.
 ```
 
 ## 2. Zásady ochrany soukromí (Privacy policy)

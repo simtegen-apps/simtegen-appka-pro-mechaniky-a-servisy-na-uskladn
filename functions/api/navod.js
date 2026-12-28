@@ -3,7 +3,7 @@ import "../../zamek.js";
 //
 // One-way on purpose: there is no endpoint to un-see it, because re-running
 // the tour is a button in Nastaveni that does not need the flag cleared. The
-// flag only answers "should this open by itself on arrival".
+// flag only answers "should the empty Dnes screen still offer it".
 
 import { json, nactiNastaveni } from "../../spolecne.js";
 
