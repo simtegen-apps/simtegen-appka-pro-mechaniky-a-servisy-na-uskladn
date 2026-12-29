@@ -540,16 +540,16 @@
       "od_zverejneni": true
     },
     "podminky": {
-      "verze": "2.11",
+      "verze": "2.12",
       "od": "2027-03-01",
-      "vydano": "2026-12-24",
+      "vydano": "2026-12-29",
       "drive": "2.7",
       "casti": [
+        "jazyky",
         "odstoupeni",
         "prodejce_play",
         "ukonceni_play"
-      ],
-      "oznameno": "2.10"
+      ]
     },
     "dpa": {
       "verze": "2.8",
