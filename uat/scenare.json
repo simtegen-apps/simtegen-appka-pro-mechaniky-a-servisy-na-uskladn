@@ -503,7 +503,7 @@
           "jako": "nikdo",
           "pozadavek": "GET /pneusklad.js",
           "ocekavam": 200,
-          "obsahuje": ["data-processing-agreement.html"]
+          "obsahuje": ["data-processing-agreement.html", "napoveda.html?jazyk=en"]
         },
         {
           "jako": "nikdo",

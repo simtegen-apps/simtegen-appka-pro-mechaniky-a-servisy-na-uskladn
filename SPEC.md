@@ -127,4 +127,9 @@ BEZE ZMĚNY:
 - Český návštěvník — otevře úvod — v patičce vidí beze změny Nápověda, Zásady, Podmínky, Smlouva o zpracování a Odstoupení se stejnými cíli odkazů.
 - Účet B — hledá ve skladu sadu účtu A — sadu účtu A neuvidí.
 
+## Co se při stavbě upřesnilo
+- Persony, anglický úvod: návštěvník s českým prohlížečem vidí úvod česky, i v anonymním okně. Anglicky se otevře v prohlížeči s jiným jazykem než češtinou a slovenštinou, na adrese /?jazyk=en, nebo z anglické stránky /en tlačítkem „Open the app“. Přepínač na úvod ani do patičky nepřibyl: změnil by českou verzi, což zadání zakazuje, a DESIGN.md ho tam nedovoluje. Ruční volba v Účtu do anonymního okna nepřechází.
+- Odkaz Help v anglické patičce otevře nápovědu s ?jazyk=en. Bez toho se z adresy /?jazyk=en v českém prohlížeči otevřela česky.
+- Smlouva Data processing agreement je právní text z generátoru. Limity délky vět pro obrazovky aplikace se na ni nevztahují a nezkracuje se.
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._

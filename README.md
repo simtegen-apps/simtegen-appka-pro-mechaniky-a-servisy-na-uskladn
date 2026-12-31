@@ -162,8 +162,11 @@ a slova jsou ve `web/texty.js` v obou jazycích. Ve skriptu se píše
   Nápověda (`napoveda.json`) má od buildu 18 i anglickou část `en`.
 - **Patička anglicky** (build 44): zásady a podmínky přepíná na anglické
   stránky `simtegen.js`. Smlouvu o zpracování nezná, proto její cíl nastavuje
-  `vykresliJazyk` v `pneusklad.js`. Nastavuje i text „Help“: odkaz na nápovědu
-  hlídá `vykresli_napovedu.py` znak po znaku, takže nesmí mít `data-t`.
+  `vykresliJazyk` v `pneusklad.js`. Nastavuje i text a cíl „Help“: odkaz na
+  nápovědu hlídá `vykresli_napovedu.py` znak po znaku, takže nesmí mít `data-t`.
+- **Anglický úvod při zkoušení:** v českém prohlížeči se úvod otevře česky,
+  i v anonymním okně, a přepínač na něm záměrně není (DESIGN.md, Jazyky
+  a měny). Otevřete `/?jazyk=en`, nebo `/en` a „Open the app“.
 
 Slovník oboru: sada = tyre set, regál = rack, místo = rack position,
 štítek = label, uskladnění = storage, přezutí = tyre change, výdej =
