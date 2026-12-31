@@ -82,8 +82,9 @@ async function posliOdkaz() {
     return;
   }
   el.textContent = SimteGen.t("uvod.odeslano");
-  // Přihlašovací e-mail i stránka po odkazu jsou ze šablony a jen česky:
-  // anglicky čtenáři předem řekneme, na které české tlačítko klepnout.
+  // Přihlašovací e-mail umí i anglicky, ale stránka po odkazu
+  // (/api/overeni) je jen česky: anglickému čtenáři předem řekneme, na
+  // které české tlačítko klepnout.
   if (SimteGen.jazyk() !== "cs") {
     const ceskeTlacitko = document.createElement("span");
     ceskeTlacitko.lang = "cs";

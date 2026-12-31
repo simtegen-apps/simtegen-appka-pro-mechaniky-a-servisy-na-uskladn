@@ -2625,8 +2625,12 @@
     const ZNACKA_Z_UCTU = "jazyk-z-uctu";
     const ZNACKA_PREPNUTO = "jazyk-zmenen";
 
+    // Co v patičce nepřeloží šablona: text nápovědy (odkaz nesmí mít data-t,
+    // hlídá ho vykresli_napovedu.py) a anglická smlouva o zpracování.
     function vykresliJazyk() {
-      $("pat-cesky").hidden = SimteGen.jazyk() === "cs";
+      if (SimteGen.jazyk() === "cs") return;
+      $("pat-napoveda").firstElementChild.textContent = SimteGen.t("pat.napoveda");
+      $("pat-smlouva").href = "data-processing-agreement.html";
     }
     vykresliJazyk();
 
