@@ -477,6 +477,43 @@
       ]
     },
     {
+      "nazev": "Anglické dokumenty (build 44): patička má anglické názvy, česká zůstává a smlouva o zpracování je i anglicky",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["<span id=\"pat-napoveda\"><a href=\"napoveda.html\">Nápověda</a></span>",
+                       "<a href=\"zasady.html\" data-t=\"pat.zasady\">Zásady</a>",
+                       "<a href=\"podminky.html\" data-t=\"pat.podminky\">Podmínky</a>",
+                       "<a id=\"pat-smlouva\" href=\"zpracovatelska-smlouva.html\" data-t=\"pat.smlouva\">Smlouva o zpracování</a>",
+                       "<a href=\"odstoupeni-formular.html\" data-t=\"pat.odstoupeni\">Odstoupení</a>"],
+          "neobsahuje": ["pat-cesky", "pred.cesky_dovetek"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /texty.js",
+          "ocekavam": 200,
+          "obsahuje": ["\"pat.napoveda\": \"Help\"", "\"pat.zasady\": \"Privacy\"", "\"pat.podminky\": \"Terms\"",
+                       "\"pat.smlouva\": \"DPA\"", "\"pat.odstoupeni\": \"Withdrawal (in Czech)\"",
+                       "\"uvod.email_cesky\": \"The link opens a page in Czech: tap\""],
+          "neobsahuje": ["In Czech:", "(both in Czech)", "The e-mail is in Czech"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /pneusklad.js",
+          "ocekavam": 200,
+          "obsahuje": ["data-processing-agreement.html", "napoveda.html?jazyk=en"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /data-processing-agreement",
+          "ocekavam": 200,
+          "obsahuje": ["<html lang=\"en\">", "<h1>Data processing agreement</h1>"]
+        }
+      ]
+    },
+    {
       "nazev": "Šipka zpět a hláška o změně ceny (build 42): tlačítko bez vlastní kresby, hláška česky i anglicky",
       "kroky": [
         {

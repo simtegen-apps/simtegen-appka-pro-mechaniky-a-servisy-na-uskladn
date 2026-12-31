@@ -46,8 +46,12 @@
   "use strict";
   var SG = window.SimteGen || (window.SimteGen = {});
 
+  // Everyone but a Czech reader gets the English half (the same order as
+  // simtegen.js: own language, English, Czech). The app's language, not only
+  // <html lang>: a browser that translates the page rewrites that one.
   function en() {
-    return String(document.documentElement.lang || "").slice(0, 2) === "en";
+    return String(document.documentElement.lang || "").slice(0, 2) === "en"
+      || Boolean(SG.jazyk && SG.jazyk() !== "cs");
   }
   function t(cs, anglicky) { return en() ? anglicky : cs; }
 

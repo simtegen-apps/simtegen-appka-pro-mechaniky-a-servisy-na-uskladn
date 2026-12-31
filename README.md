@@ -155,9 +155,18 @@ a slova jsou ve `web/texty.js` v obou jazycích. Ve skriptu se píše
   měny produkt nemá. Fakturační objednávka je dál jen v Kč.
 - **Ceník** má u variant a délek anglické texty (`*_en` v `cenik.js`).
   Při změně názvu nebo jednotky přepište obojí.
-- **Česky zůstávají** přihlašovací e-mail a `/api/overeni` (šablona),
-  `web/play.js`, e-maily k fakturační objednávce a právní dokumenty.
+- **Česky zůstávají** potvrzovací stránka `/api/overeni`, `web/play.js`,
+  e-maily k fakturační objednávce a formulář odstoupení. Na potvrzovací
+  stránku upozorní anglický text po odeslání odkazu (`uvod.email_cesky`);
+  až bude anglicky, smažte ho.
   Nápověda (`napoveda.json`) má od buildu 18 i anglickou část `en`.
+- **Patička anglicky** (build 44): zásady a podmínky přepíná na anglické
+  stránky `simtegen.js`. Smlouvu o zpracování nezná, proto její cíl nastavuje
+  `vykresliJazyk` v `pneusklad.js`. Nastavuje i text a cíl „Help“: odkaz na
+  nápovědu hlídá `vykresli_napovedu.py` znak po znaku, takže nesmí mít `data-t`.
+- **Anglický úvod při zkoušení:** v českém prohlížeči se úvod otevře česky,
+  i v anonymním okně, a přepínač na něm záměrně není (DESIGN.md, Jazyky
+  a měny). Otevřete `/?jazyk=en`, nebo `/en` a „Open the app“.
 
 Slovník oboru: sada = tyre set, regál = rack, místo = rack position,
 štítek = label, uskladnění = storage, přezutí = tyre change, výdej =

@@ -1224,12 +1224,12 @@
               <input type="checkbox" id="pred-souhlas">
               <span data-t="pred.souhlas">Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku).</span>
             </label>
-            <!-- Odkazy vedou na české dokumenty (závazné jsou české právní
-                 texty): v angličtině to říká dovětek za nimi. -->
+            <!-- V angličtině odkazy vedou na anglické podmínky a zásady,
+                 přepíná je simtegen.js (pravniVJazyce). -->
             <p class="popisek"><span data-t="pred.souhlas_podminky">Odesláním souhlasíte s</span>
             <a href="podminky.html" data-t="pred.odkaz_podminky">obchodními podmínkami</a>
             <span data-t="pred.berete_na_vedomi">a berete na vědomí</span>
-            <a href="zasady.html" data-t="pred.odkaz_zasady">zásady zpracování údajů</a><span data-t="pred.cesky_dovetek"></span>.
+            <a href="zasady.html" data-t="pred.odkaz_zasady">zásady zpracování údajů</a>.
             <span data-t="pred.platba_prevodem">Platíte převodem na fakturu.</span></p>
             <div id="pred-zprava" class="zprava" aria-live="polite"></div>
             </div>
@@ -1249,22 +1249,24 @@
     </main>
 
     <!-- Patička jen na úvodu a v Účtu (pravidlo podle body[data-aktivni-obrazovka]
-         nahoře): nápověda a právní odkazy na jednom malém řádku. Dokumenty
-         jsou jen česky (závazné jsou české právní texty) — v angličtině to
-         předem řekne „In Czech:“ a lang="cs" je ohlásí čtečce i kontrole.
+         nahoře): nápověda a právní odkazy na jednom malém řádku.
+         V angličtině vedou na anglické dokumenty: zásady a podmínky přepíná
+         simtegen.js, smlouvu a text nápovědy vykresliJazyk (pneusklad.js).
+         Jen formulář odstoupení anglickou verzi nemá, říká to jeho název.
          Nahlásit chybu je na konci řádku (DESIGN.md, Text) a navíc v menu
          (tablet, notebook) a v hlavičce (telefon). -->
     <footer class="paticka">
       <div class="popisek">
-        <span id="pat-cesky" data-t="pat.cesky" hidden></span>
-        <span lang="cs"><a href="napoveda.html">Nápověda</a></span>
-        <span aria-hidden="true">·</span> <a href="zasady.html" lang="cs">Zásady</a>
+        <!-- Odkaz na nápovědu hlídá vykresli_napovedu.py znak po znaku, proto
+             bez data-t. -->
+        <span id="pat-napoveda"><a href="napoveda.html">Nápověda</a></span>
+        <span aria-hidden="true">·</span> <a href="zasady.html" data-t="pat.zasady">Zásady</a>
         <!-- Podmínky a formulář odstoupení popisují placení fakturou — v aplikaci
              z Google Play by vedly k placení mimo Google Play, proto
              data-objednavka i s oddělovačem (na webu jsou vidět dál). -->
-        <span data-objednavka><span aria-hidden="true">·</span> <a href="podminky.html" lang="cs">Podmínky</a></span>
-        <span aria-hidden="true">·</span> <a href="zpracovatelska-smlouva.html" lang="cs">Smlouva o zpracování</a>
-        <span data-objednavka><span aria-hidden="true">·</span> <a href="odstoupeni-formular.html" lang="cs">Odstoupení</a></span>
+        <span data-objednavka><span aria-hidden="true">·</span> <a href="podminky.html" data-t="pat.podminky">Podmínky</a></span>
+        <span aria-hidden="true">·</span> <a id="pat-smlouva" href="zpracovatelska-smlouva.html" data-t="pat.smlouva">Smlouva o zpracování</a>
+        <span data-objednavka><span aria-hidden="true">·</span> <a href="odstoupeni-formular.html" data-t="pat.odstoupeni">Odstoupení</a></span>
         <span aria-hidden="true">·</span> <button class="nahlasit-chybu" type="button" data-t="nahlasit">Nahlásit chybu</button>
       </div>
     </footer>
